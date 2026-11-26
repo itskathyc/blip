@@ -8,10 +8,13 @@ import BlipWeb from './BlipWeb';
 import Reader from './Reader';
 import { Videos, Coupang, Quiz } from './Duo';
 import YtFeed from './YtFeed';
+import HistFolder from './HistFolder';
+import ExpFolder from './ExpFolder';
 import MiniMap from '../Map/MiniMap';
 import NearViews from './NearViews';
 import CommitLog from './CommitLog';
 import Folders from './Folders';
+import Looks, { ProductOne } from './Looks';
 import MapChat from '../Map/MapChat';
 import './Slide.css';
 import './WebOrig.css';
@@ -271,6 +274,11 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
         {layer.paras.map((x, i) => t('p' + i, x, 'p', 'ar-p'))}
       </>);
     // ---------- AI안경 이슈 몰아보기 (data/aiglass.js) ----------
+    // ---------- 오늘 본 것 히스토리 폴더 (data/worldmap.js) ----------
+    case 'expfolder':
+      return root('flush', '#faf8f4', <ExpFolder layer={layer} play={play} tr={tr} />);
+    case 'histfolder':
+      return root('flush', '#faf8f4', <HistFolder layer={layer} play={play} tr={tr} />);
     case 'ytfeed':
       return root('flush duo', '#f5f5f7', <YtFeed layer={layer} play={play} tr={tr} />);
     // ---------- 아이폰 듀오 살까말까 (data/duo.js) ----------
@@ -288,6 +296,10 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
       return root('flush rdr', '#fff', <Reader layer={layer} play={play} tr={tr} />);
     // ---------- 블립이 엮은 웹페이지 (data/trip.js): 넘기지 않고 스크롤 ----------
     // ---------- 프로젝트 커밋 로그 (가상, data/projects.js) ----------
+    case 'looks':
+      return root('flush', '#fff', <Looks layer={layer} play={play} tr={tr} />);
+    case 'product':
+      return root('flush', '#fff', <ProductOne layer={layer} />);
     case 'folders':
       return root('flush', '#f7f7f9', <Folders layer={layer} play={play} tr={tr} />);
     case 'commitlog':

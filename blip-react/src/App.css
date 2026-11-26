@@ -185,7 +185,6 @@ body.text-armed ::selection { background: #0a84ff; color: #fff; }
 @keyframes splitIn { from { opacity: 0; transform: translateY(30px); } }
 .split-x { position: absolute; right: -10px; top: -10px; z-index: 4; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: rgba(118, 118, 128, .16); color: #3a3a3c; font: 500 15px/24px -apple-system, sans-serif; cursor: pointer; }
 .split-x:hover { background: rgba(118, 118, 128, .3); }
-.pane.dig .stage.view-over::after { content: '여기에 놓으면 아래에 따로 열려요'; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(29, 29, 31, .82); color: #fff; font: 600 12px -apple-system, "Apple SD Gothic Neo", sans-serif; pointer-events: none; z-index: 6; }
 
 /* 뒤로 · 다음 (왼쪽 화면 왼쪽 아래) */
 .nav-btns { position: absolute; left: 8px; bottom: 8px; z-index: 6; display: flex; gap: 1px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .82); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 8px rgba(0, 0, 0, .08); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -252,3 +251,8 @@ body.text-armed ::selection { background: #0a84ff; color: #fff; }
 .pair-drop { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; z-index: 30; display: grid; place-items: center; border: 2px dashed #0a84ff; border-radius: 18px; background: rgba(10, 132, 255, .08); pointer-events: none; }
 .pair-drop span { padding: 6px 12px; border-radius: 999px; background: #0a84ff; color: #fff; font-size: 12.5px; font-weight: 700; }
 .remix { position: relative; } /* 왼쪽 Remix ▾ (그대로 · 웹형) */
+
+/* 네모 위 한 줄로 뜬 경험 아이콘: 이름표를 두 줄 높이로 맞춰 아이콘 높이가 가지런하게 */
+.floats .pc-mini { gap: 4px; }
+.floats .pc-mini .pcm-ic { width: 40px; height: 40px; border-radius: 10px; }
+.floats .pc-mini em { box-sizing: border-box; height: calc(2.5em + 4px); width: 66px; max-width: none; padding: 2px 3px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; line-height: 1.25; }

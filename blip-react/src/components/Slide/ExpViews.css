@@ -1,0 +1,67 @@
+/* 빵지도 아이콘별 화면 (ExpFolder.css의 .xf · .xf-head 위에) */
+.xv-rank ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.xv-rank li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.xv-no { flex: none; width: 22px; font: 800 16px/1 -apple-system, sans-serif; color: #c9a06a; text-align: center; }
+.xv-th { flex: none; width: 52px; height: 52px; border-radius: 10px; background: #f6efe2; display: grid; place-items: center; overflow: hidden; }
+.xv-th img { max-width: 90%; max-height: 90%; object-fit: contain; }
+.xv-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.xv-tx b { font-size: 14px; font-weight: 800; }
+.xv-tx b small { margin-left: 6px; font-size: 11px; font-weight: 600; color: #8e8e93; }
+.xv-tx em { font-style: normal; font-size: 12px; color: #3a3a3c; }
+.xv-stars { font-style: normal; font-size: 11px; color: #f5a623; letter-spacing: 1px; }
+
+/* 네이버 지도처럼 */
+.xv-map { padding: 0 !important; background: #fff !important; }
+.xv-search { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); font-size: 14px; font-weight: 700; }
+.xv-search i { font-style: normal; font-size: 13px; }
+.xv-search em { margin-left: auto; font-style: normal; font-size: 12px; color: #03c75a; font-weight: 800; }
+.xv-mapbox { position: relative; width: 390px; height: 300px; overflow: hidden; }
+.xv-tile { position: absolute; width: 256px; height: 256px; pointer-events: none; filter: saturate(.7) brightness(1.04); }
+.xv-pin { position: absolute; z-index: 2; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.xv-pin i { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #03c75a; color: #fff; font: 800 12px/26px -apple-system, sans-serif; font-style: normal; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.xv-pin i b { display: block; transform: rotate(45deg); }
+.xv-pin.on i { background: #ff5a3c; transform: rotate(-45deg) scale(1.2); }
+.xv-pin span { padding: 3px 7px; border-radius: 6px; background: #fff; font-size: 11.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.xv-osm { position: absolute; right: 4px; bottom: 3px; padding: 1px 4px; border-radius: 4px; background: rgba(255, 255, 255, .8); font-size: 9px; color: #555; text-decoration: none; z-index: 3; }
+.xv-sheet { position: relative; margin-top: -14px; padding: 8px 16px 16px; border-radius: 16px 16px 0 0; background: #fff; box-shadow: 0 -4px 16px rgba(0, 0, 0, .1); z-index: 4; }
+.xv-grab { display: block; width: 36px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: #d1d1d6; }
+.xv-cur { padding: 10px 12px; border-radius: 12px; background: #eefaf3; animation: xvIn .2s ease-out; }
+@keyframes xvIn { from { opacity: 0; transform: translateY(4px); } }
+.xv-cur b { font-size: 15px; font-weight: 800; }
+.xv-cur small { display: block; margin-top: 2px; font-size: 11.5px; color: #6e6e73; }
+.xv-cur p { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #1d7a45; }
+.xv-sheet ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.xv-sheet li { display: flex; gap: 8px; align-items: baseline; padding: 8px 2px; border-top: .5px solid #eee; font-size: 12.5px; cursor: pointer; }
+.xv-sheet li i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #03c75a; color: #fff; font: 800 10.5px/18px -apple-system, sans-serif; font-style: normal; text-align: center; }
+.xv-sheet li b { flex: none; }
+.xv-sheet li span { color: #8e8e93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xv-sheet li.on b { color: #03c75a; }
+
+/* 영상 목록 */
+.xv-vid { display: flex; gap: 10px; padding: 8px 0; border-bottom: .5px solid #eee; }
+.xv-thumb { position: relative; flex: none; width: 132px; height: 74px; border-radius: 8px; display: grid; place-items: center; overflow: hidden; }
+.xv-vid.s-reels .xv-thumb { width: 74px; height: 110px; } /* 릴스는 세로 */
+.xv-thumb i { font-style: normal; font-size: 30px; }
+.xv-thumb em { position: absolute; right: 4px; bottom: 4px; padding: 1px 4px; border-radius: 3px; background: rgba(0, 0, 0, .75); color: #fff; font: 600 10px/1.3 -apple-system, sans-serif; font-style: normal; }
+.xv-vt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.xv-vt b { font-size: 13px; font-weight: 700; line-height: 1.35; }
+.xv-logo { display: inline-block; margin-left: 5px; vertical-align: -1px; opacity: .9; }
+.xv-vt small { font-size: 11px; color: #8e8e93; }
+
+/* 기사 그대로 */
+.xv-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0; }
+.xv-imgs img { width: 100%; height: 170px; object-fit: cover; border-radius: 8px; display: block; }
+.xv-ai { padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: #fff; }
+.xv-ai b { font-size: 14px; font-weight: 800; }
+.xv-ai b small { margin-left: 6px; font-size: 11px; color: #8e8e93; font-weight: 600; }
+.xv-ai p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: #3a3a3c; }
+
+/* 사 온 것 진열 */
+.xv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+.xv-grid figure { margin: 0; border-radius: 12px; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.xv-grid figure > span { display: grid; place-items: center; height: 96px; }
+.xv-grid figure i { font-style: normal; font-size: 40px; }
+.xv-grid figcaption { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 10px; }
+.xv-grid b { font-size: 12.5px; font-weight: 700; }
+.xv-grid small { font-size: 10.5px; color: #8e8e93; }
+.xv-grid em { font-style: normal; font-size: 13px; font-weight: 800; }

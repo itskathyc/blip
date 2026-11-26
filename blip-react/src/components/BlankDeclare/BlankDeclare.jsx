@@ -122,7 +122,11 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
       }
       // 버튼 위 우클릭(예: 주문하기)이면 그 버튼에 대한 질문으로 받음 (data-askctx)
       const askCtx = t.closest?.('[data-askctx]')?.dataset.askctx;
-      setRegion(compactAt(e.clientX + 6, e.clientY + 6, { ...(unit ? { context: 'component', subject } : empty ? { context: 'emptypage', layerId: empty } : {}), ...(askCtx ? { askCtx } : {}) }));
+      // 빵지도 아이콘의 상세(경험 폴더 · 기록 폴더) 안의 컴포넌트: 맨 위에 '맥락 추가하기'
+      const ctxHost = t.closest?.('.xf, .hf');
+      const ctxEl = ctxHost && (t.closest('figure, li, section, header, nav, .xf-story') || ctxHost);
+      const ctxAdd = ctxEl ? { what: (ctxEl.querySelector('figcaption, b, h3, h4')?.textContent || ctxEl.innerText || '').trim().split('\n')[0].slice(0, 30), from: ctxHost.querySelector('h3')?.textContent || '' } : null;
+      setRegion(compactAt(e.clientX + 6, e.clientY + 6, { ...(unit ? { context: 'component', subject } : empty ? { context: 'emptypage', layerId: empty } : {}), ...(askCtx ? { askCtx } : {}), ...(ctxAdd ? { ctxAdd } : {}) }));
       setLearned(true);
     };
     addEventListener('contextmenu', menu);

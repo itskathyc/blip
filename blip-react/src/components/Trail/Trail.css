@@ -1,0 +1,51 @@
+/* 히스토리 트레일 (왼쪽 슬라이더 위) */
+.tr { position: relative; flex: none; align-self: stretch; width: 100%; height: 74px; margin: 0 0 2px; transition: height .25s; }
+.tr.tall { height: 104px; } /* 묶음을 펼쳐 가지가 생기면 */
+.tr.empty { height: 0; }
+.tr-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tr-scroll::-webkit-scrollbar { display: none; }
+.tr-canvas { position: relative; min-height: 100%; }
+.tr-links { position: absolute; left: 0; top: 0; overflow: visible; }
+.tr-links path { fill: none; stroke: #cfcbc2; stroke-width: 1.5; }
+.tr-node, .tr-group { position: absolute; display: inline-flex; align-items: center; gap: 6px; height: 22px; max-width: 118px; margin-top: -11px; margin-left: -6px; padding: 0 8px 0 4px; border: 0; border-radius: 99px; background: none; font: 500 11px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #6e6e73; white-space: nowrap; cursor: pointer; animation: trIn .3s cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes trIn { from { opacity: 0; transform: translateX(-8px); } }
+.tr-node span { overflow: hidden; text-overflow: ellipsis; }
+.tr-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #a7a29a; }
+.tr-node.k-watch .tr-dot { background: #a7a29a; }
+.tr-node:hover { color: #1d1d1f; background: rgba(0, 0, 0, .04); }
+/* 지금 있는 곳: 좁게 빛남 */
+.tr-node.cur { color: #1d1d1f; font-weight: 700; }
+.tr-node.cur .tr-dot, .tr-group.cur .tr-dot { background: #0a84ff; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #0a84ff, 0 0 8px 3px rgba(10, 132, 255, .45); }
+/* .blip 묶음: 테두리 색이 다름 */
+.tr-group { max-width: 200px; height: 26px; margin-top: -13px; padding: 0 10px 0 6px; background: #fff; box-shadow: 0 0 0 1.5px #1d1d1f, 0 3px 10px rgba(0, 0, 0, .14); color: #1d1d1f; font-weight: 600; }
+.tr-group b { padding: 1px 5px; border-radius: 5px; background: #1d1d1f; color: #fff; font: 700 9.5px ui-monospace, Menlo, monospace; }
+.tr-group:hover { box-shadow: 0 0 0 2px #1d1d1f, 0 4px 14px rgba(0, 0, 0, .22); }
+.tr-box { position: absolute; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #1d1d1f; background: rgba(0, 0, 0, .03); cursor: pointer; }
+.tr-box-tag { position: absolute; left: 10px; top: -8px; padding: 0 5px; border-radius: 5px; background: #1d1d1f; color: #fff; font: 700 9.5px/16px ui-monospace, Menlo, monospace; }
+.tr-node.in { color: #1d1d1f; }
+/* 우클릭 메뉴 · 분석 */
+.tr-menu { position: absolute; z-index: 30; min-width: 150px; padding: 4px; border-radius: 10px; background: rgba(250, 250, 252, .96); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .15), 0 10px 30px rgba(0, 0, 0, .18); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transform: translateY(-100%); }
+.tr-menu button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; background: none; text-align: left; font: 600 12.5px -apple-system, sans-serif; color: #1d1d1f; cursor: pointer; }
+.tr-menu button:hover { background: #1d1d1f; color: #fff; }
+.tr-report { position: absolute; z-index: 30; bottom: calc(100% + 6px); width: 330px; padding: 12px 14px 10px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1.5px #1d1d1f, 0 14px 36px rgba(0, 0, 0, .16); font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; animation: trIn .25s cubic-bezier(.2, 1, .3, 1) both; }
+.tr-report-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.tr-report-h b { font: 800 13px ui-monospace, Menlo, monospace; color: #1d1d1f; }
+.tr-report-h span { flex: 1; font-size: 11.5px; color: #8e8e93; }
+.tr-report-h button { border: 0; background: none; font-size: 16px; color: #aeaeb2; cursor: pointer; }
+.tr-report ul { margin: 0; padding: 0 0 0 16px; }
+.tr-report li { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; color: #1d1d1f; }
+@media (prefers-reduced-motion: reduce) { .tr-node, .tr-group, .tr-report { animation: none; } }
+.tr-group em { font-style: normal; font-size: 9px; color: #6e6e73; }
+.tr-group.open { background: #f2f2f2; }
+.tr-node.k-hl .tr-dot { background: #ffd60a; box-shadow: inset 0 0 0 2px #e0b800; } /* 하이라이트 */
+.tr-report li { cursor: context-menu; }
+.tr-report li.mine { color: #1d1d1f; font-weight: 600; }
+.tr-mine { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #f2f2f7; font: 600 10px -apple-system, sans-serif; font-style: normal; color: #6e6e73; }
+.tr-edit { width: 100%; box-sizing: border-box; padding: 4px 6px; border: 0; border-radius: 6px; outline: 0; box-shadow: inset 0 0 0 1.5px #1d1d1f; font: 500 12.5px -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.tr-report-foot { margin: 6px 0 0; font-size: 10.5px; color: #aeaeb2; }
+.tr-linemenu { z-index: 80; }
+
+/* 이어진 줄이 지나온 곳의 글자 위를 긋지 않게: 칸마다 바탕을 깔아 줄은 칸과 칸 사이에서만 보임 */
+.tr-node { background: var(--sand-2); }
+.tr-node:hover { background: #eceae4; }
+.tr-node span { position: relative; }

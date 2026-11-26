@@ -28,7 +28,7 @@ export const VIDEOS = [
         ['한마디로', '“real first generation fun” — 진짜 1세대다운 재미. 매력과 한계를 같이 담은 말이에요.']
       ]
     },
-    type: 'text', ch: 'MKBHD', who: '미국 테크 리뷰', from: 'MacDailyNews 정리', color: '#c8102e', flag: '🇺🇸', title: 'iPhone Duo Review: First Generation Fun!', date: '2026.10.21',
+    type: 'text', ch: 'MKBHD', lang: 'en', who: '미국 테크 리뷰', from: 'MacDailyNews 정리', color: '#c8102e', flag: '🇺🇸', title: 'iPhone Duo Review: First Generation Fun!', date: '2026.10.21',
     say: '“$2,000 to get an iPad Mini that can fit in your pocket”',
     body: [
       '아이폰 듀오를 “really fun”한 1세대 제품이라고 했어요. 구석구석 다듬은 마감이 큰 몫을 한대요.',
@@ -47,7 +47,7 @@ export const VIDEOS = [
       { who: '날스*', up: 20, text: '다들 리뷰에서 듣고 싶은 대답을 정해놓고 보는거임?' },
       { who: '농구**', up: 0, text: '근데 주는것도 아니고 대여가 웃긴다ㅋㅋ' }
     ],
-    type: 'video', script: DUO_SCRIPT, ch: '잇섭', who: '국내 테크 리뷰', from: '유튜브 라이브 · 뉴시스 보도', color: '#111', flag: '🇰🇷', title: '아이폰 듀오 리뷰 · 내구성 라이브', date: '2026.10.26', dur: '라이브 약 3시간',
+    type: 'video', script: DUO_SCRIPT, ch: '잇섭', lang: 'ko', min: 180, who: '국내 테크 리뷰', from: '유튜브 라이브 · 뉴시스 보도', color: '#111', flag: '🇰🇷', title: '아이폰 듀오 리뷰 · 내구성 라이브', date: '2026.10.26', dur: '라이브 약 3시간',
     say: '“무거워서 오래 쓰면 피로감이 더 빨리 온다”',
     body: [
       '직접 산 제품을 라이브로 100번 넘게 접고 비틀고, 모래를 뿌리고 떨어뜨려 봤어요.',
@@ -69,7 +69,7 @@ export const VIDEOS = [
       { who: '유튜***', up: 12, text: '언박싱 브금 뭐예요?' },
       { who: '하루***', up: 8, text: '실사용 후기도 기다릴게요' }
     ],
-    type: 'video', script: DUO_SCRIPT, ch: '주연 ZUYONI', who: '국내 테크 리뷰', from: '유튜브 · 다나와 소개', color: '#e86aa6', flag: '🇰🇷', title: '폴더블에 환장한 여자의 ‘아이폰 듀오’ 언박싱 & 첫 사용 후기', date: '2026.10.22', dur: '약 19분',
+    type: 'video', script: DUO_SCRIPT, ch: '주연 ZUYONI', short: '주연', lang: 'ko', min: 19, who: '국내 테크 리뷰', from: '유튜브 · 다나와 소개', color: '#e86aa6', flag: '🇰🇷', title: '폴더블에 환장한 여자의 ‘아이폰 듀오’ 언박싱 & 첫 사용 후기', date: '2026.10.22', dur: '약 19분',
     say: '',
     body: [
       '언박싱부터. 물리 유심 없이 eSIM으로만 쓰는 구조예요.',
@@ -77,6 +77,23 @@ export const VIDEOS = [
       '옆면 Touch ID, 바깥 화면으로 미리 보는 카메라 기능, 공식 폴리오 케이스로 세워 두는 스탠바이까지.',
       '아이폰 18 프로와 스피커 소리도 비교해요.'
     ]
+  },
+  {
+    // 사용자가 준 유튜브 화면 그대로 (2026-11-24): 제목 · 채널 · 길이 · 설명 첫 줄 · 챕터 · 댓글. 댓글 닉네임은 가림, 프로필 사진·영상 썸네일은 쓰지 않음
+    cmFrom: '유튜브 댓글',
+    comments: [
+      { who: 'anz***', up: 116, text: 'Earliest digress so far, 0:07 new record?' },
+      { who: 'Mr_***', up: 160, text: 'Idk about you guys but "flicking" your phone open with 1 hand gesture just begs to break the screen 😂 😂' },
+      { who: 'Bae***', up: 27, text: '6:36 That is the only reason to have that wallpaper xD absolutely fantastic' },
+      { who: 'im_***', up: 38, text: '6:35 And if you were wondering why we may need to diversify content...' },
+      { who: 'VPC', up: 41, text: 'Seeing him flick open the display like that has me so scared lol' },
+      { who: 'alt***', up: 46, text: 'JayzDuoCents' }
+    ],
+    type: 'video', ch: 'JayzTwoCents', short: 'Actual Customer', lang: 'en', min: 16, who: '미국 테크 리뷰', from: '유튜브 · 조회수 16만', color: '#6d3bd6', flag: '🇺🇸',
+    title: 'Actual Customer iPhone Duo Review', date: '1일 전', dur: '16:04',
+    say: 'There is a ton of negativity around the iPhone Duo, but is everyone just being whiny, or are the complaints valid?',
+    chapters: ['A Phone Review?', 'A Love For The Weird', 'Two Modes', 'Inner Screen', 'Nanotexture Plastic Layer'],
+    body: ['There is a ton of negativity around the iPhone Duo, but is everyone just being whiny, or are the complaints valid?']
   }
 ];
 

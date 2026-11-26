@@ -161,7 +161,18 @@ export function Videos({ layer, play, tr }) {
   const cur = open === null ? null : VIDEOS[open];
   // 원문 ⇄ 블립 요약: 요약 맨 아래 ▼ = 원문 펼치기 / 원문 주소창의 ▲ = 블립 요약으로 접기
   const Tri = play ? 'button' : 'span';
-  const go = i => { setOpen(i); setOrig(false); setDeep(false); setCmf(null); setExt(null); setNoVid(false); setScript(false); };
+  // 히스토리 트레일(왼쪽 슬라이더 위)에 남기는 내 행동 — 왼쪽 디깅 화면에서 직접 한 것만
+  const rootRef = useRef(null);
+  const act = (label, kind = 'act', extra = {}) => {
+    if (!play || !rootRef.current?.closest('.pane.dig')) return;
+    dispatchEvent(new CustomEvent('blip:act', { detail: { label, kind, ctx: 'duo', topic: '아이폰 듀오', ...extra } }));
+  };
+  const go = i => {
+    setOpen(i); setOrig(false); setDeep(false); setCmf(null); setExt(null); setNoVid(false); setScript(false);
+    const v = i === null ? null : VIDEOS[i];
+    if (v?.type === 'video') act((v.short || v.ch.split(' ')[0]) + ' 영상 시청', 'watch', { ch: v.ch, lang: v.lang || 'ko', min: v.min });
+    else if (v) act((v.short || v.ch) + ' 리뷰 읽기', 'read', { ch: v.ch, lang: v.lang || 'ko' });
+  };
   // 댓글 거르기: 빈칸 선언에 "주연이 대댓글 단 것만 보여줘"처럼 적으면 → 로딩 원이 돌다가 그 댓글만
   const [cmf, setCmf] = useState(null); // { label, only, loading, empty }
   // 문단 우클릭 → 블립 추천을 고르면: 그 문단 아래에 이어 쓰는 컴포넌트 { comp, q, ask, phase, h }
@@ -187,20 +198,20 @@ export function Videos({ layer, play, tr }) {
     const on = e => {
       if (e.detail.tear !== 'player' + open) return;
       e.preventDefault();
-      if (e.detail.act === 'remove') setNoVid(true);
+      if (e.detail.act === 'remove') { setNoVid(true); act('영상 제거', 'novid'); }
       if (e.detail.act === 'script') setScript(true);
     };
     addEventListener('blip:unitact', on);
     return () => removeEventListener('blip:unitact', on);
-  }, [play, open]);
+  }, [play, open]); // eslint-disable-line react-hooks/exhaustive-deps -- act는 ref만 읽음
   useEffect(() => {
     if (!play || cur?.type !== 'video') return undefined;
     const ask = e => {
       const q = e.detail.q.replace(/\s+/g, ' ');
-      if (/영상/.test(q) && /(다시|도 |도$|보여|켜|띄워|살려)/.test(q) && !/(빼|없이|숨|제거|지워|만)/.test(q)) { e.preventDefault(); setNoVid(false); return; }
+      if (/영상/.test(q) && /(다시|도 |도$|보여|켜|띄워|살려)/.test(q) && !/(빼|없이|숨|제거|지워|만)/.test(q)) { e.preventDefault(); setNoVid(false); act('영상 다시 보기', 'vid'); return; }
       // 댓글 거르기(누가 답한 · 대댓글 · 답글 달린)가 먼저 — "주연이 대댓글 단 댓글만"은 영상 빼기가 아님
       const filtering = /대댓글|답글|답한|답 단|리플|크리에이터|본인|주인/.test(q) || q.includes(cur.ch.split(' ')[0]);
-      if (!filtering && (/(댓글|제목)\s*(이랑|과|와|하고)?\s*(댓글)?\s*만/.test(q) || (/영상/.test(q) && /(빼|없이|숨|제거|지워|치워)/.test(q)))) { e.preventDefault(); setNoVid(true); setCmf(null); return; }
+      if (!filtering && (/(댓글|제목)\s*(이랑|과|와|하고)?\s*(댓글)?\s*만/.test(q) || (/영상/.test(q) && /(빼|없이|숨|제거|지워|치워)/.test(q)))) { e.preventDefault(); setNoVid(true); setCmf(null); act('영상 제거', 'novid'); return; }
       if (!/댓글|답글|답한|답 단|리플/.test(q)) return;
       e.preventDefault(); // 검색이 아니라 이 콘텐츠의 댓글 거르기
       const name = cur.ch.split(' ')[0];
@@ -209,11 +220,12 @@ export function Videos({ layer, play, tr }) {
         ? { label: name + '이 답한 댓글만', only: c => c.replies?.some(r => r.who === cur.ch), empty: name + '이 답한 댓글이 없어요' }
         : { label: '답글이 달린 댓글만', only: c => c.replies?.length, empty: '답글이 달린 댓글이 없어요' };
       setCmf({ ...f, loading: true });
+      act(mine ? '유튜버가 대댓글 단 것만 필터링' : '답글 달린 댓글만 필터링', 'filter', { mine });
       setTimeout(() => setCmf(c => c && { ...c, loading: false }), 1100);
     };
     addEventListener('blip:ask', ask);
     return () => removeEventListener('blip:ask', ask);
-  }, [play, cur]);
+  }, [play, cur]); // eslint-disable-line react-hooks/exhaustive-deps -- act는 ref만 읽음
   const shown = (cur?.comments || []).map((c, i) => ({ ...c, i })).filter(c => !cmf || cmf.loading || cmf.only(c));
   // 원문 웹뷰: 휠뿐 아니라 잡아서 위아래로 끌어도 스크롤 (휴대폰 화면처럼)
   const grabScroll = e => {
@@ -236,7 +248,7 @@ export function Videos({ layer, play, tr }) {
   } : {});
   if (open === null) {
     return (
-      <div className="dv">
+      <div className="dv" ref={rootRef}>
         <p className="dv-kick">아이폰 듀오 후기</p>
         {VIDEOS.map((v, i) => (
           <Btn key={v.ch} className="dv-card" {...tr('v' + i)} {...pick(i)}>
@@ -253,7 +265,7 @@ export function Videos({ layer, play, tr }) {
   }
   const v = cur;
   return (
-    <div className="dv open">
+    <div className="dv open" ref={rootRef}>
       {orig && v.orig ? (
         /* 원문: 캡처한 그 페이지를 웹뷰처럼 (주소창 + 스크롤) */
         <div className="dv-main wv" key={'o' + open}>

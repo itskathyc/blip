@@ -89,6 +89,15 @@ export default function BlankRegion({ region, context, onClose, onNewItem, onFil
       <button className="rx" onClick={onClose} title="닫기" aria-label="닫기">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M7 7l10 10M17 7L7 17" /></svg>
       </button>
+      {/* 빵지도 상세의 컴포넌트 위 우클릭: 맨 위 '맥락 추가하기' (그 컴포넌트를 지금 하는 일의 맥락으로 — 기록 줄에 남음) */}
+      {region.ctxAdd && (
+        <button className="rg-ctx" onClick={() => {
+          const { what, from } = region.ctxAdd;
+          dispatchEvent(new CustomEvent('blip:act', { detail: { label: '맥락 · ' + what, kind: 'context', ctx: from } }));
+          dispatchEvent(new CustomEvent('blip:toast', { detail: { text: `‘${what}’를 맥락에 추가했어요` } }));
+          onClose();
+        }}><span>맥락 추가하기</span><kbd>Blip</kbd></button>
+      )}
       {near
         ? <Sentence topic={topic} picks={picks} act={act} setAct={setAct} onPick={pick} onView={submit} />
         : mode === 'icons'

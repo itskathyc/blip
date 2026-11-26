@@ -450,7 +450,7 @@ button.dv-card:hover { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .12); }
 .pcm-ic { width: 56px; height: 56px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 6px 16px rgba(0, 0, 0, .12); display: grid; place-items: center; cursor: pointer; }
 .pcm-ic img { width: 100%; height: 100%; object-fit: cover; }
 .pcm-ic span { font-size: 22px; font-weight: 800; color: #6e6e73; }
-.pc-mini em { font: 600 11.5px -apple-system, "Apple SD Gothic Neo", sans-serif; font-style: normal; color: #1d1d1f; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .8); white-space: nowrap; cursor: pointer; }
+.pc-mini em { font: 600 11.5px/1.25 -apple-system, "Apple SD Gothic Neo", sans-serif; font-style: normal; color: #1d1d1f; padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, .8); max-width: 84px; text-align: center; word-break: keep-all; cursor: pointer; } /* 긴 이름은 두 줄로 (옆 아이콘과 겹치지 않게) */
 
 /* 쿠팡 실제 후기: 머리글 · 사진 · 본문 (줄바꿈 그대로) */
 .cp-av { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #e5e5ea; color: #636366; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; }

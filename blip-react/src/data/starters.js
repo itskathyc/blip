@@ -28,7 +28,9 @@ const litnyang = (id = 's1') => [
 // 실제 예보는 적지 않음: 기상청 예보를 보고 고르면 옷차림을 정해 줌
 const TEMPS = [['영하', '🥶'], ['0~5도', '🧊'], ['5~10도', '🍂'], ['10도 이상', '🌤️']];
 const COLD = [['많이 타요', '🧣'], ['보통', '🙂'], ['잘 안 타요', '😎']];
-const suneung = (id = 's2') => [
+// 수능날 아침 옷 고르기: 무신사 앱처럼 한 화면 (예전 표지 · 질문 · 판정은 suneungOld)
+const suneung = (id = 's2') => [L(id, 'looks', { color: '#fff' })];
+const _suneungOld = (id = 's2') => [
   L(id, 'cover', { color: '#e3eefc', emoji: '🌤️', kick: '수능날 아침', head: '몇 도일지 보고\n옷 고르기', sub: '기상청 예보를 확인하고 골라 주세요' }),
   L(id, 'choice', { color: '#e3eefc', key: 'temp', q: '고사장 동네의\n아침 기온은?', opts: TEMPS }),
   L(id, 'choice', { color: '#e3eefc', key: 'cold', q: '평소 추위를...', opts: COLD }),

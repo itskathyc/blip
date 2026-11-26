@@ -10,6 +10,9 @@ import GptPanel from './components/Gpt/GptPanel';
 import { KIT_COLORS } from './components/BlankDeclare/kit';
 import { BREADS } from './data/breads';
 import { AIG_APP } from './data/aiglass';
+import Trail from './components/Trail/Trail';
+import { isWorldMap, experiencePieces, histApp, HIST_ID } from './data/worldmap';
+import { expApp, expId } from './data/experiences';
 import { seedApps, makeNewBoard, makeLayer, NEXT_KIND, matchScore } from './data/apps';
 import { WEB, MENU_COLOR } from './data/web';
 import { PRIMARY, PRIMARY_LABEL, matchUrls } from './data/blog';
@@ -30,6 +33,7 @@ import { isNear, nearPage } from './data/near';
 import { topicOf as refineTopic } from './data/refine';
 import { isKarinaFood } from './data/karina';
 import { isTrips, TRIPS_APP } from './data/trips';
+import { PRODUCTS } from './data/looks';
 import MiniWin from './components/MiniWin/MiniWin';
 import ProjectsPanel from './components/Projects/ProjectsPanel';
 import { projectLayers } from './data/projects';
@@ -319,6 +323,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     if (navJump.current) { navJump.current = false; return; }
     setNav(n => (n.list[n.i] === currentKey ? n : { list: [...n.list.slice(0, n.i + 1), currentKey], i: n.list.length ? n.i + 1 : 0 }));
   }, [currentKey]);
+  // 히스토리 트레일: 왼쪽에서 콘텐츠를 볼 때마다 한 마디 (처음 열린 화면은 빼고 — 내가 보기 시작한 것부터)
+  const firstKey = useRef(currentKey);
+  useEffect(() => {
+    if (!A || !currentKey || currentKey === firstKey.current) return;
+    firstKey.current = null;
+    const t = tileByKey(currentKey);
+    if (t) dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘' + t.title + '’ 보기', kind: 'open', ctx: null } }));
+  }, [currentKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const goNav = dir => {
     const j = nav.i + dir, t = nav.list[j] && tileByKey(nav.list[j]);
     if (!t) return;
@@ -326,6 +338,18 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     setNav(n => ({ ...n, i: j }));
     select(0, t);
   };
+  // 오늘 뭐 입지(무신사처럼)에서 상품을 누르면: 그 상품 하나가 옆에 나란히(Split View)
+  useEffect(() => {
+    const on = e => {
+      const pid = e.detail.id, p = PRODUCTS[pid];
+      if (!p) return;
+      const id = 'prod-' + pid;
+      setApps(list => (list.some(a => a.id === id) ? list : [...list, { id, title: p.brand + ' · ' + p.name, by: '무신사', mine: false, detail: true, found: true, tags: p.name, layers: [makeLayer('product', { app: id, pid })] }]));
+      setPair('app:' + id); setPairIdx(0);
+    };
+    addEventListener('blip:product', on);
+    return () => removeEventListener('blip:product', on);
+  }, []);
   // 콘텐츠 안에서 한 단계 들어가 있으면(innerBack.js) '뒤로'는 먼저 그 단계를 닫음
   const [inner, setInner] = useState(false);
   useEffect(() => { const on = e => setInner(e.detail.on); addEventListener('blip:depth', on); return () => removeEventListener('blip:depth', on); }, []);
@@ -737,6 +761,8 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     const mv = ev => cmd && setFloats(fs => fs.map(f => (f.id === id ? { ...f, x: f0.x + ev.clientX - x0, y: f0.y + ev.clientY - y0 } : f)));
     const up = ev => {
       el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      // 네모 위에 뜬 경험 아이콘(전세계 빵지도): 누르면 접기 대신 왼쪽에 그 경험의 폴더가 열림
+      if (minHit && id.startsWith('fw') && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) { openExp(f0.piece.name); return; }
       if (minHit && (!cmd || Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5)) { setFloats(fs => fs.map(f => (f.id === id ? { ...f, piece: { ...f.piece, min: !f.piece.min } } : f))); return; }
       if (!cmd) return;
       // 콘텐츠 화면 위에 놓았으면 그 장의 조각으로 옮김
@@ -872,6 +898,9 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   // 빈칸 선언의 BlipAI(B) → 왼쪽 BlipAI 대화창
   useEffect(() => { const on = e => setGpt({ id: Date.now(), seed: e.detail.seed }); addEventListener('blip:ai', on); return () => removeEventListener('blip:ai', on); }, []);
   const [hint, setHint] = useState(0); // Cmd 없이 놓았을 때 잠깐 알림
+  const [toast, setToast] = useState(null); // 짧은 알림 (예: 맥락 추가)
+  useEffect(() => { const on = e => setToast({ id: Date.now(), text: e.detail.text }); addEventListener('blip:toast', on); return () => removeEventListener('blip:toast', on); }, []);
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 1800); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { if (!hint) return undefined; const t = setTimeout(() => setHint(0), 1600); return () => clearTimeout(t); }, [hint]);
   // 콘텐츠 틀 크기 (Publish 메뉴 맨 위): 없으면 기본 카드(390×488)
   const [canvas, setCanvas] = useState(null);
@@ -1189,6 +1218,34 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     setHistory(false);
     setTurns(ts => [...ts, ...list.map(t => ({ ...t, act: { type: 'recall', of: t.id }, id: 't' + ++tid, when: nowStr() }))]);
   };
+  // "전세계 빵지도": 왼쪽엔 검색 결과 대신 오늘 본 것을 묶은 빨간 폴더 하나만 슬라이더 끝에 (화면은 그대로),
+  //   오른쪽 첫 장엔 내 경험 8개가 아이콘으로
+  // 경험 폴더 열기: 왼쪽 카드가 그 폴더로 넘어감 (보던 것은 슬라이더 · 트레일에 남고 ‹ 로 돌아감). 오른쪽 판은 그대로
+  const openExp = name => {
+    const id = expId(name);
+    if (!apps.some(a => a.id === id)) setApps(list => [...list, expApp(name)]);
+    setTimeout(() => { deriveNext('app:' + id); setBurst({ id: Date.now(), keys: ['app:' + id] }); setTimeout(() => setBurst(null), 700); }, 0);
+  };
+  const worldMap = () => {
+    const seen = feed.map(tileByKey).filter(Boolean).map(t => ({ title: t.title, by: t.by }));
+    setApps(list => {
+      const withHist = list.some(a => a.id === HIST_ID) ? list.map(a => (a.id === HIST_ID ? histApp(seen) : a)) : [...list, histApp(seen)];
+      return withHist;
+    });
+    setFeed(f => (f.includes('app:' + HIST_ID) ? f : [...f, 'app:' + HIST_ID]));
+    setIndex(0);
+    // 경험 아이콘 8개: 발행할 콘텐츠 네모 '위'에 한 줄로 (네모 안이 아니라 떠 있는 아이템 — 잡아서 네모에 넣으면 그 장의 조각)
+    setTimeout(() => {
+      const pane = document.querySelector('.pane.edit')?.getBoundingClientRect();
+      const card = document.querySelector('.pane.edit .stage .viewer-frame')?.getBoundingClientRect();
+      if (!pane) return;
+      // 네모 가운데를 기준으로 한 줄 (네모보다 조금 넓게 펼쳐 이름표가 겹치지 않게)
+      const cx = card ? card.left + card.width / 2 - pane.left : pane.width / 2;
+      const span = Math.min(pane.width - 60, (card ? card.width : 500) - 40), gap = span / 7, y = Math.max(80, (card ? card.top - pane.top : 120) - 40); // 위 Publish 버튼 아래 · 네모 바로 위
+      const row = experiencePieces().map((p, i) => ({ id: 'fw' + i, piece: p, x: cx - span / 2 + i * gap, y }));
+      setFloats(fs => [...fs.filter(f => !f.id.startsWith('fw')), ...row]);
+    }, 80);
+  };
   // 제목을 선언하거나 글을 불러오면 블립이 답함 (데모: 첫 칸에 오던 것들)
   const prevRef = useRef({ title: project.title, posts: posts.length });
   useEffect(() => {
@@ -1197,6 +1254,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     prevRef.current = { title: project.title, posts: posts.length };
     const root = (columns[0]?.items || []).filter(t => t.key !== path[0]);
     if (posts.length > prev.posts) hear({ type: 'import' }, tiles.filter(t => t.type === 'bundle' || t.type === 'post'), project.title.trim() || '불러온 글');
+    else if (project.title !== prev.title && isWorldMap(project.title) && !project.forkOf) worldMap();
     else if (project.title !== prev.title && project.title.trim() && !project.forkOf) {
       hear({ type: 'title', q: project.title }, root, project.title.trim());
       // 오른쪽에서 무엇을 만들지 선언하면 → 왼쪽에 그걸 만들 재료가 디깅할 수 있게 뜸 (보던 것 바로 옆)
@@ -1315,8 +1373,9 @@ export default function App({ variant, handMode = false, flipbook = false }) {
           </div>
           {A
             ? (
-              /* 아래 슬라이더 = 이번 결과 3개 (콘텐츠 단위). 눌러서 위 카드뉴스로, 끌어서 던져 두기 */
-              <LayerSlider layers={slide.items.map(k => (k === TODAY ? todayCover : tileByKey(k)?.cover)).filter(Boolean)} index={Math.max(0, slide.index)} active fresh={burst ? burst.keys.map(k => tileByKey(k)?.cover?.id).filter(Boolean) : []}
+              /* 아래 슬라이더 = 이번 결과 3개 (콘텐츠 단위). 눌러서 위 카드뉴스로, 끌어서 던져 두기.
+                 그 위 = 히스토리 트레일 (내 행동이 커밋 로그처럼 · 같은 맥락은 .blip으로 묶임) */
+              <><Trail /><LayerSlider layers={slide.items.map(k => (k === TODAY ? todayCover : tileByKey(k)?.cover)).filter(Boolean)} index={Math.max(0, slide.index)} active fresh={burst ? burst.keys.map(k => tileByKey(k)?.cover?.id).filter(Boolean) : []}
                 dragKeys={peel ? slide.items.map(k => (k === TODAY ? FIRST_FEED[0] : k)) : undefined}
                 splitKeys={peel ? undefined : slide.items.map(k => (k === TODAY ? FIRST_FEED[0] : k))} /* Cmd 없이 끌면 = 왼쪽 콘텐츠 옆에 나란히 (Split View) */ cls={slide.items.map(k => (k === TODAY ? 'stack' : ''))}
                 mini={slide.mini} onGo={i => slideGo(slide.items[i])} onRemove={(id, i) => dropFromFeed(slide.items[i])}
@@ -1326,7 +1385,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
                   const [k] = order.splice(from, 1);
                   order.splice(to, 0, k);
                   setFeed(order.flatMap(x => (x === TODAY ? slide.firsts : [x])));
-                }} />
+                }} /></>
             )
             : (
               <LayerSlider layers={source ? source.layers : []} index={pIndex} active fresh={[]} dragKey={peel && currentTile?.type !== 'post' ? currentKey : null}
@@ -1353,6 +1412,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
           )}
           {saved > 0 && <div className="saved-toast" key={saved} role="status">저장됨</div>}
           {hint > 0 && <div className="saved-toast" key={'h' + hint} role="status">Cmd를 누른 채 놓아야 옮겨져요</div>}
+          {toast && <div className="saved-toast" key={'t' + toast.id} role="status">{toast.text}</div>}
           <div className="pane-acts">
             {/* Publish를 누르면 아래로 두 갈래: Commit = 지금 판을 그대로 저장(나만) · Publish = 확정하고 건넬 링크 복사 */}
             <div className="pub">

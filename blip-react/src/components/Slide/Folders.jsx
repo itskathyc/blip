@@ -4,16 +4,16 @@ import './Folders.css';
 
 // 폴더 둘러보기 (Finder처럼): 나라 → 도시. 누르면 들어가고, 위 경로 · 왼쪽 아래 '뒤로'로 나옴
 // tr: Cmd를 누르고 있으면 폴더째 뜯어 오른쪽으로 (그땐 눌러도 들어가지 않음)
-const Folder = ({ color, label, sub, onOpen, B, emoji, recent, t }) => (
-  <B {...t} className={'fo-item' + (recent ? ' recent' : '')} onClick={onOpen ? () => { if (!document.body.classList.contains('peel')) onOpen(); } : undefined}>
+const Folder = ({ color, label, sub, onOpen, B, emoji, recent, t }) => { const Tag = B; return (
+  <Tag {...t} className={'fo-item' + (recent ? ' recent' : '')} onClick={onOpen ? () => { if (!document.body.classList.contains('peel')) onOpen(); } : undefined}>
     <span className="fo-ic" style={{ position: 'relative', display: 'block', width: 92, height: 72 }} aria-hidden="true">
       <svg viewBox="0 0 64 50" style={{ width: '100%', height: '100%', overflow: 'visible' }}><path d="M2 8a5 5 0 0 1 5-5h16l5 5h29a5 5 0 0 1 5 5v30a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z" fill={color} opacity=".55" /><path d="M2 16a5 5 0 0 1 5-5h50a5 5 0 0 1 5 5v27a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z" fill={color} />{emoji && <text x="32" y="38" textAnchor="middle" fontSize="17">{emoji}</text>}</svg>
     </span>
     <b>{label}</b>
     {sub && <small>{sub}</small>}
     {recent && <em className="fo-recent">최근에 다녀오셨어요! 채워주세요!</em>}
-  </B>
-);
+  </Tag>
+); };
 
 export default function Folders({ layer, play, tr = () => ({}) }) {
   const [path, setPath] = useState([]); // [나라, 도시]
