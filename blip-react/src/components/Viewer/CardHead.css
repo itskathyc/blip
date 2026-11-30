@@ -1,0 +1,18 @@
+/* 카드 머리: 카드와 같은 흰 면, 선 없음, 높이 고정 */
+.ch { flex: none; background: #fff; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+.ch-row { display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 8px 0 6px; }
+.ch button { border: 0; background: none; font: inherit; color: #17181a; cursor: pointer; }
+.ch-nav { width: 26px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 7px; }
+.ch-nav svg, .ch-save svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ch-nav:hover:not(:disabled), .ch-save:hover { background: #f2f2f0; }
+.ch-nav:disabled { color: #cfcec9; cursor: default; }
+.ch-title, .ch-field { flex: 1; min-width: 0; height: 28px; margin: 0 4px; padding: 0 8px; border-radius: 8px; text-align: left; display: flex; align-items: center; gap: 6px; }
+.ch-title b { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-title em { font-style: normal; font-size: 12px; color: #6f6e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-title em::before { content: '· '; }
+.ch-title:hover { background: #f5f5f3; }
+.ch-field { border: 0; outline: 0; background: #f2f2f0; font: 500 13px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #17181a; }
+.ch-save { width: 30px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 7px; }
+.ch-save.on { color: #17181a; }
+.ch-slot:empty { display: none; }
+.ch-slot { padding: 0 12px 8px; }

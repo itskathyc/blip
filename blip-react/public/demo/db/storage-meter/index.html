@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage Meter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="storage.css">
+<script>window.BLIP_LIVE=location.hash.indexOf("live")>-1;/* Blip: 내 판에 가져온 실제 컴포넌트 — 혼자 도는 데모 없이 내가 조작 */</script>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="head">Storage</div>
+  <div class="total"><span class="num" id="total" aria-hidden="true"></span><span class="gb">GB</span><span class="unit">of 128 GB</span></div>
+  <span class="sr" id="totalSr" aria-live="polite"></span>
+  <div class="bar" id="bar" aria-hidden="true"><i class="seg c0"></i><i class="seg c1"></i><i class="seg c2"></i></div>
+  <div class="cats" id="cats"><span class="hl" id="hl" aria-hidden="true"></span></div>
+</div>
+<script src="../shared/motion.js"></script>
+<script src="storage.js"></script>
+
+<script>/* Blip: #bare = 무대 배경 없이 요소만, #light / #dark = 테마 */(function(){var h=location.hash,d=document.documentElement;if(h.indexOf("bare")>-1)d.classList.add("bare");if(h.indexOf("dark")>-1)d.dataset.theme="dark";else if(h.indexOf("light")>-1)d.dataset.theme="light";})()</script>
+</body>
+</html>

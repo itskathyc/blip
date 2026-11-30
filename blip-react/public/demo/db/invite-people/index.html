@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invite People</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="invite.css">
+<script>window.BLIP_LIVE=location.hash.indexOf("live")>-1;/* Blip: 내 판에 가져온 실제 컴포넌트 — 혼자 도는 데모 없이 내가 조작 */</script>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="head"><b>Share project</b><span class="roll-line cnt" id="cnt" aria-live="polite"></span></div>
+  <div class="stack" id="stack"><span class="more" id="more" aria-hidden="true"><span class="roll-line" id="moreN"></span></span></div>
+  <form class="add" id="form" novalidate>
+    <input id="mail" type="email" placeholder="name@company.com" autocomplete="off" spellcheck="false" aria-label="Email to invite">
+    <button class="go" id="go" type="submit"><span class="roll-line" id="goL"></span></button>
+  </form>
+</div>
+<script src="../shared/motion.js"></script>
+<script src="invite.js"></script>
+
+<script>/* Blip: #bare = 무대 배경 없이 요소만, #light / #dark = 테마 */(function(){var h=location.hash,d=document.documentElement;if(h.indexOf("bare")>-1)d.classList.add("bare");if(h.indexOf("dark")>-1)d.dataset.theme="dark";else if(h.indexOf("light")>-1)d.dataset.theme="light";})()</script>
+</body>
+</html>

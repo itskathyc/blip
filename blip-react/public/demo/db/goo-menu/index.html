@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goo Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="goo.css">
+<script>window.BLIP_LIVE=location.hash.indexOf("live")>-1;/* Blip: 내 판에 가져온 실제 컴포넌트 — 혼자 도는 데모 없이 내가 조작 */</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="goo" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur id="gooBlur" in="SourceGraphic" stdDeviation="10" result="b"/>
+    <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/>
+    <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+  </filter>
+</svg>
+<div class="goo" id="goo">
+  <div class="goo-layer" id="gooLayer"></div>
+  <div class="goo-ui" id="gooUI"></div>
+</div>
+<script src="../shared/motion.js"></script>
+<script src="goo.js"></script>
+
+<script>/* Blip: #bare = 무대 배경 없이 요소만, #light / #dark = 테마 */(function(){var h=location.hash,d=document.documentElement;if(h.indexOf("bare")>-1)d.classList.add("bare");if(h.indexOf("dark")>-1)d.dataset.theme="dark";else if(h.indexOf("light")>-1)d.dataset.theme="light";})()</script>
+</body>
+</html>

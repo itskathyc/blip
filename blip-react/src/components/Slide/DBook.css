@@ -1,0 +1,71 @@
+/* Design Buttons — 흰 배경 (DesignBookmark Motion을 흑백 반전) */
+.dbk { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px 12px 44px; background: #fff; color: #17181a; font-family: Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.dbk button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.dbk svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dbk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dbk-brand { display: flex; flex-direction: column; }
+.dbk-brand b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.dbk-brand span { font-size: 11px; color: #85847e; }
+.dbk-savepage { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 99px; background: #f1f1ef !important; font-size: 12px !important; font-weight: 600; }
+.dbk-savepage.on { background: #17181a !important; color: #fff !important; }
+.dbk-tools { position: sticky; top: -14px; z-index: 3; margin: 0 -12px 10px; padding: 8px 12px 6px; background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dbk-search { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-radius: 10px; background: #f1f1ef; color: #85847e; }
+.dbk-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #17181a; font: 500 12.5px Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.dbk-x { font-size: 16px !important; color: #85847e !important; }
+.dbk-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.dbk-chip { height: 24px; padding: 0 10px; border-radius: 99px; background: #f1f1ef !important; font-size: 11px !important; font-weight: 600; color: #5c5b56 !important; }
+.dbk-chip.k { background: transparent !important; box-shadow: inset 0 0 0 1px #e2e1dd; }
+.dbk-chip.on { background: #17181a !important; color: #fff !important; box-shadow: none; }
+.dbk-count { display: flex; align-items: center; gap: 8px; margin: 7px 0 0; font-size: 11px; color: #85847e; }
+.dbk-count button { font-size: 11px !important; color: #0a84ff !important; }
+.dbk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dbk-card { display: flex; flex-direction: column; gap: 6px; padding: 5px; border-radius: 16px; background: #f4f4f2; }
+.dbk-stage { position: relative; height: 168px; border-radius: 12px; overflow: hidden; background: #f7f7f6; }
+.dbk-card.dark .dbk-stage { background: #171717; }
+/* iframe은 400×400으로 그리고 칸에 맞게 줄임 (원래 무대 크기 그대로의 움직임) */
+.dbk-stage iframe { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; border: 0; transform: translate(-50%, -50%) scale(.42); background: transparent; }
+body.peel .dbk-stage::after { content: ""; position: absolute; inset: 0; z-index: 2; } /* Peel 중엔 무대 위도 잡혀서 칸째 찢어 옴 */
+.dbk-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #aaa; }
+.dbk-new { position: absolute; left: 7px; top: 6px; z-index: 1; padding: 0 6px; border-radius: 99px; box-shadow: inset 0 0 0 1px #17181a; font: italic 600 9px/14px Georgia, serif; color: #17181a; }
+.dbk-card.dark .dbk-new { color: #f2f2f2; box-shadow: inset 0 0 0 1px #f2f2f2; }
+.dbk-sun { position: absolute; right: 6px; top: 5px; z-index: 1; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, .06) !important; color: #17181a !important; display: grid; place-items: center; }
+.dbk-card.dark .dbk-sun { background: rgba(255, 255, 255, .1) !important; color: #f2f2f2 !important; }
+.dbk-sun svg { width: 12px; height: 12px; }
+.dbk-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 0 5px; }
+.dbk-meta div { display: flex; flex-direction: column; min-width: 0; }
+.dbk-meta b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbk-meta span { font-size: 10px; color: #85847e; }
+.dbk-mark { display: grid; place-items: center; width: 24px; height: 24px; color: #9a9994 !important; }
+.dbk-mark.on { color: #17181a !important; }
+.dbk-acts { display: flex; gap: 4px; }
+.dbk-act { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; border-radius: 9px; background: #fff !important; font-size: 10.5px !important; font-weight: 600; color: #5c5b56 !important; }
+.dbk-act:hover { color: #17181a !important; }
+.dbk-act svg { width: 12px; height: 12px; }
+.dbk-none { margin: 30px 0; text-align: center; font-size: 12px; color: #85847e; }
+.dbk-toast { position: sticky; bottom: 10px; z-index: 4; width: max-content; max-width: 90%; margin: 10px auto 0; padding: 7px 14px; border-radius: 99px; background: #17181a; color: #fff; font-size: 12px; font-weight: 600; animation: dbkT 1.7s ease both; }
+@keyframes dbkT { 0% { opacity: 0; transform: translateY(6px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 내 판에 놓인 요소(Remix): 조각 상자 · 그림자 없이 요소만 떠 있게 */
+.pc.pc-html:has(iframe[src*="#bare"]) { padding: 0; background: none; box-shadow: none; max-width: none; border-radius: 0; cursor: grab; }
+/* 진짜 컴포넌트: 덮개를 거쳐 안을 조작 (누른 채 움직이면 재배치) */
+.pc.pc-html:has(iframe[src*="live"]) .pc-body { pointer-events: auto; }
+.rx-box { z-index: 1; }
+/* 투명 덮개: 누른 채 움직이면 재배치 — 움켜쥔 손. 그냥 누르기는 안의 컴포넌트로 전달 */
+.rx-cover { position: absolute; inset: 0; z-index: 2; cursor: grab; }
+.rx-cover:active, body.rx-moving, body.rx-moving * { cursor: grabbing !important; }
+
+/* 머리 아래 칸에 꽂힌 칩줄 (카드 머리와 같은 흰 면) */
+.ch-slot .dbk-tools { position: static; margin: 0; padding: 0; background: none; font-family: Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.ch-slot .dbk-chips { margin-top: 0; gap: 4px; }
+.ch-slot .dbk-chip { height: 22px; padding: 0 9px; border: 0; border-radius: 99px; background: #f1f1ef; font: 600 10.5px Inter, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #5c5b56; cursor: pointer; }
+.ch-slot .dbk-chip.k { background: transparent; box-shadow: inset 0 0 0 1px #e2e1dd; }
+.ch-slot .dbk-chip.on { background: #17181a; color: #fff; box-shadow: none; }
+.ch-slot .dbk-count { margin: 5px 0 0; font-size: 10.5px; color: #85847e; display: flex; gap: 8px; }
+.ch-slot .dbk-count button { border: 0; background: none; padding: 0; font: 600 10.5px -apple-system, sans-serif; color: #0a84ff; cursor: pointer; }
+.dbk-sep { width: 1px; height: 14px; margin: 4px 2px 0; background: #e2e1dd; }
+
+/* 가져온 컴포넌트: 오른쪽 위 × (바로 지우기) · 오른쪽 아래 모서리 (크기) — 올렸을 때만 */
+.pc-bx { position: absolute; right: -8px; top: 6px; z-index: 4; width: 18px; height: 18px; border-radius: 50%; background: #e9e8e4; color: #5c5b56; font: 600 12px/18px -apple-system, sans-serif; text-align: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.pc-bx:hover { background: #ff3b30; color: #fff; }
+.pc-rs { position: absolute; right: -4px; bottom: -4px; z-index: 4; width: 12px; height: 12px; border-right: 2px solid #b9b8b3; border-bottom: 2px solid #b9b8b3; border-radius: 0 0 4px 0; cursor: nwse-resize; opacity: 0; transition: opacity .15s; touch-action: none; }
+.pc:hover > .pc-bx, .pc:hover > .pc-rs, .pc.is-sel > .pc-bx, .pc.is-sel > .pc-rs { opacity: 1; }
+.floats .pc:has(.pc-bx) + .fl-minus { display: none; } /* × 가 있으니 바깥 − 는 숨김 */

@@ -31,6 +31,12 @@ export const PRODUCTS = {
 };
 Object.entries(PRODUCTS).forEach(([k, p]) => { p.id = k; p.img = img(k); });
 
+// 내 옷장에 있다고 가정하는 것들 (데모): 가격과 함께 '내 옷장에 있음' 표시
+['p01', 'p08', 'p23', 'p24', 'p12'].forEach(k => { PRODUCTS[k].owned = true; });
+
+// 그날 날씨 · 내 몸 (데모 값): 날짜 · 지역 아래에 함께 보여 줌
+export const WEATHER = { temp: '아침 -2° · 낮 7°', wind: '바람 조금 (2m/s)', cold: '추위 많이 타는 편' };
+
 // 코디 4벌 (데모: 조합은 신경 쓰지 않음)
 export const LOOKS = [
   { name: 'Look A', parts: '가디건 + 티셔츠 + 바지 + 신발', items: ['p20', 'p23', 'p01', 'p08'] },

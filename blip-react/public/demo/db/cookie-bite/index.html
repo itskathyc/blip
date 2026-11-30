@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cookie Bite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="cookie.css">
+<script>window.BLIP_LIVE=location.hash.indexOf("live")>-1;/* Blip: 내 판에 가져온 실제 컴포넌트 — 혼자 도는 데모 없이 내가 조작 */</script>
+</head>
+<body>
+<div class="banner" id="banner" role="region" aria-label="Cookie consent">
+  <div class="body" id="body">
+    <div class="top">
+      <div class="plate">
+        <svg class="cookie" id="cookie" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <radialGradient id="cookie-dough" cx=".34" cy=".26" r=".86"><stop class="d0" offset="0"/><stop class="d1" offset=".5"/><stop class="d2" offset="1"/></radialGradient>
+            <radialGradient id="cookie-chip" cx=".36" cy=".3" r=".8"><stop class="c0" offset="0"/><stop class="c1" offset="1"/></radialGradient>
+            <radialGradient id="cookie-dent" cx=".5" cy=".62" r=".6"><stop class="n0" offset="0"/><stop class="n1" offset="1"/></radialGradient>
+            <mask id="cookie-bites" maskUnits="userSpaceOnUse" x="-8" y="-8" width="80" height="80"><rect class="keep" x="-8" y="-8" width="80" height="80"/><g id="bites"></g></mask>
+          </defs>
+          <g mask="url(#cookie-bites)">
+            <circle class="edge" cx="32" cy="32" r="30"/>
+            <circle class="dough" cx="32" cy="31.2" r="29"/>
+            <ellipse class="dent" cx="14" cy="27" rx="3.2" ry="2.4"/><ellipse class="dent" cx="34" cy="26" rx="2.6" ry="2"/><ellipse class="dent" cx="50" cy="42" rx="2.8" ry="2.2"/><ellipse class="dent" cx="27" cy="43" rx="2.2" ry="1.7"/>
+            <g class="chips">
+              <circle cx="22" cy="19" r="4.4"/><circle cx="41" cy="16" r="3.3"/><circle cx="46" cy="31" r="4.2"/>
+              <circle cx="30" cy="34" r="3.5"/><circle cx="17" cy="38" r="3.1"/><circle cx="38" cy="48" r="4.4"/><circle cx="24" cy="51" r="2.7"/>
+            </g>
+          </g>
+        </svg>
+        <i class="crumbs" id="crumbs"></i>
+      </div>
+      <div class="copy"><h3>We use cookies</h3><p>They keep you signed in and show us what gets used.</p></div>
+    </div>
+    <div class="row">
+      <button class="btn no" id="no">No thanks</button>
+      <button class="btn yes" id="yes">Accept</button>
+    </div>
+  </div>
+  <div class="done" id="done" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tick" pathLength="1" d="M6 12.5l4 4 8-9"/></svg><span id="msg">Cookies accepted</span></div>
+</div>
+<script src="../shared/motion.js"></script>
+<script src="cookie.js"></script>
+
+<script>/* Blip: #bare = 무대 배경 없이 요소만, #light / #dark = 테마 */(function(){var h=location.hash,d=document.documentElement;if(h.indexOf("bare")>-1)d.classList.add("bare");if(h.indexOf("dark")>-1)d.dataset.theme="dark";else if(h.indexOf("light")>-1)d.dataset.theme="light";})()</script>
+</body>
+</html>

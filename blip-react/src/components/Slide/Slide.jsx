@@ -10,6 +10,8 @@ import { Videos, Coupang, Quiz } from './Duo';
 import YtFeed from './YtFeed';
 import HistFolder from './HistFolder';
 import ExpFolder from './ExpFolder';
+import DBook from './DBook';
+import MapShop from './MapShop';
 import MiniMap from '../Map/MiniMap';
 import NearViews from './NearViews';
 import CommitLog from './CommitLog';
@@ -57,7 +59,7 @@ export function Piece({ p, styles, sel, wiggle }) {
     const src = p.src || p.html?.match(/<img[^>]+src="([^"]+)"/)?.[1];
     const label = p.name || (p.text || '').split(/\s+/).slice(0, 2).join(' ') || '조각';
     return (
-      <div className={'pc pc-mini' + (sel ? ' is-sel' : '')} data-piece={p.id} style={{ left: p.x, top: p.y }}>
+      <div className={'pc pc-mini' + (p.shelf ? ' pc-shelf' : '') + (sel ? ' is-sel' : '')} data-piece={p.id} style={{ left: p.x, top: p.y }}>
         <b className="pcm-ic" data-min={p.id} role="button" aria-label={label + ' 펼치기'} title="펼치기">
           {src ? <img src={src} alt="" draggable={false} /> : <span>{label[0]}</span>}
         </b>
@@ -66,7 +68,7 @@ export function Piece({ p, styles, sel, wiggle }) {
     );
   }
   return (
-    <div className={'pc pc-' + p.kind + (p.html ? ' pc-html' : '') + (p.fold ? ' folded' : '') + (p.shape ? ' pc-' + p.shape + (LINE_KINDS.has(p.shape) ? ' pc-ln' : '') : '') + (sel ? ' is-sel' : '') + (wiggle ? ' wig' : '')} data-piece={p.id}
+    <div className={'pc pc-' + p.kind + (p.html ? ' pc-html' : '') + (p.shape ? ' pc-' + p.shape + (LINE_KINDS.has(p.shape) ? ' pc-ln' : '') : '') + (sel ? ' is-sel' : '') + (wiggle ? ' wig' : '')} data-piece={p.id}
       style={{ left: p.x, top: p.y, '--s': p.scale || 1, color: st.color, fontSize: st.fontSize, borderRadius: st.borderRadius }}>
       {p.html ? <div className="pc-body" dangerouslySetInnerHTML={{ __html: p.html }} />
         : p.kind === 'shape' ? <Shape shape={p.shape} w={p.w} h={p.h} fx={p.fx} fy={p.fy} pts={p.pts} />
@@ -78,11 +80,13 @@ export function Piece({ p, styles, sel, wiggle }) {
         : p.kind === 'map' ? <MiniMap cfg={p.cfg} pins={p.pins} miss={p.miss} merge={p.merge} name={p.text} />
         : p.kind === 'item' ? <span className="pc-item-box" style={{ width: p.w, height: p.h }}><b aria-hidden="true">{p.text?.[0]}</b><em data-ptext>{p.text}</em></span>
         : <span>{p.text}</span>}
-      {p.from && <i className="pc-from" data-from={p.from.id} title={'‘' + p.from.title + '’에서'} />}
+      {p.from && !p.bare && <i className="pc-from" data-from={p.from.id} title={'‘' + p.from.title + '’에서'} />}
+      {/* 가져온 진짜 컴포넌트(Design Buttons): 기능은 우클릭(LLM)으로 — 여기엔 지우기 × 와 오른쪽 아래 크기 조절만 */}
+      {p.bare && <b className="pc-bx" data-del={p.id} role="button" aria-label="지우기" title="지우기">×</b>}
+      {p.bare && <b className="pc-rs" data-rs={p.id} role="button" aria-label="크기 조절" title="잡아 끌어 크기 조절" />}
       {/* 가져온 컴포넌트: 모양 그대로, 펼치기 · 접기 */}
       {/* 최소화 버튼: 왼쪽 위 */}
-      {!wiggle && <b className="pc-min" data-min={p.id} role="button" aria-label="최소화" title="최소화"><i /></b>}
-      {p.html && <b className="pc-fold" data-fold={p.id} role="button" aria-label={p.fold ? '펼치기' : '접기'} title={p.fold ? '펼치기' : '접기'}>{p.fold ? '▸' : '▾'}</b>}
+      {!wiggle && !p.bare && <b className="pc-min" data-min={p.id} role="button" aria-label="최소화" title="최소화"><i /></b>}
       {wiggle && <b className="pc-x" data-del={p.id} role="button" aria-label="조각 지우기">×</b>}
     </div>
   );
@@ -275,6 +279,10 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
       </>);
     // ---------- AI안경 이슈 몰아보기 (data/aiglass.js) ----------
     // ---------- 오늘 본 것 히스토리 폴더 (data/worldmap.js) ----------
+    case 'mapshop':
+      return root('flush', '#fff', <MapShop layer={layer} play={play} tr={tr} />);
+    case 'dbook':
+      return root('flush', '#fff', <DBook layer={layer} play={play} tr={tr} />);
     case 'expfolder':
       return root('flush', '#faf8f4', <ExpFolder layer={layer} play={play} tr={tr} />);
     case 'histfolder':
@@ -329,7 +337,7 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
         </div>
         <div className="wp-foot">
           <Open className="wp-open" {...(play ? { href: layer.url, target: '_blank', rel: 'noopener noreferrer' } : {})}>{layer.by} · 원문 ↗</Open>
-          {layer.more > 0 && <span className="wp-more">넘기면 {layer.more}장 더</span>}
+          {layer.more > 0 && <span className="wp-more" {...tr('more')}>넘기면 {layer.more}장 더</span>}
         </div>
       </>);
     }
@@ -340,7 +348,7 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
         {t('kick', layer.kick, 'p', 'kick')}
         {t('big', layer.head, 'h2', 'big')}
         {t('sub', layer.sub, 'p', 'pl-sub')}
-        <span className="pl-next" aria-hidden="true">넘기기 →</span>
+        <span className="pl-next" {...tr('next')}>넘기기 →</span>{/* 글 컴포넌트: 잡아 옮기고 지울 수 있음 */}
       </>);
     case 'choice': {
       const cur = ans[layer.key];

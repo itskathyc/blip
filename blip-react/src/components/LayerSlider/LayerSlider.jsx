@@ -96,9 +96,25 @@ export default function LayerSlider({ layers, index, active, fresh, canDrop, dra
   return (
     <div className={'slider' + (rotary ? ' rotary' : '') + (rotary === 'book' ? ' book' : '') + (active ? '' : ' idle') + (over ? ' over' : '') + (wiggle ? ' wiggle' : '')} ref={rowRef} {...drop}>
       {layers.map((layer, i) => {
+        // 발행 줄의 빈 칸: 아직 담기지 않은 발행 자리. 캔버스의 장을 꾹 눌러 끌어다 담는다 (남아 있으면 Publish 불가)
+        if (layer.empty) {
+          return (
+            <button key={layer.id} data-slot={i}
+              className={'lcard lcard-empty' + (holding === layer.id ? ' holding' : '')}
+              onPointerDown={e => press(e, layer)}
+              title="빈 발행 칸 — 위의 장을 꾹 눌러 끌어다 담아요"
+              aria-label={(i + 1) + '번째 발행 칸 (빈 칸)'}>
+              <span className="lcard-eh">빈 칸</span>
+              {onRemove && (
+                <span className="lcard-minus" role="button" aria-label={(i + 1) + '번째 칸 빼기'} title="빼기"
+                  onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onRemove(layer.id, i); }}>×</span>
+              )}
+            </button>
+          );
+        }
         const r = rotary && rot(i, index, rotary);
         return (
-        <button key={layer.id} style={r ? r.style : undefined}
+        <button key={layer.id} style={r ? r.style : undefined} data-slot={onMove && !rotary ? i : undefined}
           className={'lcard' + (layer.web ? ' webl' : '') + (r && r.g ? ' ghost' + (r.gone ? ' gone' : '') + (i < index ? ' gl' : ' gr') : '') + (active && i === index ? ' cur' : '') + (layer.draft ? ' draft' : '') + (fresh.includes(layer.id) ? ' fresh' : '') + (holding === layer.id ? ' holding' : '') + (mini?.[i] ? ' mini' : '') + (cls?.[i] ? ' ' + cls[i] : '')}
           onClick={onMove && !rotary ? undefined : () => onGo(i)}
           title={splitKeys ? '누르면 보기 · 왼쪽 콘텐츠로 끌어 놓으면 나란히 보기' : undefined}
@@ -111,7 +127,7 @@ export default function LayerSlider({ layers, index, active, fresh, canDrop, dra
           {/* 늘 보이는 작은 − : 보고 싶지 않은 레이어 빼기 (왼쪽 디깅 · 오른쪽 내 판 모두) */}
           {onRemove && !wiggle && (
             <span className="lcard-minus" role="button" aria-label={(i + 1) + '번째 레이어 빼기'} title="빼기"
-              onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onRemove(layer.id, i); }}>−</span>
+              onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); onRemove(layer.id, i); }}>×</span>
           )}
         </button>
         );

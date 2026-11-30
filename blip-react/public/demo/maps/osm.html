@@ -1,0 +1,7 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenStreetMap 지도</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:transparent;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif}body{display:grid;place-items:center}
+.m{width:340px;height:240px;border-radius:16px;overflow:hidden;background:#eef0ec}.m iframe{width:100%;height:100%;border:0;display:block}</style></head>
+<body><div class="m"><iframe id="f" title="OpenStreetMap" loading="lazy"></iframe></div>
+<script>/* 지도 삽입 API: OpenStreetMap 임베드 (키 없이). ?l=mapnik|cyclemap|transportmap · ?bbox=서,남,동,북 */
+var q=new URLSearchParams(location.search),l=q.get('l')||'mapnik',b=q.get('bbox')||'126.90,37.54,126.95,37.57';
+document.getElementById('f').src='https://www.openstreetmap.org/export/embed.html?bbox='+b+'&layer='+l;</script></body></html>

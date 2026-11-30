@@ -1,0 +1,9 @@
+.ht { position: fixed; z-index: 2500; width: 280px; padding: 14px 16px 12px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 14px 40px rgba(0, 0, 0, .16); font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; color: #17181a; animation: htIn .14s ease-out; }
+@keyframes htIn { from { opacity: 0; transform: translateY(-4px); } }
+.ht-what { margin: 0 20px 10px 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+.ht-h { margin: 0 0 4px; font-size: 11px; font-weight: 700; color: #85847e; }
+.ht ul { margin: 0 0 10px; padding-left: 16px; font-size: 12.5px; line-height: 1.5; }
+.ht-try { margin: 0; padding: 8px 10px; border-radius: 9px; background: #f4f4f2; font-size: 12px; line-height: 1.45; }
+.ht-try b { display: block; margin-bottom: 2px; font-size: 10.5px; color: #85847e; }
+.ht-x { position: absolute; right: 8px; top: 8px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: #e9e8e4; color: #5c5b56; font: 600 12px/18px -apple-system, sans-serif; text-align: center; cursor: pointer; }
+.ht-x:hover { background: #ff3b30; color: #fff; }

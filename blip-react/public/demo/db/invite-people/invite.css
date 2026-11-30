@@ -1,0 +1,39 @@
+/* Invite People: type an email and send it. The address leaves the field as
+   a pill, rounds into a face and arcs into the front of the stack while the
+   others slide over to make room. Hover a face and it lifts, the count rolls
+   to its name, a cross shows you can take it out. Past five faces a +N
+   bubble keeps count. A bad address shakes the field and blushes red.
+   Read DESIGN.md first. Tokens only: no colours, small font sizes, strokes or shadows by hand. */
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100vw - 32px));padding:16px;border-radius:var(--r-sheet);background:var(--surface)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.head b{flex:none;font-size:var(--fs-xl);font-weight:var(--fw-bold);letter-spacing:-.02em;color:var(--text)}
+.roll-line{position:relative;display:block;height:18px;overflow:hidden}
+.roll-line span{position:absolute;top:0;line-height:18px;white-space:nowrap;will-change:transform,opacity}
+.cnt{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+.cnt span{right:0}
+.stack{position:relative;height:44px;margin:14px 0 16px}
+.m,.more{position:absolute;left:0;top:2px;width:40px;height:40px;padding:3px;border:0;border-radius:50%;background:var(--surface);will-change:transform}
+.m{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.m .av{position:relative;display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.m .x{position:absolute;inset:3px;border-radius:50%;opacity:0;display:grid;place-items:center;transition:opacity .18s}
+.m .x::before{content:'';position:absolute;inset:0;border-radius:50%;background:var(--black);opacity:.5}
+.m .x svg{position:relative;width:14px;height:14px;fill:none;stroke:var(--white);stroke-width:2.4;stroke-linecap:round}
+.m:hover .x,.m:focus-visible .x{opacity:1}
+.m:focus-visible{outline:2px solid var(--text-2);outline-offset:1px}
+.more{display:grid;place-items:center;pointer-events:none}
+.more .roll-line{width:100%;height:34px;border-radius:50%;background:var(--fill-2)}
+.more .roll-line span{left:0;right:0;line-height:34px;text-align:center;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--text-2);font-variant-numeric:tabular-nums}
+.add{display:flex;gap:8px;will-change:transform}
+.add input{flex:1;min-width:0;height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);background:var(--fill-1);color:var(--text);font:var(--fw-medium) var(--fs-md) var(--font);outline:0;transition:color .25s}
+.add input::placeholder{color:var(--muted-2)}
+.add input:focus-visible{outline:2px solid var(--fill-3);outline-offset:2px}
+.add.is-bad input{color:var(--red)}
+.go{width:86px;flex:none;height:44px;padding:0;border:0;border-radius:var(--r-pill);background:var(--inverse);color:var(--on-inverse);font:var(--fw-bold) var(--fs-md) var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+.go.is-sent{background:var(--green);color:var(--on-green)}
+.go .roll-line{height:20px}
+.go .roll-line span{left:0;right:0;line-height:20px;text-align:center;display:flex;align-items:center;justify-content:center;gap:5px}
+.go svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.go:focus-visible{outline:2px solid var(--text-2);outline-offset:2px}
+.fly{position:absolute;left:0;top:0;height:34px;border-radius:var(--r-pill);background:var(--fill-3);pointer-events:none;will-change:transform,width}
+.fly .tx{position:absolute;left:12px;top:0;line-height:34px;font-size:var(--fs-md);font-weight:var(--fw-medium);color:var(--text);white-space:nowrap;will-change:opacity,filter}
+.fly .av{position:absolute;inset:0;border-radius:50%;transform:scale(0);will-change:transform}

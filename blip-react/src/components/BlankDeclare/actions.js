@@ -19,11 +19,15 @@ export const TEXT = { k: 'text', t: '텍스트 입력', s: 'Text', src: 'data:im
 const TEXTED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#e8f1ff"/><path d="M22 66l13-34 13 34M27 54h16" stroke="#0a5cc2" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 40h22M58 53h22M58 66h14" stroke="#0a84ff" stroke-width="7" stroke-linecap="round"/></svg>`;
 export const TEXTED = { k: 'texteditor', t: '텍스트 에디터', s: '에디터', src: 'data:image/svg+xml,' + encodeURIComponent(TEXTED_SVG) };
 
+// 콘텐츠 생성 아이콘 (문서 + 반짝임): 새 장을 만들어 블립 제안 콘텐츠로 채움
+const CONTENT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#eafaf0"/><rect x="24" y="28" width="40" height="46" rx="7" fill="#fff" stroke="#2f9e6e" stroke-width="5"/><path d="M32 42h24M32 52h24M32 62h14" stroke="#2f9e6e" stroke-width="5" stroke-linecap="round"/><path d="M72 26l3.5 8 8 3.5-8 3.5-3.5 8-3.5-8-8-3.5 8-3.5z" fill="#0a84ff"/></svg>`;
+export const CONTENT = { k: 'content', t: '콘텐츠 생성', s: '콘텐츠생성', src: 'data:image/svg+xml,' + encodeURIComponent(CONTENT_SVG) };
+
+// 기본(가장 처음) 빈칸 선언 줄: 새로 만들기 · 콘텐츠생성 · 카카오톡 (2026-11-27: 텍스트 → 콘텐츠생성, 엑셀 뺌)
 export const ACTIONS = [
   NEW,
-  TEXT, // 어디에 그린 빈칸이든 Claude 대신 텍스트 입력 (2026-11-21 사용자 요청)
-  { k: 'kakao', t: '카카오톡', src: icon('ic-kakao.png') },
-  { k: 'excel', t: 'Excel', src: icon('ic-excel.png') }
+  CONTENT,
+  { k: 'kakao', t: '카카오톡', src: icon('ic-kakao.png') }
 ];
 
 // 내 판을 만들고 있을 때: 디자인을 고치는 도구가 맨 앞
@@ -39,6 +43,7 @@ const FILL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 
 // 내 판의 빈 장 위에서 우클릭: 맨 앞이 "채우기" — 그 장을 블립이 제안하는 콘텐츠(반투명)로 채움
 const EMPTY_PAGE = [
+  { k: 'size1', t: '기본 사이즈로 변경', s: '기본 사이즈', src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#eef0f3"/><rect x="30" y="22" width="40" height="56" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="5"/><path d="M20 50h-8M88 50h-8" stroke="#0a84ff" stroke-width="5" stroke-linecap="round"/></svg>') },
   { k: 'fill', t: '채우기', src: 'data:image/svg+xml,' + encodeURIComponent(FILL_SVG) },
   NEW,
   { k: 'drawkit', t: '드로잉키트', src: KIT_SRC },

@@ -1,0 +1,27 @@
+/* Focus Mode: pings keep landing and shaking until Focus goes on. Then each one
+   drops into a small "held" chip in the bar and the count rolls; turn it off
+   and the held ones spill back up into the list.
+   Read DESIGN.md first. Tokens only: no colours, small font sizes, strokes or shadows by hand. */
+.wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100vw - 32px));height:256px}
+.list{position:relative;z-index:1;height:184px}
+.note{position:absolute;left:0;right:0;top:0;height:56px;padding:0 12px;border-radius:var(--r-panel);background:var(--surface);
+  display:flex;align-items:center;gap:10px;transform-origin:50% 50%;will-change:transform,opacity}
+.note .av{width:32px;height:32px;border-radius:50%;flex:none}
+.tx{flex:1;min-width:0;display:grid;gap:1px}
+.tx b{font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--text)}
+.tx span{font-size:var(--fs-sm);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm{align-self:flex-start;margin-top:11px;font-size:var(--fs-xs);color:var(--muted-2)}
+.bar{position:absolute;z-index:2;left:0;right:0;bottom:0;height:56px;padding:0 8px;border-radius:var(--r-pill);background:var(--surface);display:flex;align-items:center;gap:10px}
+.moon{width:40px;height:40px;border-radius:50%;background:var(--fill-2);display:grid;place-items:center;color:var(--muted);transition:color .3s}
+.moon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;transition:fill .3s}
+.is-on .moon{color:var(--text)}
+.is-on .moon svg{fill:currentColor}
+.lbl{font-size:var(--fs-base);font-weight:var(--fw-bold);letter-spacing:-.01em;color:var(--text)}
+.chip{position:relative;flex:none;height:24px;min-width:24px;padding:0 7px;border-radius:var(--r-pill);background:var(--fill-2);overflow:hidden;will-change:transform,opacity}
+.roll-line{position:absolute;inset:0}
+.roll-line span{position:absolute;left:0;right:0;top:0;line-height:24px;text-align:center;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums;will-change:transform,opacity}
+.sw{margin-left:auto;position:relative;width:52px;height:32px;border:0;border-radius:var(--r-pill);background:var(--fill-3);cursor:pointer;transition:background .25s;-webkit-tap-highlight-color:transparent}
+.sw[aria-checked="true"]{background:var(--green)}
+.sw:focus-visible{outline:2px solid var(--text-2);outline-offset:2px}
+.knob{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:var(--white);will-change:transform}
+.calm{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:var(--fs-sm);color:var(--muted);will-change:transform,opacity}

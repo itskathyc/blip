@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useInnerBack } from './innerBack';
 import { project } from '../Map/NearMap';
 import { nearData } from '../../data/near';
+import { track } from '../../data/act';
 import './NearViews.css';
 
 // "지금 내 주변 맛있는 빵집"의 결과 — 고른 기준대로 거른 곳을 세 가지로: 지도 · 리스트 · 대표메뉴
@@ -128,7 +129,7 @@ function Acts({ s, pick, T }) {
     <section className="nv-acts" {...T('acts')}>
       {m && <p className="nv-pick">고른 빵 <b>{m.name}</b>{m.price && <em>{m.price}</em>}</p>}
       <div className="nv-abtn">
-        {B.map(([k, label]) => <button key={k} data-askctx={k} className={act === k ? 'on' : undefined} onClick={() => setAct(a => (a === k ? null : k))}>{label}</button>)}
+        {B.map(([k, label]) => <button key={k} data-askctx={k} className={act === k ? 'on' : undefined} onClick={() => { const nx = act === k ? null : k; if (nx) track(label + ' · ' + s.short, 'act', { ctx: 'near' }); setAct(nx); }}>{label}</button>)}
       </div>
       {act === 'order' && (
         <div className="nv-apanel" {...T('order')}>
@@ -186,7 +187,7 @@ function Detail({ s, L, back, tr, pick0, web }) {
         {s.menus.length ? (
           <ul className="nv-dmenu">
             {s.menus.map(m => (
-              <li key={m.name} {...T('m:' + m.name, 'img')} className={(m.hit ? 'hit' : '') + (pick === m.name ? ' picked' : '')} onClick={() => setPick(p => (p === m.name ? null : m.name))}>
+              <li key={m.name} {...T('m:' + m.name, 'img')} className={(m.hit ? 'hit' : '') + (pick === m.name ? ' picked' : '')} onClick={() => { const nx = pick === m.name ? null : m.name; if (nx) track('빵 · ' + m.name, 'pick', { ctx: 'near' }); setPick(nx); }}>
                 <span className="nv-dm-img">{m.img ? <img src={m.img} alt="" draggable={false} /> : '🥐'}</span>
                 <span className="nv-dm-n">{m.name}</span><em>{m.price}</em>
               </li>
@@ -208,7 +209,10 @@ export default function NearViews({ layer, play, tr = () => ({}) }) {
   const [sel, setSel] = useState(null); // 펼쳐 본 가게
   useInnerBack(!!sel, () => setSel(null), play); // 왼쪽 아래 '뒤로' = 가게 화면 닫기
   const L = nearData(picks);
-  const go = play ? (s, menu) => setSel({ name: s.name, menu }) : undefined; // 가게를 누르면 가게, 빵을 누르면 그 빵을 고른 채로
+  const go = play ? (s, menu) => { // 가게를 누르면 가게, 빵을 누르면 그 빵을 고른 채로 — 줄여 나간 걸음은 히스토리에 남음
+    track(menu ? '빵 · ' + menu : '가게 · ' + s.short, 'pick', { ctx: 'near' });
+    setSel({ name: s.name, menu });
+  } : undefined;
   const cur = sel && L.shops.find(x => x.name === sel.name);
   const P = { L, go, tr };
   const again = play && layer.q ? r => dispatchEvent(new CustomEvent('blip:research', { detail: { q: layer.q, picks, rect: { x: r.left, y: r.top, w: r.width, h: r.height } } })) : undefined;

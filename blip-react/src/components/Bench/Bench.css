@@ -1,0 +1,30 @@
+/* 벤치: 캔버스 아래 작업대 — 피그마 톤 (각 잡힌 흰 패널) */
+.bench { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); min-height: 56px; box-sizing: border-box; }
+.bn-slot { position: relative; display: flex; align-items: center; gap: 7px; min-width: 120px; height: 44px; padding: 0 10px; border-radius: 8px; border: 1.5px dashed rgba(60, 60, 67, .3); box-sizing: border-box; }
+.bn-slot.full { border-style: solid; border-color: #0a84ff; }
+.bn-slot img { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; }
+.bn-slot b { width: 32px; height: 32px; border-radius: 6px; background: #f0efea; display: grid; place-items: center; font: 700 14px -apple-system, sans-serif; color: #6e6e73; }
+.bn-slot span { font: 600 11px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-ph { font: 500 11px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #a1a1a6; }
+.bn-x { position: absolute; right: -7px; top: -7px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(60, 60, 67, .5); color: #fff; font: 600 12px/16px -apple-system, sans-serif; cursor: pointer; }
+.bn-x:hover { background: #ff3b30; }
+.bn-wire { width: 18px; height: 2px; background: #1d1d1f; opacity: .5; border-radius: 2px; }
+.bn-act { height: 36px; padding: 0 13px; border: 0; border-radius: 8px; background: #f2f2f4; font: 700 12px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #b6b6ba; cursor: default; white-space: nowrap; }
+.bn-act.on { background: #1d1d1f; color: #fff; cursor: pointer; }
+.bn-act.on:hover { background: #0a84ff; }
+/* 하단 줄: 벤치 2/3 · 레이어 1/3 */
+.bench-row { display: flex; align-items: stretch; gap: 10px; width: 100%; }
+.bench-row .bench { flex: 2; min-width: 0; }
+.bench-row .bench-right { flex: 1; min-width: 0; overflow: hidden; }
+.bench-row.solo .bench-right { flex: 1; }
+/* 잡아뜯기 고스트 · 선택 카드 */
+.tear-ghost { position: fixed; z-index: 95; transform: translate(14px, -30px); padding: 7px 12px; border-radius: 99px; background: #1d1d1f; color: #fff; font: 600 11.5px -apple-system, "Apple SD Gothic Neo", sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); pointer-events: none; white-space: nowrap; }
+.howdrop { position: fixed; z-index: 96; display: flex; flex-direction: column; gap: 5px; min-width: 185px; padding: 11px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 14px 38px rgba(0, 0, 0, .22); }
+.howdrop b { font: 800 12px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; margin-bottom: 2px; padding-right: 16px; }
+.howdrop button { border: 0; border-radius: 8px; padding: 7px 10px; background: #f2f2f4; font: 600 12px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; text-align: left; cursor: pointer; }
+.howdrop button:hover { background: #1d1d1f; color: #fff; }
+.howdrop .hd-x { position: absolute; right: 6px; top: 6px; width: 18px; height: 18px; padding: 0; border-radius: 50%; background: rgba(60, 60, 67, .35); color: #fff; text-align: center; font-size: 12px; }
+/* 쓰임 묻기(개체 3개): 가운데 위 — 직접 입력만 */
+.howdrop.useask { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); min-width: 230px; }
+.howdrop.useask input { border: 0; border-radius: 8px; padding: 7px 10px; background: #f2f2f4; outline: 0; font: 600 12px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; }
+.howdrop.useask input:focus { box-shadow: inset 0 0 0 1.5px #0a84ff; background: #fff; }

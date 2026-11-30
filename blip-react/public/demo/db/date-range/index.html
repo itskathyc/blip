@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date Range</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="range.css">
+<script>window.BLIP_LIVE=location.hash.indexOf("live")>-1;/* Blip: 내 판에 가져온 실제 컴포넌트 — 혼자 도는 데모 없이 내가 조작 */</script>
+</head>
+<body>
+<div class="cal" id="cal">
+  <div class="head">
+    <span class="title roll" id="title"></span>
+    <div class="nav">
+      <button class="arrow" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      <button class="arrow" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <div class="week"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+  <div class="view" id="view" role="grid" aria-label="Pick check-in and check-out"></div>
+  <div class="foot">
+    <span class="sum roll" id="sum"></span>
+    <span class="chip" id="chip"><span class="roll" id="nights"></span></span>
+  </div>
+</div>
+<p class="sr" id="sr" role="status"></p>
+<script src="../shared/motion.js"></script>
+<script src="range.js"></script>
+
+<script>/* Blip: #bare = 무대 배경 없이 요소만, #light / #dark = 테마 */(function(){var h=location.hash,d=document.documentElement;if(h.indexOf("bare")>-1)d.classList.add("bare");if(h.indexOf("dark")>-1)d.dataset.theme="dark";else if(h.indexOf("light")>-1)d.dataset.theme="light";})()</script>
+</body>
+</html>

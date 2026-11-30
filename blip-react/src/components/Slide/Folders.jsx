@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useInnerBack } from './innerBack';
+import { track } from '../../data/act';
 import './Folders.css';
 
 // 폴더 둘러보기 (Finder처럼): 나라 → 도시. 누르면 들어가고, 위 경로 · 왼쪽 아래 '뒤로'로 나옴
@@ -35,7 +36,7 @@ export default function Folders({ layer, play, tr = () => ({}) }) {
         <>
           <p className="fo-count">나라 {layer.root.length}곳 · 도시 {layer.root.reduce((n, c) => n + c.cities.length, 0)}곳</p>
           <div className="fo-grid">
-            {layer.root.map(c => <Folder key={c.name} B={B} t={tr('fo:' + c.name, 'comp', { 'data-name': c.name })} color={c.color} emoji={c.flag} label={c.name} sub={c.cities.join(' · ')} onOpen={play ? () => setPath([c.name]) : undefined} />)}
+            {layer.root.map(c => <Folder key={c.name} B={B} t={tr('fo:' + c.name, 'comp', { 'data-name': c.name })} color={c.color} emoji={c.flag} label={c.name} sub={c.cities.join(' · ')} onOpen={play ? () => { track('폴더 · ' + c.name, 'pick', { ctx: 'trips' }); setPath([c.name]); } : undefined} />)}
           </div>
         </>
       )}
@@ -43,7 +44,7 @@ export default function Folders({ layer, play, tr = () => ({}) }) {
         <>
           <p className="fo-count">{country.flag} {country.name} · 도시 {country.cities.length}곳</p>
           <div className="fo-grid">
-            {country.cities.map(ct => <Folder key={ct} B={B} t={tr('fo:' + country.name + '/' + ct, 'comp', { 'data-name': ct })} color={country.color} label={ct} sub="빵집 0곳" recent={country.recent?.includes(ct)} onOpen={play ? () => setPath([country.name, ct]) : undefined} />)}
+            {country.cities.map(ct => <Folder key={ct} B={B} t={tr('fo:' + country.name + '/' + ct, 'comp', { 'data-name': ct })} color={country.color} label={ct} sub="빵집 0곳" recent={country.recent?.includes(ct)} onOpen={play ? () => { track('폴더 · ' + ct, 'pick', { ctx: 'trips' }); setPath([country.name, ct]); } : undefined} />)}
           </div>
         </>
       )}

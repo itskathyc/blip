@@ -1,18 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './Trail.css';
 
-// 히스토리 트레일: 왼쪽 디깅 화면 아래 슬라이더 위, 깃헙 커밋 로그처럼 내 행동이 한 줄로 이어짐
-//   맨 왼쪽(30px)부터 시작 · 지금 있는 곳은 좁게 빛남 · 옛 마디를 눌러 거기서 다른 걸 하면 아래로 갈라짐(분기)
-//   같은 맥락에서 영상을 3개 이상 이어 보면 → 그 구간이 '.blip' 하나로 묶임 (테두리 색이 다름, "아이폰 듀오 영상 N개 시청")
-//     누르면 펼쳐서 안의 행동들이 자세히 · 다시 누르면 접힘 · 우클릭 → blip analysis
-// 행동은 'blip:act' { label, kind, ctx, topic, ch, lang, min } 로 들어옴
-const COL = 128, LANE = 30, X0 = 30, Y0 = 28;
+// 히스토리: 워크플로 빌더처럼 카드가 선으로 이어짐 (2026-11-27 모양 결정)
+//   표면(카드 머리) = 페이지 명 · 카드 안 회색 줄 = 그 페이지에서 한 행동 하나하나
+//   왼쪽 디깅의 행동(가게 · 폴더 · 하이라이트)도, 오른쪽 제작의 행동(장 추가 · 발행 줄 담기)도 같은 트리로그로 찍힘
+//   행동은 'blip:act' { label, kind, ctx, topic, ch, lang, min } 로 들어옴. kind 'open' = 새 카드(화면).
+//   '무엇 · 값' 꼴 label은 [무엇 | 값] 두 칸 줄로. 머리 누르면 접고 펼침 · 머리를 잡아 위로 끌면 그 화면이 다시 뜸.
+//   옛 줄을 누르면 거기서부터 다시(갈라짐 = 아랫줄 가지). 같은 맥락 영상 3개 이상 = '.blip' 줄 → 우클릭 = blip analysis
+const CARD_W = 170, GAP = 46, X0 = 16, Y0 = 26, HEAD = 30, ROW = 21, PAD = 7, CAP = 3;
 let nid = 0;
 
 export default function Trail() {
   const [nodes, setNodes] = useState([]); // { id, label, kind, ctx, topic, parent, lane, meta }
   const [cur, setCur] = useState(null);
   const [groups, setGroups] = useState([]); // { id, ids:[], ctx, topic, open }
+  const [shut, setShut] = useState({});   // 카드 id → 머리만 남게 접음
+  const [more, setMore] = useState({});   // 카드 id → 지난 줄까지 다 보임
   const [menu, setMenu] = useState(null); // { x, y, g }
   const [report, setReport] = useState(null); // { g, x, y }
   const [editing, setEditing] = useState(null); // 고치는 중인 분석 줄
@@ -22,28 +25,63 @@ export default function Trail() {
   st.current = { nodes, cur, groups };
 
   useEffect(() => {
+    const last = { t: 0 }; // 고운 이름의 기록이 방금 왔으면 범용 '클릭' 기록은 생략
+    // 그냥 넘기기(휠 · 밀기로 다음 콘텐츠를 보기만 함)는 기록하지 않음: soft '열기'는 잠깐 쥐고 있다가
+    //   그 화면에서 실제로 뭔가 했을 때만 그 행동 바로 앞에 남김. 또 넘기면 쥐고 있던 건 버리고 새 것으로 (2026-11-27)
+    let pending = null;
     const on = e => {
       const d = e.detail || {};
+      if (d.soft) { pending = { ...d, soft: false }; return; }
+      if (pending) {
+        const p = pending; pending = null;
+        if (!(d.kind === 'open' && d.key && d.key === p.key)) on({ detail: p }); // 같은 화면을 직접 연 거면 그 열기가 대신함
+      }
       const { nodes: ns, cur: c, groups: gs } = st.current;
+      last.t = Date.now();
+      if (d.kind === 'open' && d.key) {
+        // 지금 보고 있는 화면을 또 '열기'면: 새 카드를 만들지 않고 그 카드로 (중복 방지)
+        let scr = null;
+        for (let x = ns.find(n => n.id === c); x; x = ns.find(n => n.id === x.parent)) if (x.kind === 'open') { scr = x; break; }
+        if (scr && scr.meta.key === d.key) { setCur(scr.id); st.current = { ...st.current, cur: scr.id }; return; }
+        // 질문으로 막 만든 빈 카드가 있으면: 곧 열린 결과 화면을 그 카드에 흡수 (머리는 질문 그대로, 복원용 key만 받음)
+        const curN = ns.find(n => n.id === c);
+        if (curN?.kind === 'open' && curN.meta.q && !curN.meta.key && Date.now() - (curN.meta.at || 0) < 1500 && !ns.some(n => n.parent === c)) {
+          const next = ns.map(n => (n.id === c ? { ...n, meta: { ...n.meta, key: d.key } } : n));
+          setNodes(next); st.current = { ...st.current, nodes: next };
+          return;
+        }
+      }
+      // 같은 행동을 연속으로 반복하면: 줄을 쌓지 않고 그 줄에 'N번 반복'
+      if (d.kind !== 'open') {
+        const curN = ns.find(n => n.id === c);
+        if (curN && curN.kind !== 'open' && curN.kind === (d.kind || 'act') && curN.label === d.label && (curN.ctx || null) === (d.ctx || null)) {
+          const next = ns.map(n => (n.id === c ? { ...n, n: (n.n || 1) + 1, meta: { ...n.meta, at: Date.now() } } : n));
+          setNodes(next); st.current = { ...st.current, nodes: next };
+          return;
+        }
+      }
       const id = 'n' + ++nid;
       const parent = c;
       const sibling = ns.some(n => n.parent === parent);
       const lane = !ns.length ? 0 : sibling ? Math.max(...ns.map(n => n.lane)) + 1 : ns.find(n => n.id === parent)?.lane ?? 0;
-      const node = { id, label: d.label, kind: d.kind || 'act', ctx: d.ctx || null, topic: d.topic, parent, lane, meta: { ch: d.ch, lang: d.lang, min: d.min, mine: d.mine } };
+      const node = { id, label: d.label, kind: d.kind || 'act', ctx: d.ctx || null, topic: d.topic, parent, lane, meta: { ch: d.ch, lang: d.lang, min: d.min, mine: d.mine, key: d.key, title: d.title, q: d.q, wid: d.wid, at: Date.now() } };
       const next = [...ns, node];
       setNodes(next);
       setCur(id);
+      st.current = { ...st.current, nodes: next, cur: id }; // 같은 틱에 연이어 오는 행동(열기+행동)도 안 잃게 즉시 반영
       // 같은 맥락(ctx)으로 이어진 구간: 조상을 거슬러 올라가며 ctx가 같은 동안
       if (node.ctx) {
         const chain = [];
         for (let n = node; n && n.ctx === node.ctx; n = next.find(x => x.id === n.parent)) chain.unshift(n.id);
         const watches = chain.filter(x => next.find(n => n.id === x).kind === 'watch').length;
+        let ngs = gs;
         if (watches >= 3) {
           const g0 = gs.find(g => g.ids.some(x => chain.includes(x)));
-          setGroups(g0 ? gs.map(g => (g === g0 ? { ...g, ids: chain } : g)) : [...gs, { id: 'g' + id, ids: chain, ctx: node.ctx, topic: node.topic, open: false }]);
+          ngs = g0 ? gs.map(g => (g === g0 ? { ...g, ids: chain } : g)) : [...gs, { id: 'g' + id, ids: chain, ctx: node.ctx, topic: node.topic, open: false }];
         } else if (gs.some(g => g.ids.some(x => chain.includes(x)))) {
-          setGroups(gs.map(g => (g.ids.some(x => chain.includes(x)) ? { ...g, ids: chain } : g)));
+          ngs = gs.map(g => (g.ids.some(x => chain.includes(x)) ? { ...g, ids: chain } : g));
         }
+        if (ngs !== gs) { setGroups(ngs); st.current = { ...st.current, groups: ngs }; }
       }
     };
     addEventListener('blip:act', on);
@@ -64,83 +102,118 @@ export default function Trail() {
         fire('‘' + short(t) + '’ 하이라이트', 'hl');
       }, 0);
     };
+    // 새로 물어본 것은 늘 새 카드 — 이전 화면에 묶으려면 명분이 필요한데, 새 질문은 새 여정이라 명분이 없음 (2026-11-27)
     const ask = e => {
       const q = (e.detail?.q || '').trim();
       if (!q) return;
-      setTimeout(() => { if (!e.defaultPrevented) fire('“' + short(q) + '” 물어봄', 'ask'); }, 0); // 화면 안에서 처리된 건 그쪽이 따로 남김
+      setTimeout(() => {
+        if (e.defaultPrevented) return; // 화면 안에서 처리된 질문은 그쪽이 따로 남김
+        const { nodes: ns, cur: c } = st.current;
+        const label = '“' + short(q) + '” 검색';
+        const curN = ns.find(n => n.id === c);
+        // 질문 직후 결과 화면이 먼저 열렸으면: 그 카드 머리를 질문으로 바꿈
+        if (curN?.kind === 'open' && !curN.meta.q && Date.now() - (curN.meta.at || 0) < 800 && !ns.some(n => n.parent === c)) {
+          const next = ns.map(n => (n.id === c ? { ...n, label, meta: { ...n.meta, title: label, q: true } } : n));
+          setNodes(next); st.current = { ...st.current, nodes: next };
+          return;
+        }
+        on({ detail: { label, kind: 'open', ctx: null, key: '', title: label, q: true } });
+      }, 0);
     };
     const drag = e => {
       const u = e.target.closest?.('.pane.dig [data-tear]');
-      if (u) fire('‘' + short(u.innerText || u.getAttribute('alt') || '조각') + '’ 가져오기', 'take');
+      if (u) fire('‘' + short(u.dataset.name || u.innerText || u.getAttribute('alt') || '조각') + '’ 가져오기', 'take');
+    };
+    // 왼쪽 디깅에서 누른 버튼은 다 기록 — 화면이 고운 이름으로 따로 남긴 클릭(가게 · 핀 …)은 그쪽 것만
+    const click = e => {
+      const el = e.target.closest?.('button, [role="button"], .go');
+      // 디깅 화면 + 경험 작은 창(.mw) 안의 클릭까지 — 창은 dig DOM 밖에 떠 있음
+      if (!el || !(el.closest('.pane.dig') || el.closest('.mw')) || el.closest('.tr, .slider, input, textarea')) return;
+      const t0 = Date.now();
+      const txt = short((el.innerText || el.getAttribute('aria-label') || '').trim());
+      if (!txt || txt.length < 2) return; // ‹ × − 같은 한 글자 장식 버튼은 생략
+      setTimeout(() => { if (last.t >= t0) return; fire(txt + ' 클릭', 'act'); }, 0);
     };
     document.addEventListener('mouseup', up);
+    document.addEventListener('click', click, true);
     addEventListener('blip:ask', ask);
     addEventListener('dragstart', drag, true);
     return () => {
       removeEventListener('blip:act', on);
-      document.removeEventListener('mouseup', up); removeEventListener('blip:ask', ask); removeEventListener('dragstart', drag, true);
+      document.removeEventListener('mouseup', up); document.removeEventListener('click', click, true); removeEventListener('blip:ask', ask); removeEventListener('dragstart', drag, true);
     };
   }, []);
 
-  // 그룹 안 행동이 늘면 묶음에 이어 붙임 (영상 3개 뒤의 '영상 제거' 같은 것)
-  const groupOf = id => groups.find(g => g.ids.includes(id));
   const watchN = g => g.ids.filter(x => nodes.find(n => n.id === x)?.kind === 'watch').length;
+  const byId = {};
+  nodes.forEach(n => { byId[n.id] = n; });
+  const screenOf = n => { for (let x = n.kind === 'open' ? byId[n.parent] : n; x; x = byId[x.parent]) if (x.kind === 'open') return x.id; return null; };
 
-  // 자리: 묶음은 본줄에서 한 칸 (접혀 있든 펼쳐 있든). 펼치면 안의 행동들이 그 칸에서 아래로 갈라져 나온 가지에 놓임
-  const pos = {};
-  const vis = id => { const g = groupOf(id); return g ? g.ids[0] : id; };
-  const maxLane = nodes.length ? Math.max(...nodes.map(n => n.lane)) : 0;
+  // ---- 카드 만들기: 화면(open) 하나 = 카드 하나, 화면 밖 행동(검색 등)은 작은 단독 카드 ----
+  const cards = [];
+  const cardAt = {}; // node id → 카드 번호
   nodes.forEach(n => {
-    const g = groupOf(n.id);
-    if (g && g.ids[0] !== n.id) { pos[n.id] = pos[g.ids[0]]; return; }
-    const p = n.parent ? pos[vis(n.parent)] : null;
-    pos[n.id] = { col: p ? p.col + 1 : 0, lane: n.lane };
+    if (n.kind === 'open') { cardAt[n.id] = cards.length; cards.push({ id: n.id, head: n, rows: [] }); return; }
+    const sc = screenOf(n);
+    if (sc != null && cardAt[sc] != null) { cardAt[n.id] = cardAt[sc]; cards[cardAt[sc]].rows.push(n); return; }
+    cardAt[n.id] = cards.length; cards.push({ id: n.id, head: null, rows: [n] });
   });
-  const items = [];
-  nodes.forEach(n => {
-    const g = groupOf(n.id);
-    if (g) {
-      if (g.ids[0] !== n.id) return;
-      items.push({ type: 'group', g, ...pos[n.id] });
-      // 펼친 묶음: 가지 (본줄 아래 한 줄, 묶음 칸에서 시작)
-      if (g.open) g.ids.forEach((id, k) => items.push({ type: 'node', n: nodes.find(x => x.id === id), g, branch: true, col: pos[n.id].col + k, lane: maxLane + 1 }));
-      return;
-    }
-    items.push({ type: 'node', n, ...pos[n.id] });
+  // 자리: 부모 카드의 오른쪽. 부모에게 이미 다음 카드가 있으면 아랫줄(가지)
+  let maxLane = 0;
+  cards.forEach((c, i) => {
+    const first = c.head || c.rows[0];
+    const pi = first.parent != null && cardAt[first.parent] != null && cardAt[first.parent] !== i ? cardAt[first.parent] : null;
+    c.parent = pi == null && i > 0 ? i - 1 : pi; // 끊긴 카드도 흐름으로 이음
+    if (c.parent == null) { c.col = 0; c.lane = 0; }
+    else if (cards.some((x, j) => j < i && x.parent === c.parent)) { maxLane += 1; c.lane = maxLane; c.col = cards[c.parent].col + 1; }
+    else { c.lane = cards[c.parent].lane; c.col = cards[c.parent].col + 1; }
   });
-  const xy = it => ({ x: X0 + it.col * COL, y: Y0 + it.lane * LANE });
-  const itemOf = id => items.find(it => it.type === 'group' && it.g.ids.includes(id)) || items.find(it => it.type === 'node' && it.n.id === id);
-  const branchOf = id => items.find(it => it.branch && it.n.id === id);
-  const lanes = (items.length ? Math.max(...items.map(it => it.lane)) : 0) + 1;
-  const width = X0 + (items.length ? Math.max(...items.map(it => it.col)) + 1 : 1) * COL + 40;
-  const curItem = cur && itemOf(cur);
+  // 카드 안의 줄: .blip 묶음은 한 줄로 (펼치면 안의 행동이 이어짐)
+  const rowsOf = c => {
+    const out = [];
+    c.rows.forEach(n => {
+      const g = groups.find(x => x.ids.includes(n.id));
+      if (g) {
+        if (g.ids[0] === n.id) out.push({ type: 'group', g, id: 'g' + n.id });
+        if (g.open) out.push({ type: 'sub', n, id: n.id });
+        return;
+      }
+      out.push({ type: 'row', n, id: n.id });
+    });
+    return out;
+  };
+  const visRows = c => {
+    if (shut[c.id]) return [];
+    const all = rowsOf(c);
+    return all.length <= CAP + 1 || more[c.id] ? all : all.slice(-CAP); // 최근 행동부터 보이고, 지난 건 접어 둠
+  };
+  const hiddenN = c => (shut[c.id] ? 0 : Math.max(0, rowsOf(c).length - visRows(c).length));
+  const hOf = c => (c.head ? HEAD : PAD) + (visRows(c).length + (hiddenN(c) ? 1 : 0)) * ROW + (visRows(c).length || hiddenN(c) ? PAD * 2 : PAD) - (c.head ? 0 : PAD);
+  // 아랫줄(가지)은 그 줄에서 가장 큰 카드만큼 내려감
+  const laneH = [];
+  cards.forEach(c => { laneH[c.lane] = Math.max(laneH[c.lane] || 0, hOf(c)); });
+  let acc = Y0;
+  const laneY = laneH.map(h => { const y = acc; acc += h + 22; return y; });
+  cards.forEach(c => { c.x = X0 + c.col * (CARD_W + GAP); c.y = laneY[c.lane]; });
+  const width = X0 + (cards.length ? Math.max(...cards.map(c => c.col)) + 1 : 1) * (CARD_W + GAP) + 10;
+  const height = Math.max(74, acc - 22 + 12);
 
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && curItem) el.scrollTo({ left: Math.max(0, xy(curItem).x - el.clientWidth + COL + 40), behavior: 'smooth' });
-  }, [nodes.length, curItem?.col]); // eslint-disable-line react-hooks/exhaustive-deps
+    const c = cur != null && cardAt[cur] != null ? cards[cardAt[cur]] : cards[cards.length - 1];
+    if (el && c) el.scrollTo({ left: Math.max(0, c.x + CARD_W - el.clientWidth + 36), behavior: 'smooth' });
+  }, [nodes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 선: 부모 칸 → 내 칸 (갈라질 땐 아래로 굽어짐). 펼친 묶음은 묶음 칸 → 가지 첫 마디 → 다음 마디
-  const curve = (a, b, key) => <path key={key} d={a.y === b.y ? `M${a.x + 8} ${a.y}H${b.x - 8}` : `M${a.x} ${a.y + 8}C${a.x} ${b.y} ${a.x} ${b.y} ${b.x - 8} ${b.y}`} />;
-  const links = [];
-  items.forEach(it => {
-    if (it.branch) {
-      const k = it.g.ids.indexOf(it.n.id);
-      const from = k === 0 ? items.find(x => x.type === 'group' && x.g === it.g) : branchOf(it.g.ids[k - 1]);
-      if (from) links.push(curve(xy(from), xy(it), 'b' + it.n.id));
-      return;
-    }
-    const first = it.type === 'node' ? it.n : nodes.find(n => n.id === it.g.ids[0]);
-    if (!first.parent) return;
-    const p = itemOf(first.parent);
-    if (!p || p === it) return;
-    links.push(curve(xy(p), xy(it), 'l' + (it.type === 'node' ? it.n.id : it.g.id)));
-  });
-
-  // 열린 묶음은 안의 마디들을 둘러싼 테두리
-  const boxes = groups.filter(g => g.open).map(g => {
-    const its = g.ids.map(branchOf).filter(Boolean), xs = its.map(it => xy(it).x), ys = its.map(it => xy(it).y);
-    return { g, x: Math.min(...xs) - 12, y: Math.min(...ys) - 12, w: Math.max(...xs) - Math.min(...xs) + COL - 6, h: Math.max(...ys) - Math.min(...ys) + 24 };
+  // 선: 부모 카드 오른쪽 → 내 카드 왼쪽 (끝에 점, 가지는 아래로 굽음)
+  const links = cards.filter(c => c.parent != null).map(c => {
+    const p = cards[c.parent];
+    const a = { x: p.x + CARD_W, y: p.y + 15 }, b = { x: c.x, y: c.y + 15 };
+    return (
+      <g key={'l' + c.id}>
+        <path d={`M${a.x} ${a.y} C ${a.x + GAP * .6} ${a.y}, ${b.x - GAP * .6} ${b.y}, ${b.x} ${b.y}`} />
+        <circle cx={a.x + 1.5} cy={a.y} r="3" /><circle cx={b.x - 1.5} cy={b.y} r="3" />
+      </g>
+    );
   });
 
   // 분석 줄: 묶음에 붙여 둠 (한 번 읽은 경향은 고친 대로 남음)
@@ -166,35 +239,60 @@ export default function Trail() {
     return () => { removeEventListener('pointerdown', close, true); removeEventListener('keydown', esc); };
   }, [menu, report]);
 
+  // '무엇 · 값' → 두 칸 줄
+  const split = l => { const i = (l || '').indexOf(' · '); return i > 0 && i < 16 ? [l.slice(0, i), l.slice(i + 3)] : [null, l]; };
+
   if (!nodes.length) return <div className="tr empty" aria-hidden="true" />;
   return (
-    <div className={'tr' + (lanes > 1 ? ' tall' : '')} onContextMenu={e => { if (e.target.closest('.tr-group, .tr-box')) return; }}>
+    <div className="tr" style={{ height: Math.min(height, 236) }}>
       <div className="tr-scroll" ref={scroller}>
-        <div className="tr-canvas" style={{ width, height: Y0 + 14 + lanes * LANE }}>
-          <svg className="tr-links" width={width} height={Y0 + 14 + lanes * LANE} aria-hidden="true">{links}</svg>
-          {boxes.map(b => (
-            <div key={b.g.id} className="tr-box" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
-              onClick={() => toggle(b.g)} onContextMenu={e => ctx(e, b.g)} title="눌러서 .blip으로 접기 · 우클릭 = blip analysis">
-              <span className="tr-box-tag">.blip</span>
-            </div>
-          ))}
-          {items.map(it => {
-            const { x, y } = xy(it);
-            if (it.type === 'group') {
-              const on = it.g.ids.includes(cur);
-              return (
-                <button key={it.g.id} className={'tr-group' + (on ? ' cur' : '') + (it.g.open ? ' open' : '')} style={{ left: x, top: y }}
-                  onClick={() => toggle(it.g)} onContextMenu={e => ctx(e, it.g)} title="눌러서 자세히 · 우클릭 = blip analysis">
-                  <i className="tr-dot" /><b>.blip</b>{it.g.topic} 영상 {watchN(it.g)}개 시청<em aria-hidden="true">{it.g.open ? '▴' : '▾'}</em>
-                </button>
-              );
-            }
-            const n = it.n;
+        <div className="tr-canvas" style={{ width, height }}>
+          <svg className="tr-links" width={width} height={height} aria-hidden="true">{links}</svg>
+          {cards.map((c, ci) => {
+            const inCur = cur != null && cardAt[cur] === ci;
+            const rs = visRows(c), hid = hiddenN(c);
             return (
-              <button key={(it.branch ? 'b' : '') + n.id} className={'tr-node k-' + n.kind + (n.id === cur ? ' cur' : '') + (it.g ? ' in' : '')} style={{ left: x, top: y }}
-                onClick={() => setCur(n.id)} title={n.label + ' · 눌러서 여기서부터 다시 (갈라짐)'}>
-                <i className="tr-dot" /><span>{n.label}</span>
-              </button>
+              <div key={c.id} className={'tc' + (inCur ? ' cur' : '') + (c.head ? '' : ' mini')} style={{ left: c.x, top: c.y, width: CARD_W }}>
+                {c.head && (
+                  <button className="tc-h" draggable
+                    onDragStart={e => { e.dataTransfer.setData('text/blip-restore', c.head.meta.key || ''); e.dataTransfer.effectAllowed = 'copy'; }}
+                    onClick={() => setShut(f => ({ ...f, [c.id]: !f[c.id] }))}
+                    title={(c.head.meta.title || c.head.label) + ' · 누르면 접고 펼침 · 위 화면으로 끌어 올리면 다시 열림'}>
+                    <i className="tc-dot" /><span>{c.head.meta.title || c.head.label}</span>
+                    {shut[c.id] && c.rows.length > 0 && <b>{c.rows.length}</b>}
+                    <em aria-hidden="true">{shut[c.id] ? '▸' : '▾'}</em>
+                  </button>
+                )}
+                {(rs.length > 0 || hid > 0) && (
+                  <div className="tc-rows">
+                    {hid > 0 && <button className="tc-more" onClick={() => setMore(m => ({ ...m, [c.id]: true }))}>지난 행동 {hid}개 ▾</button>}
+                    {rs.map(r => {
+                      if (r.type === 'group') {
+                        return (
+                          <button key={r.id} className={'tc-row grp' + (r.g.open ? ' open' : '')} onClick={() => toggle(r.g)} onContextMenu={e => ctx(e, r.g)}
+                            title="눌러서 자세히 · 우클릭 = blip analysis">
+                            <b>.blip</b><span className="tc-v">{r.g.topic} 영상 {watchN(r.g)}개</span><em aria-hidden="true">{r.g.open ? '▴' : '▾'}</em>
+                          </button>
+                        );
+                      }
+                      const n = r.n;
+                      const [k, val] = split(n.label);
+                      return (
+                        <button key={r.id} className={'tc-row k-' + n.kind + (r.type === 'sub' ? ' sub' : '') + (n.id === cur ? ' cur' : '')}
+                          onClick={() => setCur(n.id)} title={n.label + (n.n > 1 ? ' · ' + n.n + '번 반복' : '') + (n.meta?.wid ? ' · 우클릭: 보기 · 내보내기 · 되돌아가기' : '') + ' · 눌러서 여기서부터 다시 (갈라짐)'}
+                          onContextMenu={n.meta?.wid ? ev => { ev.preventDefault(); ev.stopPropagation(); dispatchEvent(new CustomEvent('blip:workmenu', { detail: { wid: n.meta.wid, x: ev.clientX, y: ev.clientY } })); } : undefined}>
+                          {k != null ? <><span className="tc-k">{k}</span><span className="tc-v">{val}</span></> : <span className="tc-v one">{val}</span>}
+                          {n.n > 1 && <em className="tc-n">{n.n}번 반복</em>}
+                          {n.id === cur && c.head?.meta.key ? (
+                            <em className="tc-go" role="button" title="이 기록의 화면으로 이동"
+                              onClick={ev => { ev.stopPropagation(); dispatchEvent(new CustomEvent('blip:goto', { detail: { key: c.head.meta.key } })); }}>이동</em>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

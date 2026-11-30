@@ -1,0 +1,23 @@
+/* Dust Delete: Delete breaks the message card into ~7,000 grains of its own colours that blow away
+   right to left; Undo pulls every grain back to its exact spot, left to right. Drawn on a canvas. */
+.dust{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.del,.undo{
+  border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  font:var(--fw-bold) var(--fs-md) var(--font);letter-spacing:-.01em;border-radius:var(--r-pill);
+}
+.del{
+  position:absolute;left:50%;bottom:28px;height:44px;padding:0 22px;
+  background:var(--object);color:var(--text);
+  transform:translateX(-50%);transition:transform .45s cubic-bezier(.3,1.35,.5,1),opacity .2s;
+}
+.del.hide{transform:translate(-50%,80px);opacity:0;pointer-events:none}
+.toast{
+  position:absolute;left:50%;bottom:26px;height:48px;padding:0 6px 0 18px;border-radius:var(--r-pill);
+  background:var(--surface);color:var(--text);display:flex;align-items:center;gap:14px;white-space:nowrap;
+  font:var(--fw-medium) var(--fs-md) var(--font);
+  transform:translate(-50%,90px);transition:transform .5s cubic-bezier(.3,1.35,.5,1);
+}
+.toast.show{transform:translate(-50%,0)}
+.undo{height:36px;padding:0 14px;background:var(--inverse);color:var(--on-inverse);font-size:var(--fs-sm)}
+.del:focus-visible,.undo:focus-visible{outline:2px solid var(--text-2);outline-offset:2px}

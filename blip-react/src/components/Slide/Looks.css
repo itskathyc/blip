@@ -37,3 +37,12 @@
 .lk-one-txt h4 { margin: 4px 0 8px; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .lk-price.lk-big { font-size: 18px; }
 .lk-soon { margin: 14px 0 0; font-size: 11.5px; color: #8e8e93; }
+
+/* 그날 조건 줄 */
+.lk-wx { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.lk-wx span { padding: 4px 9px; border-radius: 999px; background: #eef4ff; color: #1d4ed8; font-size: 11px; font-weight: 700; }
+.lk-wx span:nth-child(2) { background: #ecfdf3; color: #157347; }
+.lk-wx span:nth-child(3) { background: #fff1f0; color: #c4320a; }
+/* 내 옷장에 있음 */
+.lk-owned { display: inline-block; align-self: flex-start; margin-top: 2px; padding: 2px 7px; border-radius: 5px; background: #1d1d1f; color: #fff; font-size: 10px; font-weight: 800; }
+p.lk-owned { margin: 8px 0 0; font-size: 11.5px; padding: 4px 9px; }

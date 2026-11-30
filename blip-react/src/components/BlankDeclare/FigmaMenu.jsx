@@ -46,6 +46,14 @@ export default function FigmaMenu({ region, onClose, onPick, onSubmit }) {
         </ul>
       )}
       {/* 문단 위 우클릭: 맨 위에 그 문단에 맞춘 블립 추천 → 고르면 문단 아래에 컴포넌트가 생김 */}
+      {/* 가져온 컴포넌트(Design Buttons · 지도): 맨 위에 '설명보기' — 크리에이터가 어떻게 쓰는지 */}
+      {m.how && (
+        <ul className="fm-list fm-top" role="menu">
+          <li role="menuitem" className="fm-blip" onClick={() => { dispatchEvent(new CustomEvent('blip:howto', { detail: { id: m.how, x: m.x, y: m.y } })); onClose(); }}>
+            <span>설명보기</span><kbd>?</kbd>
+          </li>
+        </ul>
+      )}
       {m.asks && (
         <ul className="fm-list fm-top" role="menu">
           {m.asks.map(q => (

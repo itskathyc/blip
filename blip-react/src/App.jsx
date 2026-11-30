@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import StoryStrip from './components/StoryStrip/StoryStrip';
 import Viewer from './components/Viewer/Viewer';
 import Carousel from './components/Carousel/Carousel';
@@ -10,8 +10,14 @@ import GptPanel from './components/Gpt/GptPanel';
 import { KIT_COLORS } from './components/BlankDeclare/kit';
 import { BREADS } from './data/breads';
 import { AIG_APP } from './data/aiglass';
+import { DBTN_APP, remixPiece } from './data/designButtons';
+import { isMapShop, MAPSHOP_APP } from './data/mapShop';
+import CardHead from './components/Viewer/CardHead';
+import AskModal from './components/Import/AskModal';
+import HowTo from './components/HowTo/HowTo';
 import Trail from './components/Trail/Trail';
-import { isWorldMap, experiencePieces, histApp, HIST_ID } from './data/worldmap';
+import WorkHistory from './components/WorkHistory/WorkHistory';
+import { isWorldMap, experiencePieces } from './data/worldmap';
 import { expApp, expId } from './data/experiences';
 import { seedApps, makeNewBoard, makeLayer, NEXT_KIND, matchScore } from './data/apps';
 import { WEB, MENU_COLOR } from './data/web';
@@ -36,6 +42,7 @@ import { isTrips, TRIPS_APP } from './data/trips';
 import { PRODUCTS } from './data/looks';
 import MiniWin from './components/MiniWin/MiniWin';
 import ProjectsPanel from './components/Projects/ProjectsPanel';
+import Canvas from './components/Canvas/Canvas';
 import { projectLayers } from './data/projects';
 import './App.css';
 
@@ -90,7 +97,7 @@ let tid = 0;
 const nowStr = () => { const d = new Date(); return '오늘 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const PER_TURN = 3; // A안: 블립은 한 차례에 3개만
 // 첫 화면: 우리가 채워 둔 것 중 서로 다른 주제 3개 (빵집지도 · 수능날 옷차림 · 아이폰듀오)
-const FIRST_FEED = ['app:s5', 'app:s2', 'app:s3']; // 아이폰듀오 → 수능날 날씨 → 빵집지도
+const FIRST_FEED = ['app:dbtn', 'app:s5', 'app:s2', 'app:s3']; // Design Buttons → 아이폰듀오 → 수능날 날씨 → 빵집지도
 const TODAY = 'today'; // 처음 3개를 묶은 썸네일 '오늘의 제안'
 // 어느 검색에나 붙는 말은 주제를 가르지 않음 ("일본 디저트 추천"이 파리 빵집 '추천'에 걸리지 않게)
 const GENERIC_WORDS = /^(추천|랭킹\d*위?|순위|\d+위|가장|제일|많|먹|best|top)$/i;
@@ -102,10 +109,48 @@ const stem = q => q
 const SHAPE_LABEL = { rect: '사각형', frame: '프레임', line: '선', arrow: '화살표', ellipse: '원', polygon: '다각형', star: '별', pen: '펜', pencil: '연필' };
 
 // variant 'A' (/1): 위 띠 = 블립과 실시간으로 주고받는 얇은 띠(FlowStrip) + 히스토리 전경(.blip). 없으면 기존 Finder 띠
+// 맨 위 히스토리 줄: 트레일을 품고, 2줄 높이까지만 자리 차지. 넘치면 최근 한 줄 + ▾ (풀은 오버레이)
+function HistBar() {
+  const [full, setFull] = useState(false);
+  const [over, setOver] = useState(false);
+  const [recent, setRecent] = useState('');
+  const [ph, setPh] = useState(0); // 풀로 펼칠 때 자리 지킴 높이 — 뒤 화면이 위로 튀지 않게
+  const bar = useRef(null);
+  const clip = useRef(null);
+  useEffect(() => {
+    const on = e => { const d = e.detail || {}; if (d.label) setRecent(d.label); };
+    addEventListener('blip:act', on);
+    return () => removeEventListener('blip:act', on);
+  }, []);
+  useEffect(() => {
+    const el = clip.current;
+    if (!el) return undefined;
+    const check = () => setOver(el.scrollHeight > el.clientHeight + 4);
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    const t = setInterval(check, 700); // 카드가 자랄 때
+    return () => { ro.disconnect(); clearInterval(t); };
+  }, []);
+  return (
+    <div className="histbar" ref={bar} style={full ? { minHeight: ph } : undefined}>
+      <div className={'hb-wrap' + (full ? ' full' : '')}>
+        <div className="hb-clip" ref={clip}><Trail /></div>
+        {full && <button className="hb-tg in" onClick={() => setFull(false)} aria-label="접기">▴</button>}
+      </div>
+      {over && !full && (
+        <div className="hb-foot">
+          {recent && <span className="hb-recent">최근 · {recent}</span>}
+          <button className="hb-tg" onClick={() => { setPh(bar.current?.offsetHeight || 0); setFull(true); }} aria-label="풀로 보기">▾</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App({ variant, handMode = false, flipbook = false }) {
   const A = variant === 'A';
   const NEXT = A ? { ...NEXT_OF, ...FOUND_NEXT, ...TRIP_NEXT } : NEXT_OF;
-  const [apps, setApps] = useState(() => (A ? [...seedApps(), ...TRIP(), ...FOUND(), ...STARTERS(), ...RELATED()] : [...seedApps(), ...STARTERS(), ...RELATED()]));
+  const [apps, setApps] = useState(() => (A ? [...seedApps(), ...TRIP(), ...FOUND(), DBTN_APP(), ...STARTERS(), ...RELATED()] : [...seedApps(), ...STARTERS(), ...RELATED()]));
   const [projectId, setProjectId] = useState(() => apps[0].id); // 오른쪽(편집)의 내 판. 처음엔 제목 없는 새 판
   const [index, setIndex] = useState(0);
   // A: 왼쪽은 처음부터 채워져 있음 — 서로 다른 주제 3개. 카드뉴스엔 다인 취향에 가장 가까운 것, 나머지는 아래 슬라이더
@@ -187,6 +232,103 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   postsRef.current = posts;
 
   const project = apps.find(a => a.id === projectId);
+  // 생산 영역 = 캔버스 하나 (모드 구분 없음) · 디깅(왼쪽) 접기 · 프레임 자리 · 슬라이더에서 고른 장으로 포커싱
+  const [digOpen, setDigOpen] = useState(true);
+  const [canvasPos, setCanvasPos] = useState({});
+  const [canvasFocus, setCanvasFocus] = useState(null);
+  // 발행 줄(아래 슬라이더) = 캔버스 장들과 별개 — 담긴 칸의 순서가 발행 순서 ('e:…' = 빈 칸).
+  //   캔버스에서 만든 장(끌어 선언 · ⌘D 복제)은 저절로 담기지 않음: 장을 꾹 눌러 아래 칸에 끌어다 담는다.
+  //   발행 줄에 빈 칸이 남아 있으면 Publish가 막힘 (캔버스에 빈 장이 있는 건 상관없음).
+  const [pubSlots, setPubSlots] = useState({});
+  const canvasBorn = useRef(new Set());
+  const slotsOf = () => {
+    const raw = pubSlots[projectId] ?? project.layers.filter(l => !canvasBorn.current.has(l.id)).map(l => l.id);
+    return raw.filter(id => id.startsWith('e:') || project.layers.some(l => l.id === id));
+  };
+  const setSlots = fn => { const cur = slotsOf(); setPubSlots(m => ({ ...m, [projectId]: fn(cur) })); };
+  const moveSlot = (from, to) => setSlots(sl => { const n = [...sl]; const [x] = n.splice(from, 1); n.splice(to, 0, x); return n; });
+  // 캔버스의 장을 꾹 눌러 발행 줄에 놓기: 빈 칸 위 = 그 칸에 담김 · 카드 위 = 그 앞에 끼움 · 줄 위 = 맨 뒤
+  const pubAt = (id, at) => {
+    setSlots(sl => {
+      const n = [...sl];
+      const old = n.indexOf(id);
+      let to = at;
+      if (old >= 0) { n.splice(old, 1); if (to !== null && to !== undefined && to > old) to -= 1; }
+      if (to === null || to === undefined || to >= n.length) n.push(id);
+      else if (n[to].startsWith('e:')) n[to] = id;
+      else n.splice(to, 0, id);
+      return n;
+    });
+    const n = project.layers.findIndex(l => l.id === id) + 1;
+    workAct('발행 줄에 담음 · 장 ' + n);
+    dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '발행 줄에 담았어요 — 이 줄의 순서대로 발행돼요' } }));
+  };
+  const slots = slotsOf();
+  const slotLayers = slots.map(id => (id.startsWith('e:') ? { id, empty: true } : project.layers.find(l => l.id === id)));
+  const slotIndex = slots.indexOf(project.layers[index]?.id);
+  // 창작 히스토리의 각 줄 = 그 시점의 판 스냅숏 (보기 · 여기까지 내보내기 · 되돌아가기가 씀)
+  //   스냅숏은 참조 복사라 가벼움 — 다음 기록이 생기기 전까지의 상태가 그 줄의 시점
+  const snapRef = useRef({});
+  const [peek, setPeek] = useState(null); // { id, label, snap } — 그 시점을 가림막 위로 잠깐 보는 중
+  const peekAt = (row, i) => { const sn = snapRef.current[row.id]; if (sn) setPeek({ id: row.id, label: (i + 1) + '번째 · ' + row.label, snap: sn }); };
+  // 되돌아가기: 판 · 자리 · 발행 줄을 그 시점으로. 그 아래 기록은 지워짐(포토샵처럼) — 여정(아래 트레일)에는 남음
+  const revertTo = row => {
+    const sn = snapRef.current[row.id];
+    if (!sn) return;
+    updateProject(a => ({ ...a, layers: sn.layers }));
+    setCanvasPos(sn.pos);
+    setPubSlots(m => ({ ...m, [projectId]: sn.slots }));
+    setWorkRows(r => { const i = r.findIndex(x => x.id === row.id); return i >= 0 ? r.slice(0, i + 1) : r; });
+    setPeek(null); setSel(null);
+    dispatchEvent(new CustomEvent('blip:act', { detail: { label: '되돌아감 · ' + row.label, kind: 'make', ctx: 'work' } }));
+    dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '이 시점으로 되돌아갔어요 — 그 뒤 기록은 지워졌어요' } }));
+  };
+  // 여기까지 내보내기: 그 시점의 발행 줄만 담은 복사본을 만들어 링크 복사 — 공유 범위를 시점으로 자름
+  const exportUpTo = (row, i) => {
+    const sn = snapRef.current[row.id];
+    if (!sn) return;
+    if (!sn.slots.length || sn.slots.some(x => String(x).startsWith('e:'))) {
+      dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '그 시점의 발행 줄이 비거나 빈 칸이 있어요 — 내보낼 수 없어요' } }));
+      return;
+    }
+    const id = projectId + '-x' + Date.now();
+    const layers = sn.slots.map(k => sn.layers.find(l => l.id === k)).filter(Boolean).map(vivid);
+    setApps(list => [...list, { id, title: (project.title.trim() || '무제') + ' — ' + (i + 1) + '번째 기록까지', by: '나', mine: true, detail: true, layers }]);
+    navigator.clipboard?.writeText(location.origin + location.pathname + '#/b/' + id)?.catch(() => { /* 복사가 막혀도 그대로 */ });
+    workAct('내보내기 · ' + (i + 1) + '번째까지');
+    dispatchEvent(new CustomEvent('blip:toast', { detail: { text: (i + 1) + '번째 기록까지 내보냈어요 — 링크 복사됨' } }));
+  };
+  // 오른쪽(캔버스 · 발행 줄)에서 한 행동도 아래 히스토리에 기록 — 표면은 '콘텐츠 제작' 카드, 행동은 그 안의 줄
+  const workOpen = useRef(false);
+  useEffect(() => {
+    const on = e => { if (e.detail?.kind === 'open') workOpen.current = e.detail.ctx === 'work'; };
+    addEventListener('blip:act', on);
+    return () => removeEventListener('blip:act', on);
+  }, []);
+  const actT = useRef(null); // 끌기·크기 조절처럼 연달아 오는 편집: 손을 멈추면 한 번만 기록
+  const workActSoon = label => { clearTimeout(actT.current); actT.current = setTimeout(() => workActRef.current(label), 600); };
+  const workActRef = useRef(null);
+  const [workRows, setWorkRows] = useState([]); // 오른쪽 히스토리 패널 줄 (패널이 늦게 떠도 행동을 잃지 않게 App이 듦)
+  useEffect(() => { setWorkRows([]); }, [projectId]); // 새 판 = 새 히스토리 (포토샵이 문서마다 히스토리를 갖듯)
+  const workAct = (label, kind = 'make') => {
+    if (!workOpen.current) {
+      const t = project.title.trim();
+      dispatchEvent(new CustomEvent('blip:act', { detail: { kind: 'open', ctx: 'work', label: '콘텐츠 제작', title: t ? '제작 · ' + t : '콘텐츠 제작', key: '' } }));
+    }
+    const last = workRows[workRows.length - 1];
+    const wid = last && last.label === label ? last.id : 'w' + Date.now() + Math.random().toString(36).slice(2, 6);
+    dispatchEvent(new CustomEvent('blip:act', { detail: { label, kind, ctx: 'work', wid } })); // wid: 트레일 줄 ↔ 스냅숏 연결
+    setWorkRows(r => { // 같은 일 연속 반복 = 줄 하나에 N번 반복
+      const l2 = r[r.length - 1];
+      if (l2 && l2.label === label) return [...r.slice(0, -1), { ...l2, n: (l2.n || 1) + 1 }];
+      return [...r, { id: wid, label }];
+    });
+  };
+  workActRef.current = workAct;
+  useEffect(() => { // 마지막 기록 줄의 스냅숏 = 다음 기록 전까지의 최신 상태
+    const last = workRows[workRows.length - 1];
+    if (last) snapRef.current[last.id] = { layers: project.layers, pos: canvasPos, slots: slotsOf() };
+  }); // 매 렌더마다 가볍게 갱신 (참조 복사)
   const locked = !project.title.trim();
   // 오른쪽 콘텐츠 영역을 보여 줄지: 무엇을 만들지 선언했거나, 이미 뭔가 놓였으면
   // 콘텐츠 화면은 + 로 선언했을 때만 (또는 장 자체를 가져왔을 때). 조각·글을 놓기만 해선 생기지 않음 → 떠 있는 아이템(floats)
@@ -307,6 +449,13 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   const source = currentTile && sourceOf(currentTile);
   const pairTile = pair && pair !== currentKey ? tileByKey(pair) : null, pairSrc = pairTile && sourceOf(pairTile);
 
+  // 아래 히스토리의 [이동]: 그 기록의 화면으로 (경험 기록은 작은 창을 다시 띄움)
+  const gotoRef = useRef(null);
+  useEffect(() => {
+    const on = e => gotoRef.current?.(e.detail?.key);
+    addEventListener('blip:goto', on);
+    return () => removeEventListener('blip:goto', on);
+  }, []);
   const select = (col, tile) => {
     setPath(p => [...p.slice(0, col), tile.key]);
     setPIndex(0);
@@ -329,7 +478,8 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     if (!A || !currentKey || currentKey === firstKey.current) return;
     firstKey.current = null;
     const t = tileByKey(currentKey);
-    if (t) dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘' + t.title + '’ 보기', kind: 'open', ctx: null } }));
+    // soft: 보기만 한 건 트레일이 쥐고만 있음 — 그 화면에서 행동이 생길 때 기록됨 (휠로 넘기기만 한 건 남지 않음)
+    if (t) dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘' + t.title + '’ 보기', kind: 'open', ctx: null, key: currentKey, title: t.title, soft: true } }));
   }, [currentKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const goNav = dir => {
     const j = nav.i + dir, t = nav.list[j] && tileByKey(nav.list[j]);
@@ -354,7 +504,16 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   const [inner, setInner] = useState(false);
   useEffect(() => { const on = e => setInner(e.detail.on); addEventListener('blip:depth', on); return () => removeEventListener('blip:depth', on); }, []);
   const goBack = () => { const ev = new CustomEvent('blip:back', { cancelable: true }); dispatchEvent(ev); if (!ev.defaultPrevented) goNav(-1); };
-  const canBack = inner || nav.i > 0, canFwd = nav.i < nav.list.length - 1;
+
+  // 떠 있는 아이템의 − : 그 아이템의 실제 오른쪽 위 모서리에 붙임 (크기가 제각각이라 고정 거리로 두면 가운데에 뜸)
+  const pinMinus = () => document.querySelectorAll('.floats .fl-minus').forEach(btn => {
+    const pc = btn.previousElementSibling, box = btn.closest('.floats');
+    if (!pc?.classList.contains('pc') || !box) return;
+    const r = pc.getBoundingClientRect(), b = box.getBoundingClientRect();
+    Object.assign(btn.style, { left: r.right - b.left - 9 + 'px', top: r.top - b.top - 9 + 'px', margin: '0' });
+  });
+  useLayoutEffect(pinMinus);
+  useEffect(() => { addEventListener('blip:rxfit', pinMinus); return () => removeEventListener('blip:rxfit', pinMinus); }, []);
 
   // 잠김: 아직 무엇을 만들지 정하지 않았으면(제목 없음) 오른쪽 콘텐츠가 떨리고 가운데 + 가 깜빡임
   // 제목 칸은 없음 — 콘텐츠의 + 를 눌러 "어떤 콘텐츠를 만드실건가요?"에 답하면 채워짐
@@ -504,13 +663,43 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     setBurst({ id: Date.now(), keys: ['app:' + id] });
     setProjectsOpen(false);
   };
-  // web: 웹형(16:9)으로 가져오기 — 각 장이 가로 화면에 맞게 다시 배치됨 (Slide.css의 .sl.web)
-  const fork = (src, web = false) => {
+  // ---------- 캔버스 모드 ----------
+  const dupLayer = (id, dx = 40, dy = 40) => {
+    const l = project.layers.find(x => x.id === id);
+    if (!l) return;
+    const copy = copyLayer(l, projectId, null);
+    canvasBorn.current.add(copy.id); // 캔버스에서 만든 장: 발행 줄엔 저절로 담기지 않음
+    updateLayers(ls => [...ls, copy]);
+    workAct('장 · 복제');
+    const p = canvasPos[id] || { x: 0, y: 0, s: 1 };
+    setCanvasPos(ps => ({ ...ps, [copy.id]: { ...p, x: p.x + dx, y: p.y + dy } }));
+  };
+  const addFrame = at => { // at: 캔버스에서 끌어 그린 자리 (없으면 격자)
+    const blank = makeLayer('blank');
+    canvasBorn.current.add(blank.id);
+    updateLayers(ls => [...ls, blank]);
+    const n = project.layers.length;
+    setCanvasPos(ps => ({ ...ps, [blank.id]: at || { x: (n % 3) * 480 + 50, y: Math.floor(n / 3) * 610 + 40, s: 1 } }));
+    setIndex(n);
+    workAct('장 · 추가');
+    return blank.id;
+  };
+  // 잡아뜯어 가져오기: 지금 판을 갈아치우거나 새 판으로 바꾸지 않고, 그 장들을 지금 캔버스에 '추가'
+  //   (2026-11-27 버그 수정: 이전엔 fork라 작업하던 장들이 화면에서 사라졌음)
+  const tearIn = (src, only = null) => {
+    const copies = (only || src.layers).map(l => copyLayer(l, projectId, src.title));
+    const n = project.layers.length;
+    updateLayers(ls => [...ls, ...copies]);
+    setFresh(copies.map(c => c.id));
+    setIndex(n);
+  };
+  // only: 그 장들만 가져오기 (해당 페이지 가져오기 = 지금 보는 장 하나). 비우면 전체
+  const _fork = (src, only = null) => { // 지금은 안 씀 (tearIn이 대체) — 새 판 복제가 필요해지면 다시
     // 복제본을 고쳐도 원본(위 띠·왼쪽의 타인 콘텐츠)은 절대 같이 바뀌지 않게
     const title = src.title + '의 복제본';
     const untouched = locked && isEmptyStart(project.layers);
     const nb = untouched ? null : makeNewBoard();
-    const copies = src.layers.map(l => ({ ...copyLayer(l, untouched ? projectId : nb.id, src.title), ...(web ? { web: true } : {}) }));
+    const copies = (only || src.layers).map(l => copyLayer(l, untouched ? projectId : nb.id, src.title));
     if (untouched) {
       setApps(list => list.map(a => (a.id === projectId ? { ...a, title, forkOf: src.title, layers: copies } : a)));
     } else {
@@ -532,15 +721,15 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     remix(src, n === undefined ? src.layers : [src.layers[+n]]);
   };
 
-  const pick = (layerId, i) => updateLayer(layerId, l => {
+  const pick = (layerId, i) => { workActSoon('고르기 · 바꿈'); return updateLayer(layerId, l => {
     const picked = l.picked || [0, 2, 5];
     return vivid({ ...l, picked: picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i] });
-  });
-  const publish = touch; // [이대로 사용]
+  }); };
+  const _publish = touch; // [이대로 사용] — 캔버스 전환으로 지금은 안 씀 (장을 만지면 선명해지는 건 touch가 함)
 
   // + : 빈 장 하나. 채우는 건 사용자가 — 빈 장 위에 빈칸을 그려 "새로운 아이템선언"(그린 자리에 그대로 놓임),
   //   왼쪽에서 Peel한 조각·장 끌어오기, 드로잉키트. 아직 아무것도 없는 첫 장이면 새로 만들지 않고 그 장으로
-  const addNext = () => {
+  const _addNext = () => { // 발행 줄 분리로 지금은 안 씀 — 새 장은 캔버스에서 끌어 선언
     const ls = project.layers;
     if (isEmptyStart(ls)) { setIndex(0); return; }
     const blank = makeLayer('blank');
@@ -550,7 +739,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   };
 
   // 마지막 장에서 휠을 한 번 더 굴리면 = 예전 + 처럼 블립이 다음 장을 제안 (반투명, 손대면 선명)
-  const suggestMore = () => {
+  const _suggestMore = () => { // 캔버스 전환으로 지금은 안 씀
     const ls = project.layers;
     const nextKind = NEXT_KIND[ls[ls.length - 1]?.kind];
     const made = nextKind && !ls.some(l => l.kind === nextKind)
@@ -579,19 +768,43 @@ export default function App({ variant, handMode = false, flipbook = false }) {
         : suggestNext({ ...project, layers: ls.filter(l => l.id !== id) }, posts, basisOf(posts))];
     }
     updateLayers(cur => [...cur.slice(0, i), ...made, ...cur.slice(i + 1)]);
+    // 채운 장은 빈 장이 있던 그 자리를 그대로 이어받음 — 캔버스에서 갑자기 다른 곳으로 가지 않게 (2026-11-27 버그 수정)
+    setCanvasPos(ps => {
+      const base = ps[id];
+      if (!base) return ps;
+      const n = { ...ps };
+      made.forEach((m, k) => { n[m.id] = { ...base, x: base.x + k * 36, y: base.y + k * 36 }; });
+      return n;
+    });
+    if (canvasBorn.current.has(id)) made.forEach(m => canvasBorn.current.add(m.id)); // 발행 줄에 저절로 담기지 않음
     setFresh(made.map(m => m.id));
     setIndex(i);
   };
+  const [askMake, setAskMake] = useState(false);
+  // 물은 답으로 만들기: 아직 이름 없는 판이면 그 답이 판의 이름이 되고, 새 장을 만들어 블립 제안 콘텐츠로 채움
+  const makeNamed = name => {
+    if (locked) setTitle(name);
+    setTimeout(() => { const id = addFrameRef.current(); if (id) setTimeout(() => fillRef.current(id), 0); }, 0);
+  };
   const fillRef = useRef(fillPage);
   fillRef.current = fillPage;
+  const addFrameRef = useRef(addFrame);
+  addFrameRef.current = addFrame;
   useEffect(() => {
     const on = e => fillRef.current(e.detail.layerId);
+    // 빈칸 선언의 '콘텐츠생성' (장 밖): 새 장을 만들고 블립 제안 콘텐츠로 채움
+    // 2026-11-27: 바로 만들지 않고 먼저 '어떤 콘텐츠를 만들까요?'를 물음 (askMake → AskModal → makeNamed)
+    const make = () => setAskMake(true);
+    // '기본 사이즈로 변경': 그 장의 캔버스 배율을 1로 (= 기존 콘텐츠 크기 390×488)
+    const size1 = e => { const id = e.detail?.layerId; if (!id) return; setCanvasPos(ps => (ps[id] ? { ...ps, [id]: { ...ps[id], s: 1 } } : ps)); workActRef.current?.('장 · 기본 사이즈'); };
     addEventListener('blip:fillpage', on);
-    return () => removeEventListener('blip:fillpage', on);
+    addEventListener('blip:framesize', size1);
+    addEventListener('blip:makecontent', make);
+    return () => { removeEventListener('blip:fillpage', on); removeEventListener('blip:framesize', size1); removeEventListener('blip:makecontent', make); };
   }, []);
 
   // 누른 채 이동 = 순서 바꾸기 (= 질문이 나오는 우선순위). 옮긴 장은 선명해짐
-  const moveLayer = (from, to) => {
+  const _moveLayer = (from, to) => { // 발행 줄 분리로 지금은 안 씀 — 순서는 moveSlot이 바꿈
     updateLayers(ls => {
       const next = ls.slice();
       const [l] = next.splice(from, 1);
@@ -604,7 +817,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   };
 
   // 꾹 누르기 → × : 지우기. 반투명 기준을 지우면 그 자리에 다른 템플릿이 들어옴 (한 번에 3개 유지)
-  const removeLayer = id => {
+  const removeLayer = id => { // 캔버스에서 선택한 장의 − 가 씀 (슬라이더의 − 는 칸만 뺌)
     const ls = project.layers;
     const i = ls.findIndex(l => l.id === id);
     const gone = ls[i];
@@ -632,6 +845,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     // 드로잉키트로 그린 것 → 그 장의 새 조각 (그리는 순간 선명)
     addPiece: (layerId, piece) => {
       const id = 'pc' + ++pid;
+      workAct('조각 · 추가');
       updateLayer(layerId, l => vivid({ ...l, pieces: [...(l.pieces || []), { scale: 1, ...piece, id }] }));
       if (peel) setSel({ layerId, key: 'piece:' + id }); // 새로 생긴 것도 Cmd를 누르고 있을 때만 고른 상태로 (아니면 읽기 그대로)
       return id;
@@ -639,40 +853,51 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     // 콘텐츠 안에 끼워 넣은 글 칸 (우클릭 → 텍스트 입력)
     addInsert: (layerId, ins) => {
       const id = 'tb' + ++pid;
+      workAct('글 칸 · 추가');
       updateLayer(layerId, l => vivid({ ...l, inserts: [...(l.inserts || []), { ...ins, id }] }));
       return id;
     },
-    setInsert: (layerId, id, patch) => updateLayer(layerId, l => vivid({ ...l, inserts: (l.inserts || []).map(i => (i.id === id ? { ...i, ...patch } : i)) })),
+    setInsert: (layerId, id, patch) => { workActSoon('글 칸 · 고침'); return updateLayer(layerId, l => vivid({ ...l, inserts: (l.inserts || []).map(i => (i.id === id ? { ...i, ...patch } : i)) })); },
     removeInsert: (layerId, id) => updateLayer(layerId, l => ({ ...l, inserts: (l.inserts || []).filter(i => i.id !== id) })),
-    setPieceText: (layerId, id, text) => updateLayer(layerId, l => vivid({
+    setPieceText: (layerId, id, text) => { workAct('텍스트 · 수정'); return updateLayer(layerId, l => vivid({
       ...l, pieces: l.pieces.map(p => (p.id === id ? { ...p, text } : p))
-    })),
+    })); },
     touch,
     wiggle: layerId => setPieceWiggle(layerId),
-    setText: (layerId, key, text) => updateLayer(layerId, l => vivid({ ...l, texts: { ...(l.texts || {}), [key]: text } })),
-    movePiece: (layerId, id, x, y) => updateLayer(layerId, l => ({
+    setText: (layerId, key, text) => { workAct('텍스트 · 수정'); return updateLayer(layerId, l => vivid({ ...l, texts: { ...(l.texts || {}), [key]: text } })); },
+    movePiece: (layerId, id, x, y) => { workActSoon('조각 · 옮김'); return updateLayer(layerId, l => ({
       ...l, pieces: l.pieces.map(p => (p.id === id ? { ...p, x: clamp(x, -160, 1030), y: clamp(y, -160, 648) } : p)) // 네모 밖으로도 끌 수 있게 (놓으면 떠 있는 아이템)
-    })),
-    scalePiece: (layerId, id, f) => updateLayer(layerId, l => vivid({
+    })); },
+    scalePiece: (layerId, id, f) => { workActSoon('조각 · 크기'); return updateLayer(layerId, l => vivid({
       ...l, pieces: l.pieces.map(p => (p.id === id ? { ...p, scale: clamp((p.scale || 1) * f, .4, 3) } : p))
-    })),
+    })); },
     // 슬라이드의 컴포넌트(글자 포함): 옮긴 자리·크기·지움을 layer.moves에
-    moveComp: (layerId, key, dx, dy) => updateLayer(layerId, l => ({
+    moveComp: (layerId, key, dx, dy) => { workActSoon('컴포넌트 · 옮김'); return updateLayer(layerId, l => ({
       ...l, moves: { ...l.moves, [key]: { ...l.moves?.[key], dx, dy } }
-    })),
-    scaleComp: (layerId, key, f) => updateLayer(layerId, l => vivid({
+    })); },
+    scaleComp: (layerId, key, f) => { workActSoon('컴포넌트 · 크기'); return updateLayer(layerId, l => vivid({
       ...l, moves: { ...l.moves, [key]: { ...l.moves?.[key], s: clamp((l.moves?.[key]?.s || 1) * f, .3, 4) } }
-    })),
+    })); },
     hideComp: (layerId, key) => {
+      workAct('컴포넌트 · 숨김');
       updateLayer(layerId, l => vivid({ ...l, moves: { ...l.moves, [key]: { ...l.moves?.[key], hide: true } } }));
       setSel(null);
     },
     // 가져온 컴포넌트 펼치기 · 접기 (접으면 첫 줄만)
-    foldPiece: (layerId, id) => updateLayer(layerId, l => ({ ...l, pieces: l.pieces.map(p => (p.id === id ? { ...p, fold: !p.fold } : p)) })),
     minPiece: (layerId, id) => updateLayer(layerId, l => ({ ...l, pieces: l.pieces.map(p => (p.id === id ? { ...p, min: !p.min } : p)) })),
     removePiece: (layerId, id) => {
+      workAct('조각 · 삭제');
       updateLayer(layerId, l => vivid({ ...l, pieces: l.pieces.filter(p => p.id !== id) }));
       if (sel?.key === 'piece:' + id) setSel(null);
+    },
+    // 텍스트 꾸밈 (우클릭 툴바): 컴포넌트는 layer.tstyle[key]에, 조각은 조각 필드에
+    setTextStyle: (layerId, key, patch) => {
+      workActSoon('텍스트 · 꾸밈');
+      updateLayer(layerId, l => vivid({ ...l, tstyle: { ...(l.tstyle || {}), [key]: { ...((l.tstyle || {})[key] || {}), ...patch } } }));
+    },
+    setPieceStyle: (layerId, id, patch) => {
+      workActSoon('텍스트 · 꾸밈');
+      updateLayer(layerId, l => vivid({ ...l, pieces: l.pieces.map(q => (q.id === id ? { ...q, ...patch } : q)) }));
     },
     // 조각의 출처 점(•) → 왼쪽에 그 원본을 다시 엶
     openFrom: key => {
@@ -682,6 +907,16 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   };
 
   // 왼쪽에서 찢어 온 조각을 내 화면에 놓기. 기준 위에 놓으면 그 문장이 "증거"가 되어 Blip이 갈래를 다시 나눔
+  // 벤치(애셋 슬롯 × 액션)는 뺌 (2026-11-27 사용자 결정) — 기능까지 모두 제거
+  // 왼쪽에서 가져온 개체가 '모두 합쳐' 3개가 되는 순간(한 번에든 하나씩이든): 어떻게 사용할지 물어봄 — 직접 입력만 (2026-11-27)
+  const brought = useRef(0);
+  const useAsked = useRef(false);
+  const [useAsk, setUseAsk] = useState(false);
+  useEffect(() => { brought.current = 0; useAsked.current = false; setUseAsk(false); }, [projectId]);
+  const countBrought = (n = 1) => {
+    brought.current += n;
+    if (brought.current >= 3 && !useAsked.current) { useAsked.current = true; setUseAsk(true); }
+  };
   const dropPiece = e => {
     setDropOver(false);
     // 오른쪽 화면 어디에 놓아도 내 판이 받음 (아래 레이어 줄이 먼저 받았으면 그대로). 던져 두기(Stash)는 오른쪽 밖에서만
@@ -696,12 +931,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     // 콘텐츠 위면 놓은 자리. 콘텐츠 화면 밖(또는 아직 없음)이면 그 자리에 떠 있는 아이템으로
     const vEl = e.target.closest('.viewer') || null;
     const pane = e.currentTarget.getBoundingClientRect();
-    const float = (pc, i = 0) => setFloats(fs => [...fs, { id: 'f' + ++pid, piece: pc, x: e.clientX - pane.left + i * 18, y: e.clientY - pane.top + i * 18 }]);
-    // 놓은 자리 = 마우스 자리. 틀 크기(웹 · 직접 입력)나 웹형 판(가로 868)이어도 실제 콘텐츠 상자를 재서 계산
+    const float = (pc, i = 0) => { countBrought(1); setFloats(fs => [...fs, { id: 'f' + ++pid, piece: pc, x: e.clientX - pane.left + i * 18, y: e.clientY - pane.top + i * 18 }]); };
+    // 놓은 자리 = 마우스 자리. 캔버스 프레임이면 그 프레임을 재서, 피드 틀이면 .cs를 재서 계산
+    const fEl = e.target.closest?.('.cv-frame[data-layer]') || document.elementsFromPoint(e.clientX, e.clientY).find(n => n.matches?.('.cv-frame[data-layer]'));
     const at = (dx = 0) => {
-      const box = vEl?.querySelector('.cs');
+      const box = fEl || vEl?.querySelector('.cs');
       if (!box) return { x: 195 + dx, y: 244 + dx };
-      const v = box.getBoundingClientRect(), lw = box.offsetWidth || 390, lh = box.offsetHeight || 488, k = v.width / lw;
+      // 프레임은 논리 크기가 늘 390×488 (크기 슬라이더 · 줌과 무관)
+      const v = box.getBoundingClientRect(), lw = fEl ? 390 : (box.offsetWidth || 390), lh = fEl ? 488 : (box.offsetHeight || 488), k = v.width / lw;
       return { x: clamp((e.clientX - v.left) / k + dx, 20, lw - 20), y: clamp((e.clientY - v.top) / k + dx, 20, lh - 20) };
     };
     // 던져 둔 아이콘·폴더를 화면에 넣기 = 불러오기: 링크는 장으로, 조각은 놓은 자리에
@@ -714,6 +951,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       if (!vEl) { clips.forEach((c, i) => float(c, i)); return; }
       const L = project.layers[index];
       if (L && clips.length) {
+        countBrought(clips.length);
         const made = clips.map((c, i) => ({ ...c, id: 'pc' + ++pid, ...at(i * 18), scale: 1 }));
         updateLayer(L.id, l => vivid({ ...l, pieces: [...(l.pieces || []), ...made] }));
       }
@@ -723,6 +961,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     const page = e.dataTransfer.getData('text/blip-tile');
     if (!raw && page) { e.preventDefault(); dropTile(page); return; }
     if (!raw) return;
+    // 캔버스 프레임 위에 놓으면: 그 장의 조각으로 (vEl이 없어도)
+    if (fEl) {
+      e.preventDefault();
+      countBrought(1);
+      const lid = fEl.dataset.layer;
+      updateLayer(lid, l => vivid({ ...l, pieces: [...(l.pieces || []), { ...JSON.parse(raw), id: 'pc' + ++pid, ...at(), scale: 1 }] }));
+      return;
+    }
     e.preventDefault();
     // Cmd+Shift로 여러 개 골라 함께 끈 것: 놓은 자리에서 조금씩 비켜 차례로
     const many = (() => { try { return JSON.parse(e.dataTransfer.getData('text/blip-pieces') || 'null'); } catch { return null; } })();
@@ -730,12 +976,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       if (!vEl) { many.forEach((pc, i) => float(pc, i)); return; }
       const L0 = project.layers[index];
       if (!L0) return;
+      countBrought(many.length);
       updateLayer(L0.id, l => vivid({ ...l, pieces: [...(l.pieces || []), ...many.map((pc, i) => ({ ...pc, id: 'pc' + ++pid, ...at(i * 22), scale: 1 }))] }));
       return;
     }
     if (!vEl) { float(JSON.parse(raw)); return; }
     const L = project.layers[index];
     if (!L) return;
+    countBrought(1);
     const piece = { ...JSON.parse(raw), id: 'pc' + ++pid, ...at(), scale: 1 };
     const trait = L.kind === 'criterion' && traitOfPiece(piece);
     updateLayer(L.id, l => vivid({
@@ -751,8 +999,18 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     e.stopPropagation(); // 빈칸 그리기 등이 시작되지 않게
     const id = el.dataset.piece;
     // 최소화 버튼 · 최소화된 아이콘: 눌렀다 바로 떼면 접기/펼치기, 끌면 옮기기 (아래 up에서)
+    // 가져온 컴포넌트: × = 바로 지우기 · 오른쪽 아래 = 잡아 끌어 크기
+    if (e.target.closest('[data-del]')) { setFloats(fs => fs.filter(f => f.id !== id)); return; }
+    const rsEl = e.target.closest('[data-rs]');
+    if (rsEl) {
+      const f0 = floats.find(f => f.id === id), s0 = f0.piece.scale || 1, w0 = el.getBoundingClientRect().width, x0 = e.clientX;
+      rsEl.setPointerCapture(e.pointerId);
+      const mv = ev => setFloats(fs => fs.map(f => (f.id === id ? { ...f, piece: { ...f.piece, scale: Math.max(.3, Math.min(3, s0 * (w0 + (ev.clientX - x0) * 2) / w0)) } } : f)));
+      const up = () => { rsEl.removeEventListener('pointermove', mv); rsEl.removeEventListener('pointerup', up); rsEl.removeEventListener('pointercancel', up); };
+      rsEl.addEventListener('pointermove', mv); rsEl.addEventListener('pointerup', up); rsEl.addEventListener('pointercancel', up);
+      return;
+    }
     const minHit = !!e.target.closest('[data-min]');
-    if (e.target.closest('[data-fold]')) { setFloats(fs => fs.map(f => (f.id === id ? { ...f, piece: { ...f.piece, fold: !f.piece.fold } } : f))); return; }
     if (e.target.closest('[data-from]')) { edit.openFrom(e.target.closest('[data-from]').dataset.from); return; }
     const f0 = floats.find(f => f.id === id);
     const x0 = e.clientX, y0 = e.clientY;
@@ -765,8 +1023,16 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       if (minHit && id.startsWith('fw') && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) { openExp(f0.piece.name); return; }
       if (minHit && (!cmd || Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5)) { setFloats(fs => fs.map(f => (f.id === id ? { ...f, piece: { ...f.piece, min: !f.piece.min } } : f))); return; }
       if (!cmd) return;
-      // 콘텐츠 화면 위에 놓았으면 그 장의 조각으로 옮김
-      const vEl = document.elementsFromPoint(ev.clientX, ev.clientY).find(n => n.matches?.('.pane.edit .viewer'));
+      // 캔버스 프레임(또는 피드 화면) 위에 놓았으면 그 장의 조각으로 옮김 · 벤치 슬롯이면 벤치의 애셋으로
+      const under = document.elementsFromPoint(ev.clientX, ev.clientY);
+      const fEl = under.find(n => n.matches?.('.cv-frame[data-layer]'));
+      const vEl = under.find(n => n.matches?.('.pane.edit .viewer'));
+      if (fEl) {
+        const v = fEl.getBoundingClientRect(), k = v.width / 390;
+        edit.addPiece(fEl.dataset.layer, { ...f0.piece, x: clamp((ev.clientX - v.left) / k, 20, 370), y: clamp((ev.clientY - v.top) / k, 20, 468) });
+        setFloats(fs => fs.filter(f => f.id !== id));
+        return;
+      }
       const L = project.layers[index];
       if (!vEl || !L || !showBoard) return;
       const box = vEl.querySelector('.cs') || vEl, v = box.getBoundingClientRect(), lw = box.offsetWidth || 390, lh = box.offsetHeight || 488, k = v.width / lw;
@@ -840,7 +1106,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   // Publish: 반투명 제안까지 모두 확정하고 건넬 링크를 복사
   const share = async () => {
     if (locked) { nudge(); return; }
+    // 발행 줄에 빈 칸이 있으면 발행 불가 (캔버스의 빈 장은 상관없음)
+    const line = slotsOf();
+    if (!line.length || line.some(x => x.startsWith('e:'))) {
+      dispatchEvent(new CustomEvent('blip:toast', { detail: { text: line.length ? '발행 줄에 빈 칸이 있어요 — 장을 꾹 눌러 담거나 − 로 빼 주세요' : '발행 줄이 비어 있어요 — 장을 꾹 눌러 끌어다 담아 주세요' } }));
+      return;
+    }
     updateLayers(ls => ls.map(vivid));
+    workAct('Publish · 링크 복사');
     const url = location.origin + location.pathname + '#/b/' + project.id;
     try { await navigator.clipboard.writeText(url); } catch { /* 복사가 막혀도 표시는 그대로 */ }
     setCopied(true);
@@ -851,6 +1124,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   const commit = () => {
     if (!showBoard) return;
     updateLayers(ls => ls.map(vivid));
+    workAct('Commit · 판 저장');
     setSel(null); setPieceWiggle(null); setTool('move');
     setSaved(Date.now());
   };
@@ -891,10 +1165,36 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     setFresh([]);
   };
   const [pubOpen, setPubOpen] = useState(false);
-  const [remixOpen, setRemixOpen] = useState(false);
+  // 리믹스 = 화면 잡아뜯기 (2026-11-27): 왼쪽 화면 머리(.ch)를 잡아 오른쪽으로 끌어 놓으면
+  //   '이 페이지만 / 콘텐츠 전체'를 물어 그대로 복사. 드롭다운은 뺌
+  const [tearGhost, setTearGhost] = useState(null); // 끌고 가는 중의 고스트
+  const [remixAsk, setRemixAsk] = useState(null);   // 놓은 자리의 선택 카드 { x, y }
+  const headTearDown = e => {
+    if (e.button !== 0 || !source || currentTile?.type === 'post' || currentTile?.type === 'bundle') return;
+    const h = e.target.closest('.ch');
+    if (!h || e.target.closest('input, textarea, [contenteditable="true"], .ch-nav')) return; // ‹ › · 입력 중만 빼고 머리 어디든 잡힘
+    const st = { x0: e.clientX, y0: e.clientY, on: false };
+    const mv = ev => {
+      if (!st.on && Math.hypot(ev.clientX - st.x0, ev.clientY - st.y0) < 8) return;
+      st.on = true;
+      setTearGhost({ x: ev.clientX, y: ev.clientY, title: source.title });
+    };
+    const up = ev => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+      setTearGhost(null);
+      if (!st.on) return;
+      // 끌고 난 직후의 클릭(제목 편집 열기 등)은 무시
+      const eat = c => { c.stopPropagation(); c.preventDefault(); };
+      addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', eat, { capture: true }), 0);
+      if (document.elementsFromPoint(ev.clientX, ev.clientY).some(n => n.closest?.('.pane.edit'))) {
+        setRemixAsk({ x: Math.min(ev.clientX, innerWidth - 230), y: Math.min(ev.clientY, innerHeight - 150) });
+      }
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  };
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [wins, setWins] = useState([]); // 작은 새 창들 (카리나 맛집 등)
-  useEffect(() => { if (!remixOpen) return undefined; const close = e => { if (!e.target.closest?.('.remix')) setRemixOpen(false); }; addEventListener('pointerdown', close, true); return () => removeEventListener('pointerdown', close, true); }, [remixOpen]);
   // 빈칸 선언의 BlipAI(B) → 왼쪽 BlipAI 대화창
   useEffect(() => { const on = e => setGpt({ id: Date.now(), seed: e.detail.seed }); addEventListener('blip:ai', on); return () => removeEventListener('blip:ai', on); }, []);
   const [hint, setHint] = useState(0); // Cmd 없이 놓았을 때 잠깐 알림
@@ -1074,6 +1374,28 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     const t = tileByKey(k);
     if (t) select(0, t);
   };
+  // 왼쪽 아래 슬라이더 위에서 마우스 휠(또는 트랙패드 좌우) = 이전 · 다음 콘텐츠 (한 번 굴림 = 한 칸, 몰려 오는 관성은 한 칸으로)
+  const wheelNav = useRef(null);
+  wheelNav.current = dir => {
+    const i = Math.max(0, slide.index) + dir, k = slide.items[i];
+    if (k) slideGo(k);
+  };
+  useEffect(() => {
+    const w = { sum: 0, lock: false, t: 0 };
+    const on = e => {
+      if (!e.target.closest?.('.pane.dig .slider') || e.ctrlKey) return;
+      e.preventDefault();
+      clearTimeout(w.t);
+      w.t = setTimeout(() => { w.lock = false; w.sum = 0; }, 200);
+      if (w.lock) return;
+      w.sum += Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(w.sum) < 30) return;
+      w.lock = true;
+      wheelNav.current(w.sum > 0 ? 1 : -1);
+    };
+    addEventListener('wheel', on, { passive: false });
+    return () => removeEventListener('wheel', on);
+  }, []);
   // 새로 띄우는 것은 맨 끝이 아니라 지금 보던 것 바로 오른쪽에 (파생된 새 레이어). 이미 있던 것이면 그 자리로 옮김
   const deriveNext = key => {
     setSuggestOpen(false); // 새로 찾으면 처음 3개(오늘의 제안)는 다시 묶임
@@ -1164,10 +1486,20 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     const ask = new CustomEvent('blip:ask', { detail: { q }, cancelable: true });
     dispatchEvent(ask);
     if (ask.defaultPrevented) return;
+    // '지도'라고만 선언하면 → 왼쪽에 지도 컴포넌트 진열대 (지도 삽입 API · 지도 이미지 · [지역명] 지도). 담으면 오른쪽 판에서 바로 씀
+    if (isMapShop(q)) {
+      const id = 'mapshop' + Date.now();
+      setApps(list => [...list, MAPSHOP_APP(id)]);
+      dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘지도’ 보기', kind: 'open', ctx: 'mapshop', key: 'app:' + id, title: '지도' } }));
+      deriveNext('app:' + id);
+      return;
+    }
     // "내가 다녀온 해외 빵집들" → 왼쪽에 폴더로 (나라 → 도시)
     if (isTrips(q)) {
       const id = 'trips' + Date.now();
-      setApps(list => [...list, TRIPS_APP(id)]);
+      const tapp = TRIPS_APP(id);
+      setApps(list => [...list, tapp]);
+      dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘' + tapp.title + '’ 보기', kind: 'open', ctx: 'trips', key: 'app:' + id, title: tapp.title } }));
       hear({ type: 'search', q }, [], ctxOf(q, lastCtx));
       deriveNext('app:' + id);
       setBurst({ id: Date.now(), keys: ['app:' + id] });
@@ -1195,6 +1527,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     if (isNear(q)) {
       const id = 'near' + Date.now();
       setApps(list => [...list, { id, title: '내 주변 빵집', by: '내가 고른 기준대로', web: true, detail: true, mine: false, found: true, tags: q, layers: nearPage(picks || {}, view, q) }]);
+      dispatchEvent(new CustomEvent('blip:act', { detail: { label: '‘내 주변 빵집’ 보기', kind: 'open', ctx: 'near', key: 'app:' + id, title: '내 주변 빵집' } }));
       hear({ type: 'search', q }, [], ctxOf(q, lastCtx));
       deriveNext('app:' + id);
       setBurst({ id: Date.now(), keys: ['app:' + id] });
@@ -1220,31 +1553,72 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   };
   // "전세계 빵지도": 왼쪽엔 검색 결과 대신 오늘 본 것을 묶은 빨간 폴더 하나만 슬라이더 끝에 (화면은 그대로),
   //   오른쪽 첫 장엔 내 경험 8개가 아이콘으로
+  // Design Buttons의 Remix: 그 요소(실제로 움직이는 컴포넌트)를 내 판으로 — 판이 있으면 지금 장의 조각, 없으면 오른쪽에 떠 있는 아이템
+  const remixRef = useRef(null);
+  remixRef.current = e => {
+    const { item, dark } = e.detail;
+    const piece = remixPiece(item, dark); // 무대 없이 그 안의 요소만
+    // 판(레이어) 위에 바로 올리지 않음: 오른쪽에 컴포넌트로 떨굼 (떠 있는 아이템). 쓰고 싶으면 사람이 끌어서 판에 놓음 (2026-11-27)
+    const pane = document.querySelector('.pane.edit')?.getBoundingClientRect();
+    const card = document.querySelector('.pane.edit .stage .viewer-frame, .pane.edit .stage .cv')?.getBoundingClientRect();
+    setFloats(fs => {
+      const n = fs.length;
+      const x = pane ? (card ? Math.min(pane.width - 140, card.right - pane.left + 130) : pane.width / 2) : 300; // 판 오른쪽 옆
+      const y = pane ? Math.min(pane.height - 140, 170 + (n % 4) * 150) : 300;
+      return [...fs, { id: 'f' + Date.now(), piece, x: card && x > pane.width - 150 ? 150 + (n % 3) * 40 : x, y }];
+    });
+  };
+  useEffect(() => {
+    const on = e => remixRef.current(e);
+    addEventListener('blip:remixel', on);
+    return () => removeEventListener('blip:remixel', on);
+  }, []);
+  // 작은 새 창은 왼쪽(디깅) 화면 안에만: 오른쪽 판을 침범하지 않게 x를 왼쪽 화면 폭 안으로 (창 폭: 경험 406 · 그 밖 300)
+  const clampWin = (x, exp) => {
+    const dig = document.querySelector('.pane.dig')?.getBoundingClientRect();
+    const w = exp ? 406 : 300;
+    if (!dig) return x;
+    return Math.max(dig.left + 8, Math.min(dig.right - w - 8, x));
+  };
   // 경험 폴더 열기: 왼쪽 카드가 그 폴더로 넘어감 (보던 것은 슬라이더 · 트레일에 남고 ‹ 로 돌아감). 오른쪽 판은 그대로
   const openExp = name => {
     const id = expId(name);
     if (!apps.some(a => a.id === id)) setApps(list => [...list, expApp(name)]);
-    setTimeout(() => { deriveNext('app:' + id); setBurst({ id: Date.now(), keys: ['app:' + id] }); setTimeout(() => setBurst(null), 700); }, 0);
+    // 보던 콘텐츠 화면을 덮지 않고 작은 새 창으로 옆에 (2026-11-27). 행동은 그 경험의 카드 아래에 쌓임
+    setWins(ws => {
+      if (ws.some(w => w.id === 'xw-' + id)) return ws;
+      const v = document.querySelector('.pane.dig .viewer')?.getBoundingClientRect();
+      const n = ws.filter(w => w.exp).length;
+      const x = clampWin((v ? v.right - 50 : 300) + n * 26, true), y = Math.max(60, (v ? v.top + 10 : 90) + n * 26); // 왼쪽 화면 안에서만
+      return [...ws, { id: 'xw-' + id, title: name, exp: name, layer: expApp(name).layers[0], x, y }];
+    });
+    dispatchEvent(new CustomEvent('blip:act', { detail: { kind: 'open', ctx: 'exp', key: 'app:' + id, title: name, label: '‘' + name + '’ 열기' } }));
+  };
+  gotoRef.current = key => {
+    if (!key) return;
+    if (key.startsWith('app:exp-')) { const a = apps.find(x => 'app:' + x.id === key); if (a) openExp(a.title); return; }
+    const t = tileByKey(key);
+    if (t) select(0, t);
   };
   const worldMap = () => {
-    const seen = feed.map(tileByKey).filter(Boolean).map(t => ({ title: t.title, by: t.by }));
-    setApps(list => {
-      const withHist = list.some(a => a.id === HIST_ID) ? list.map(a => (a.id === HIST_ID ? histApp(seen) : a)) : [...list, histApp(seen)];
-      return withHist;
-    });
-    setFeed(f => (f.includes('app:' + HIST_ID) ? f : [...f, 'app:' + HIST_ID]));
+    // (2026-11-27) 왼쪽 슬라이더 끝에 붙던 '오늘 본 것 중에 ‘전세계 빵지도’' 히스토리 폴더는 뺌 — 사용자 요청
     setIndex(0);
-    // 경험 아이콘 8개: 발행할 콘텐츠 네모 '위'에 한 줄로 (네모 안이 아니라 떠 있는 아이템 — 잡아서 네모에 넣으면 그 장의 조각)
-    setTimeout(() => {
+    // 경험 아이콘 8개: 왼쪽 카드 위 한 줄 (2026-11-27 사용자 선택). 아이콘이 있는 동안 카드가 그만큼 내려가서
+    //   카드 머리(CardHead)와 겹치지 않음 (.pane.dig.with-shelf). 떠 있는 아이템이라 잡아서 오른쪽 장에 넣으면 그 장의 조각
+    const place = () => {
       const pane = document.querySelector('.pane.edit')?.getBoundingClientRect();
-      const card = document.querySelector('.pane.edit .stage .viewer-frame')?.getBoundingClientRect();
+      const dig = document.querySelector('.pane.dig')?.getBoundingClientRect();
+      const card = document.querySelector('.pane.dig .stage .viewer-frame')?.getBoundingClientRect();
       if (!pane) return;
-      // 네모 가운데를 기준으로 한 줄 (네모보다 조금 넓게 펼쳐 이름표가 겹치지 않게)
-      const cx = card ? card.left + card.width / 2 - pane.left : pane.width / 2;
-      const span = Math.min(pane.width - 60, (card ? card.width : 500) - 40), gap = span / 7, y = Math.max(80, (card ? card.top - pane.top : 120) - 40); // 위 Publish 버튼 아래 · 네모 바로 위
-      const row = experiencePieces().map((p, i) => ({ id: 'fw' + i, piece: p, x: cx - span / 2 + i * gap, y }));
+      const base = card || dig || pane, wide = dig || base; // 줄 너비는 왼쪽 화면 기준 (이름표가 서로 겹치지 않게), 가운데는 카드에 맞춤
+      const span = Math.min(wide.width - 140, 580), gap = span / 7; // 오른쪽 끝 접기 버튼(◀)과 겹치지 않게
+      const x0 = base.left + base.width / 2 - pane.left - span / 2; // 플로트 좌표는 오른쪽 판 기준이라 디깅 쪽은 음수
+      const y = card ? card.top - pane.top - 46 : 96; // 카드 바로 위
+      const row = experiencePieces().map((p, i) => ({ id: 'fw' + i, piece: p, x: x0 + i * gap, y }));
       setFloats(fs => [...fs.filter(f => !f.id.startsWith('fw')), ...row]);
-    }, 80);
+    };
+    setTimeout(place, 60);   // 먼저 놓아서 카드가 내려가게 하고
+    setTimeout(place, 420);  // 내려간 카드에 맞춰 다시 자리
   };
   // 제목을 선언하거나 글을 불러오면 블립이 답함 (데모: 첫 칸에 오던 것들)
   const prevRef = useRef({ title: project.title, posts: posts.length });
@@ -1262,11 +1636,14 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       if (m) { deriveNext('app:' + m.id); setBurst({ id: Date.now(), keys: ['app:' + m.id] }); }
     }
   }, [project.title, posts.length]); // eslint-disable-line react-hooks/exhaustive-deps -- 제목·글 수가 바뀔 때만
-  const workStyle = A ? { gridTemplateColumns: handMode && hand && paneFocus ? (paneFocus === 'dig' ? '6fr 4fr' : '4fr 6fr') : pairSrc ? '2fr 1fr' /* 나란히 보는 동안 왼쪽을 넓힘 (선은 블립이 옮김) */ : `${ratio}fr ${1 - ratio}fr` } : undefined;
+  const workStyle = A ? { gridTemplateColumns: !digOpen ? '0fr 1fr' /* 디깅 접힘: 생산 영역이 100% */ : handMode && hand && paneFocus ? (paneFocus === 'dig' ? '6fr 4fr' : '4fr 6fr') : pairSrc ? '2fr 1fr' /* 나란히 보는 동안 왼쪽을 넓힘 (선은 블립이 옮김) */ : `${ratio}fr ${1 - ratio}fr` } : undefined;
   const enterPane = f => () => { if (A && handMode && hand && paneFocus !== f) setPaneFocus(f); }; // 움직일 때마다 확인 (버튼을 누른 그 자리에서도 바로)
 
   return (
     <div className="shell">
+      {/* 히스토리 줄 (2026-11-27): 주소줄처럼 맨 위 전용 줄 — 왼쪽부터, 행동이 시작되면 쌓임.
+          딱 2줄까지만 자리를 차지하고, 넘치면 '최근 ·' 한 줄 + ▾. 풀로 펼치면 z-index로 화면 위에 내려옴 */}
+      {A && <HistBar />}
       {A && !strip && handMode && (
         /* 위 띠를 숨겨도 /hand의 ✋는 남김: 오른쪽 위 구석에 */
         <button className={'hand-float' + (hand ? ' on' : '')} onClick={() => { setHand(h => !h); setPaneFocus(null); }} aria-pressed={hand}
@@ -1278,9 +1655,9 @@ export default function App({ variant, handMode = false, flipbook = false }) {
         : <StoryStrip columns={columns} start={start} seen={seen} query={query}
           onSelect={select} onBack={() => setPath(p => p.slice(0, -1))} onClearQuery={() => search('')}
           post={postFns} batch={batch} perCol={PER_COL} onImport={() => setImporting(true)} />}
-      {wins.map(w => <MiniWin key={w.id} win={w} onMove={(id, x, y) => setWins(ws => ws.map(o => (o.id === id ? { ...o, x, y } : o)))} onClose={id => setWins(ws => ws.filter(o => o.id !== id))} />)}
+      {wins.map(w => <MiniWin key={w.id} win={w} peel={peel} onMove={(id, x, y) => setWins(ws => ws.map(o => (o.id === id ? { ...o, x: clampWin(x, !!o.exp), y } : o)))} onClose={id => setWins(ws => ws.filter(o => o.id !== id))} />)}
       {A && history && <BlipHistory turns={turns} tileByKey={tileByKey} onRecall={recallA} onRecallMany={recallMany} onClose={() => setHistory(false)} />}
-      <main className={'work' + (A ? ' a-work' : '') + (resizing ? ' resizing' : '')} style={workStyle} ref={workRef}>
+      <main className={'work' + (A ? ' a-work' : '') + (digOpen ? '' : ' dig-closed') + (resizing ? ' resizing' : '')} style={workStyle} ref={workRef}>
         {/* 가운데 선의 영역 조절은 꺼 둠 (2026-11-23 사용자 요청: 선 위를 스치기만 해도 파란 선이 생겨 불편). 다시 켜려면 아래 주석을 풀기
         {A && !(handMode && hand) && (
           / * 가운데 선: 잡고 옆으로 끌면 왼쪽·오른쪽 비율이 그만큼 바뀜. 두 번 누르면 반반 * /
@@ -1300,45 +1677,30 @@ export default function App({ variant, handMode = false, flipbook = false }) {
             onDoubleClick={() => setRatio(.5)} />
         )}
         */}
-        <section className={'pane dig' + (gpt && gpt.side !== 'right' ? ' with-gpt' : '')} aria-label="Read" onPointerMove={enterPane('dig')}>
+        <section className={'pane dig' + (gpt && gpt.side !== 'right' ? ' with-gpt' : '') + (floats.some(f => f.id.startsWith('fw')) ? ' with-shelf' : '')} aria-label="Read" onPointerMove={enterPane('dig')} onPointerDown={headTearDown}
+          onDragOver={e => { if (e.dataTransfer.types.includes('text/blip-restore')) e.preventDefault(); }}
+          onDrop={e => { const k = e.dataTransfer.getData('text/blip-restore'); if (!k) return; e.preventDefault(); const t = tileByKey(k); if (t) select(0, t); }}>
+          {/* 디깅 접기: 화살표만 (접으면 생산 영역이 100% — 다시 여는 ▶는 오른쪽 위에) */}
+          <button className="dig-arrow" onClick={() => setDigOpen(false)} title="디깅 접기" aria-label="디깅 접기">◀</button>
           {gpt && gpt.side !== 'right' && <GptPanel key={gpt.id} seed={gpt.seed} from={gpt.from} answer={gptAnswer} onOpen={openTile} onClose={() => setGpt(null)} />}
-          {source && (
-            <div className="pane-acts">
-              {currentTile.type !== 'post' && currentTile.type !== 'bundle' && (
-                /* Remix ▾: 그대로(카드) · 웹형(가로 16:9로 다시 배치) */
-                <div className="remix">
-                  <button className={'act-btn primary' + (remixOpen ? ' open' : '')} aria-haspopup="menu" aria-expanded={remixOpen} onClick={() => setRemixOpen(o => !o)}>
-                    Remix
-                    <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
-                  </button>
-                  {remixOpen && (
-                    <div className="pub-menu" role="menu">
-                      <button role="menuitem" onClick={() => { setRemixOpen(false); fork(source); }}><b>그대로 가져오기</b><span>카드 (390×488)</span></button>
-                      <button role="menuitem" onClick={() => { setRemixOpen(false); fork(source, true); }}><b>웹형으로 가져오기</b><span>가로 화면에 맞게 다시 배치 (16:9)</span></button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          {/* 왼쪽 윗줄의 Remix 드롭다운은 뺌 (2026-11-27) — 화면 머리(.ch)를 잡아 오른쪽으로 끌어 놓으면 '이 페이지만 / 콘텐츠 전체' */}
           <div className={'stage' + (split ? ' split' : '') + (pairSrc ? ' paired' : '') + (viewOver ? ' view-over' : '')}
             onDragOver={e => { if (!e.dataTransfer.types.includes('text/blip-split')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (!pairOver) setPairOver(true); }}
             onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPairOver(false); }}
             onDrop={e => { const k = e.dataTransfer.getData('text/blip-split'); setPairOver(false); if (!k) return; e.preventDefault(); if (k !== currentKey) { setPair(k); setPairIdx(0); } }}>
             {pairOver && <div className="pair-drop" aria-hidden="true"><span>여기에 놓으면 나란히 보기</span></div>}
             {/* 새 콘텐츠 · 검색 결과는 도입 애니메이션 없이 바로 (2026-11-23 사용자 요청: 결과를 보여 주기 전 시차가 생기는 느낌). 새로 생긴 건 아래 슬라이더 카드만 살짝 튀어나옴 */}
-            {/* 뒤로 · 다음: 카드 왼쪽 아래에 작게. 콘텐츠를 꾹 눌렀다 오른쪽으로 밀어도 뒤로 (왼쪽 = 다음) */}
+            {/* 카드 머리(CardHead): ‹ › · 이름 = 찾기/명령칸 · 저장 · 콘텐츠의 칩줄. 꾹 눌렀다 오른쪽으로 밀기 = 뒤로도 그대로 */}
             <Viewer resizable move={burst ? 'turn' : swipe && (swipe.phase + (swipe.dir > 0 ? '-up' : '-down'))} /* 새로 추가된 콘텐츠 = 책장 넘기듯 들어옴 */
-              overlay={source && (
-                <div className="nav-btns">
-                <button onClick={goBack} disabled={!canBack} aria-label="뒤로" title="뒤로 · 꾹 눌러 오른쪽으로 밀기">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-                </button>
-                <button onClick={() => goNav(1)} disabled={!canFwd} aria-label="다음" title="다음 · 꾹 눌러 왼쪽으로 밀기">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-                </button>
-              </div>
-              )}>
+              head={source && <CardHead id={currentKey} title={source.title}
+                /* ‹ › = 이 콘텐츠 안에서 앞 장 · 뒷 장 (히스토리 이동이 아님). 한 단계 들어가 있으면(펼친 영상 등) ‹ 는 먼저 그걸 닫음 */
+                canBack={inner || pIndex > 0} canFwd={pIndex < source.layers.length - 1}
+                onBack={() => { const ev = new CustomEvent('blip:back', { cancelable: true }); dispatchEvent(ev); if (!ev.defaultPrevented) setPIndex(i => Math.max(0, i - 1)); }}
+                onFwd={() => setPIndex(i => Math.min(source.layers.length - 1, i + 1))} onAsk={q => (A ? askA(q) : search(q))} />}
+              overlay={source && (<>
+                {/* 나란히 보는 중엔 어느 쪽이든 X로 닫을 수 있음 — 보던 화면을 닫으면 상세가 본 화면이 됨 */}
+                {pairSrc && <button className="split-x" onClick={() => { const t = pairTile; setPair(null); if (t) select(0, t); }} aria-label="이 화면 닫기" title="이 화면 닫기">×</button>}
+              </>)}>
               {source
                 ? (
                   <TearSurface source={{ id: currentKey, title: source.title }}>
@@ -1375,7 +1737,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
             ? (
               /* 아래 슬라이더 = 이번 결과 3개 (콘텐츠 단위). 눌러서 위 카드뉴스로, 끌어서 던져 두기.
                  그 위 = 히스토리 트레일 (내 행동이 커밋 로그처럼 · 같은 맥락은 .blip으로 묶임) */
-              <><Trail /><LayerSlider layers={slide.items.map(k => (k === TODAY ? todayCover : tileByKey(k)?.cover)).filter(Boolean)} index={Math.max(0, slide.index)} active fresh={burst ? burst.keys.map(k => tileByKey(k)?.cover?.id).filter(Boolean) : []}
+              <>{/* 트레일은 위 히스토리 버튼 안으로 (2026-11-27) */}<LayerSlider layers={slide.items.map(k => (k === TODAY ? todayCover : tileByKey(k)?.cover)).filter(Boolean)} index={Math.max(0, slide.index)} active fresh={burst ? burst.keys.map(k => tileByKey(k)?.cover?.id).filter(Boolean) : []}
                 dragKeys={peel ? slide.items.map(k => (k === TODAY ? FIRST_FEED[0] : k)) : undefined}
                 splitKeys={peel ? undefined : slide.items.map(k => (k === TODAY ? FIRST_FEED[0] : k))} /* Cmd 없이 끌면 = 왼쪽 콘텐츠 옆에 나란히 (Split View) */ cls={slide.items.map(k => (k === TODAY ? 'stack' : ''))}
                 mini={slide.mini} onGo={i => slideGo(slide.items[i])} onRemove={(id, i) => dropFromFeed(slide.items[i])}
@@ -1405,16 +1767,59 @@ export default function App({ variant, handMode = false, flipbook = false }) {
                   <Piece p={{ ...f.piece, id: f.id, x: f.x, y: f.y, scale: f.piece.scale || 1 }} />
                   {/* 떠 있는 아이템 지우기: 올려 두면 보이는 − (꾹 누르기 없이, 슬라이더와 같은 문법) */}
                   <button className="fl-minus" style={{ left: f.x, top: f.y }} title="지우기" aria-label="지우기"
-                    onPointerDown={e => e.stopPropagation()} onClick={() => setFloats(fs => fs.filter(x => x.id !== f.id))}>−</button>
+                    onPointerDown={e => e.stopPropagation()} onClick={() => setFloats(fs => fs.filter(x => x.id !== f.id))}>×</button>
                 </div>
               ))}
             </div>
           )}
+          {peek && (
+            /* 그 시점 보기: 가림막으로 편집을 잠그고, 배너에서 되돌아가거나 닫음 */
+            <>
+              <div className="peek-shield" onClick={() => setPeek(null)} />
+              <div className="peek-bar" role="status">
+                <b>시점 보기</b><span>{peek.label}</span>
+                <button onClick={() => revertTo({ id: peek.id, label: peek.label })}>여기로 되돌아가기</button>
+                <button className="pk-x" onClick={() => setPeek(null)} aria-label="닫기">×</button>
+              </div>
+            </>
+          )}
           {saved > 0 && <div className="saved-toast" key={saved} role="status">저장됨</div>}
+          {tearGhost && <div className="tear-ghost" style={{ left: tearGhost.x, top: tearGhost.y }}>📄 {tearGhost.title} — 여기 놓으면 가져오기</div>}
+          {remixAsk && (
+            <div className="howdrop" style={{ left: remixAsk.x, top: remixAsk.y }} role="dialog" aria-label="어떻게 가져올까요?">
+              <b>어떻게 가져올까요?</b>
+              <button onClick={() => { const t = source; setRemixAsk(null); if (t) { workAct('리믹스 · 이 페이지만'); tearIn(t, [t.layers[pIndex] || t.layers[0]]); } }}>이 페이지만</button>
+              <button onClick={() => { const t = source; setRemixAsk(null); if (t) { workAct('리믹스 · 콘텐츠 전체'); tearIn(t); } }}>콘텐츠 전체</button>
+              <button className="hd-x" onClick={() => setRemixAsk(null)} aria-label="닫기">×</button>
+            </div>
+          )}
+          {useAsk && (
+            /* 가져온 개체가 3개가 된 순간: 쓰임을 직접 적게 함 — 선택지 없음. 선언 전이면 이 답이 곧 페이지 선언 */
+            <div className="howdrop useask" role="dialog" aria-label="어떻게 사용하실 건가요?">
+              <b>어떻게 사용하실 건가요?</b>
+              <input autoFocus placeholder="직접 적고 Enter" spellCheck="false" aria-label="쓰임 입력"
+                onKeyDown={e => {
+                  if (e.key === 'Escape') { setUseAsk(false); return; }
+                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                  const t = e.currentTarget.value.trim();
+                  if (!t) return;
+                  setUseAsk(false);
+                  if (locked) updateProject(a => ({ ...a, title: t }));
+                  dispatchEvent(new CustomEvent('blip:act', { detail: { label: '쓰임 · ' + t, kind: 'context', ctx: 'work' } }));
+                  dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '쓰임을 기록했어요 — 히스토리에 남아요' } }));
+                }} />
+              <button className="hd-x" onClick={() => setUseAsk(false)} aria-label="닫기">×</button>
+            </div>
+          )}
           {hint > 0 && <div className="saved-toast" key={'h' + hint} role="status">Cmd를 누른 채 놓아야 옮겨져요</div>}
           {toast && <div className="saved-toast" key={'t' + toast.id} role="status">{toast.text}</div>}
           <div className="pane-acts">
-            {/* Publish를 누르면 아래로 두 갈래: Commit = 지금 판을 그대로 저장(나만) · Publish = 확정하고 건넬 링크 복사 */}
+            {/* 히스토리 허브: 여정 트레일 전체가 이 버튼 안에 — 하나의 히스토리 (2026-11-27). Publish 자리는 그대로 */}
+            {A && <WorkHistory rows={workRows} untitled={locked && showBoard} onTitle={name => updateProject(a => ({ ...a, title: name }))} onPeek={peekAt} onExport={exportUpTo} onRevert={revertTo} />}
+          </div>
+          {/* Publish: 우측 하단 독립 자리 (2026-11-27) — 메뉴는 위로 펼쳐짐 */}
+          <div className="pub-dock">
+            {/* Publish를 누르면 두 갈래: Commit = 지금 판을 그대로 저장(나만) · Publish = 확정하고 건넬 링크 복사 */}
             <div className="pub">
               <button className={'act-btn primary' + (pubOpen ? ' open' : '')} aria-haspopup="menu" aria-expanded={pubOpen}
                 onClick={() => setPubOpen(o => !o)}>
@@ -1449,22 +1854,29 @@ export default function App({ variant, handMode = false, flipbook = false }) {
               {projectsOpen && <ProjectsPanel onClose={() => setProjectsOpen(false)} onOpen={openProject} onLog={openLog} />}
             </div>
           </div>
+          {/* 디깅이 접혀 있을 때만: 다시 여는 화살표 (여는 버튼은 왼쪽 화면 안에) */}
+          {!digOpen && <div className="ed-bar"><button onClick={() => setDigOpen(true)} title="디깅 열기" aria-label="디깅 열기">▶</button></div>}
           <div className={'stage' + (dropOver ? ' drop-over' : '')} ref={stageRef} onAnimationEnd={e => e.currentTarget.classList.remove('shake')}>
             {/* 무엇을 만들지 선언하기 전(제목 없음)엔 콘텐츠 영역이 아예 없음. 아래 + 하나로 시작.
                 단, 왼쪽에서 뜯어 온 것을 놓으면 그 자리에서 판이 생김 */}
             {showBoard && (
-              /* 새 장은 그냥 빈 화면 (가운데 + 없음) */
-              <Viewer resizable size={canvas} innerW={project.layers[0]?.web ? 868 : 390} /* 웹형으로 가져온 판은 가로 868 */
-                bg={project.layers[index]?.styles?.bg?.background || project.layers[index]?.color || '#f6f5f2'} /* 틀이 남으면 그 장의 배경색으로 채움 */>
-                <Carousel key={project.id} layers={project.layers} index={index} onIndex={setIndex} editable wheel
-                  edit={edit} sel={sel} wiggle={pieceWiggle} onPick={pick} onPublish={publish} onMore={suggestMore} />
-              </Viewer>
+              /* 생산 영역 = 캔버스 하나 (선택한 장은 그 자리에서 바로 편집) */
+              <Canvas layers={peek ? peek.snap.layers : project.layers} pos={peek ? peek.snap.pos : canvasPos} setPos={setCanvasPos} focus={canvasFocus}
+                onSelectIndex={id => { const i = project.layers.findIndex(l => l.id === id); if (i >= 0) setIndex(i); }}
+                onDup={dupLayer} onAdd={addFrame} onPub={pubAt} onAct={workAct} onRemove={id => { removeLayer(id); workAct('장 · 삭제'); }} onDeclare={q => askA(q, {}, undefined)} edit={edit} editSel={sel} pieceWiggle={pieceWiggle} onPick={pick}
+                onRename={(id, name) => updateLayer(id, l => ({ ...l, name: name || undefined }))} />
             )}
           </div>
-          {/* 선언 전: 슬라이더엔 + 하나만 → "어떤 콘텐츠를 만드실건가요?" */}
-          <LayerSlider layers={showBoard ? project.layers : []} index={index} active fresh={fresh} canDrop
-            addTitle={showBoard ? '빈 장 추가' : '콘텐츠 만들기'}
-            onGo={setIndex} onAdd={showBoard ? addNext : () => setImporting(true)} onDropTile={dropTile} onMove={moveLayer} onRemove={removeLayer} />
+          {/* 발행 줄: 캔버스 장들과 별개 — 담긴 칸의 순서 = 발행 순서. + = 빈 칸(발행 자리) 추가.
+              캔버스의 장을 꾹 눌러 끌어 내리면 그 칸에 담김. 빈 칸이 남아 있으면 Publish 불가 */}
+          {/* 레이어 슬라이더: 가운데 (벤치 제거 후 단독) */}
+          <div className="slider-mid">
+          <LayerSlider layers={showBoard ? (peek ? peek.snap.slots.map(id => (id.startsWith('e:') ? { id, empty: true } : peek.snap.layers.find(l => l.id === id))).filter(Boolean) : slotLayers) : []} index={slotIndex} active fresh={fresh} canDrop
+            addTitle={showBoard ? '빈 칸 추가 (발행 자리)' : '콘텐츠 만들기'}
+            onGo={i => { const id = slots[i]; if (!id || id.startsWith('e:')) return; const j = project.layers.findIndex(l => l.id === id); if (j >= 0) { setIndex(j); setCanvasFocus({ id, tick: Date.now() }); } }}
+            onAdd={showBoard ? () => { setSlots(sl => [...sl, 'e:' + Date.now()]); workAct('발행 칸 · 추가'); } : () => setImporting(true)}
+            onDropTile={dropTile} onMove={moveSlot} onRemove={(id, i) => setSlots(sl => sl.filter((_, j) => j !== i))} />
+          </div>
         </section>
       </main>
       <TextThrow source={source && currentKey ? { id: currentKey, title: source.title } : null} />
@@ -1479,8 +1891,10 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       }} />
       <BlankDeclare onSearch={A ? askA : search} demoAllowed={!locked && !query && !importing} context={locked ? 'default' : 'edit'}
         kit={{ target: kitTarget, onTool, tool, setTool, onImage: addMedia }} />
-      {importing && <ImportModal onImport={importUrls} onDescribe={t => { setTitle(t); if (!A) setPath([]); setQuery(''); }} onAlgo={A ? askA : search}
-        onGpt={(seed, from) => { setImporting(false); setGpt({ id: Date.now(), seed, from }); }} onClose={() => setImporting(false)} />}
+      {/* + (무엇을 만들지 아직 없을 때) · 빈칸 선언의 '콘텐츠생성': 둘 다 같은 단순한 창 — 새 폴더 만들기처럼 */}
+      {importing && <AskModal onImport={importUrls} onOk={t => { setTitle(t); if (!A) setPath([]); setQuery(''); }} onClose={() => setImporting(false)} />}
+      <HowTo />
+      {askMake && <AskModal onImport={importUrls} onOk={makeNamed} onClose={() => setAskMake(false)} />}
     </div>
   );
 }

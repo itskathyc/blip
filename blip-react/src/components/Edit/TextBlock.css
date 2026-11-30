@@ -32,3 +32,9 @@
 .te-colors button.on { box-shadow: 0 0 0 2px #1e1e1e, 0 0 0 3.5px #fff; }
 .te-pick { position: relative; width: 22px; height: 22px; margin-left: auto; border-radius: 50%; background: conic-gradient(#f44, #fd4, #4d4, #4df, #44f, #f4f, #f44); cursor: pointer; overflow: hidden; }
 .te-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* 꾸밈 줄: B · I · U · 형광펜 */
+.te-seg button b, .te-seg button i, .te-seg button u { font-size: 12.5px; font-family: Georgia, serif; }
+.te-seg button mark { padding: 0 3px; border-radius: 3px; background: #fff3a6; font-size: 11.5px; }
+/* 글꼴이 10개라 두 줄 그리드로 */
+.te-fonts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }

@@ -1,0 +1,26 @@
+/* 지도 진열대 — 무신사 앱처럼: 흰 바탕 · 밑줄 탭 · 작은 글자 · 사진 위주 3칸 */
+.ms { position: absolute; inset: 0; overflow-y: auto; background: #fff; color: #000; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; scrollbar-width: none; padding-bottom: 40px; }
+.ms::-webkit-scrollbar { display: none; }
+.ms button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.ms-tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 16px; padding: 4px 14px 0; background: #fff; border-bottom: 1px solid #f0f0f0; overflow-x: auto; scrollbar-width: none; }
+.ms-tab { flex: none; height: 34px; font-size: 13px !important; font-weight: 600; color: #8e8e93 !important; border-bottom: 2px solid transparent !important; }
+.ms-tab.on { color: #000 !important; font-weight: 800; border-bottom-color: #000 !important; }
+.ms-count { margin: 10px 14px 8px; font-size: 11px; color: #8e8e93; }
+.ms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 3px; margin: 0; padding: 0 3px; list-style: none; }
+.ms-ph { position: relative; aspect-ratio: 5 / 6; overflow: hidden; background: #f4f4f4; }
+.ms-ph iframe { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; border: 0; transform: translate(-50%, -50%) scale(.34); pointer-events: none; background: transparent; }
+.ms-ph-t { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; color: #aaa; }
+body.peel .ms-ph::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.ms-rank { position: absolute; left: 0; top: 0; min-width: 18px; height: 18px; padding: 0 4px; background: #000; color: #fff; font: 800 10.5px/18px -apple-system, sans-serif; font-style: normal; text-align: center; }
+.ms-heart { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; }
+.ms-heart svg { width: 17px; height: 17px; fill: rgba(0, 0, 0, .12); stroke: #fff; stroke-width: 1.6; }
+.ms-heart.on svg { fill: #ff2d55; stroke: #ff2d55; }
+.ms-put { position: absolute; right: 0; bottom: 0; padding: 4px 8px !important; background: #000 !important; color: #fff !important; font: 800 10px/1 -apple-system, sans-serif !important; }
+.ms-put:hover { background: #333 !important; }
+.ms-txt { display: flex; flex-direction: column; gap: 2px; padding: 7px 4px 0 3px; }
+.ms-txt b { font-size: 11px; font-weight: 800; }
+.ms-name { font-size: 11px; line-height: 1.35; color: #333; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ms-note { font-size: 11.5px; font-weight: 800; }
+.ms-none { margin: 30px 0; text-align: center; font-size: 12px; color: #8e8e93; }
+.ms-toast { position: sticky; bottom: 10px; z-index: 4; width: max-content; margin: 12px auto 0; padding: 7px 14px; border-radius: 99px; background: #000; color: #fff; font-size: 12px; font-weight: 700; animation: msT 1.6s ease both; }
+@keyframes msT { 0% { opacity: 0; transform: translateY(6px); } 12%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }

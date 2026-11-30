@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { project } from '../Map/NearMap';
+import { track } from '../../data/act';
 import './ExpViews.css';
 
 // 빵지도 아이콘마다 다른 화면 (data/experiences.js의 type). 모두 .xf 안 — 우클릭하면 맨 위 '맥락 추가하기', Cmd로 뜯기(tr)
@@ -50,7 +51,7 @@ function MapView({ d, name, tr, play }) {
       <div className="xv-mapbox" {...tr('map', 'img')}>
         {tiles.map(t => <img key={t.key} className="xv-tile" alt="" draggable={false} src={t.src} style={{ left: t.left, top: t.top }} />)}
         {d.pins.map((p, i) => (
-          <Pin key={p.name} className={'xv-pin' + (i === sel ? ' on' : '')} style={at(p)} onClick={play ? () => setSel(i) : undefined} aria-label={p.name}>
+          <Pin key={p.name} className={'xv-pin' + (i === sel ? ' on' : '')} style={at(p)} onClick={play ? () => { track('핀 · ' + p.name, 'pick', { ctx: 'exp' }); setSel(i); } : undefined} aria-label={p.name}>
             <i><b>{i + 1}</b></i>{i === sel && <span>{p.name}</span>}
           </Pin>
         ))}
@@ -64,7 +65,7 @@ function MapView({ d, name, tr, play }) {
         </article>
         <ul>
           {d.pins.map((p, i) => (
-            <li key={p.name} className={i === sel ? 'on' : undefined} onClick={play ? () => setSel(i) : undefined} {...tr('pin' + i)}>
+            <li key={p.name} className={i === sel ? 'on' : undefined} onClick={play ? () => { track('핀 · ' + p.name, 'pick', { ctx: 'exp' }); setSel(i); } : undefined} {...tr('pin' + i)}>
               <i>{i + 1}</i><b>{p.name}</b><span>{p.note}</span>
             </li>
           ))}

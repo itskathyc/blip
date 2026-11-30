@@ -62,6 +62,36 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
     addEventListener('blip:texteditor', open);
     return () => removeEventListener('blip:texteditor', open);
   }, [layer.id]);
+  // 텍스트 꾸밈 입히기: 컴포넌트는 layer.tstyle[key], 조각은 조각 필드 — 그려질 때마다 그대로 바름
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const css = st => ({
+      fontFamily: st.font || '', textAlign: st.align || '', fontSize: st.size ? st.size + 'px' : '', color: st.color || '',
+      fontWeight: st.bold ? '800' : '', fontStyle: st.italic ? 'italic' : '', textDecoration: st.under ? 'underline' : '',
+      background: st.hl ? '#fff3a6' : ''
+    });
+    Object.entries(layer.tstyle || {}).forEach(([key, st]) => {
+      root.querySelectorAll(`[data-comp="${CSS.escape(key)}"], [data-el="${CSS.escape(key)}"]`).forEach(el => Object.assign(el.style, css(st)));
+    });
+    (layer.pieces || []).forEach(q => {
+      if (!(q.font || q.align || q.size || q.color || q.bold || q.italic || q.under || q.hl)) return;
+      const el = root.querySelector(`[data-piece="${CSS.escape(q.id)}"]`);
+      if (!el) return;
+      Object.assign((el.querySelector('[data-ptext]') || el).style, css(q));
+    });
+  });
+  // 글 컴포넌트·글 조각을 우클릭하면: 바로 텍스트 수정 툴바 (폰트 10 · 크기 · 색 · 형광펜 · 밑줄 · B · I · 정렬)
+  const ctxText = e => {
+    if (document.body.classList.contains('peel')) return; // Cmd 문법 중엔 그대로
+    if (e.target.closest('input, textarea, [contenteditable="true"], [data-ins], button')) return;
+    const pc = e.target.closest('[data-piece]');
+    const m = !pc && e.target.closest(MOVABLE);
+    const host = pc || m;
+    if (!host || host.querySelector('img, svg, video, iframe') || !(host.innerText || '').trim()) return; // 글이 아닌 건 기존 우클릭으로
+    e.preventDefault(); e.stopPropagation();
+    setEditor({ target: pc ? 'pc:' + pc.dataset.piece : keyOf(m), x: e.clientX, y: e.clientY });
+  };
 
   // 핀치: 리액트의 휠 이벤트는 기본 동작을 막을 수 없어서 직접 붙임 (막지 않으면 페이지 전체가 확대됨)
   useEffect(() => {
@@ -168,7 +198,7 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
     const els = [...box.querySelectorAll(MOVABLE)].filter(el => el.offsetParent && !el.parentElement.closest(MOVABLE));
     setXs(els.map(el => {
       const r = el.getBoundingClientRect();
-      return { key: keyOf(el), x: (r.left - b.left) / k, y: (r.top - b.top) / k };
+      return { key: keyOf(el), x: (r.right - b.left) / k, y: (r.top - b.top) / k }; // × 는 모든 곳에서 오른쪽 위 모서리
     }));
   }, [wiggle, layer]);
 
@@ -182,7 +212,19 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
     if (edit.tool && edit.tool !== 'move') { drawDown(e); return; }
     // 최소화된 아이콘은 통째로 잡아 옮길 수 있음 (눌렀다 바로 떼면 펼치기 — click에서). 펼친 조각의 최소화 버튼은 누르기만
     const miniGrab = e.target.closest('.pc-mini');
-    if (!miniGrab && e.target.closest('[data-del], [data-from], [data-fold], [data-min], .cx')) { e.stopPropagation(); return; }
+    // 가져온 컴포넌트의 오른쪽 아래 모서리: 잡아 끌어 크기 (Cmd 없이)
+    const rs = e.target.closest('[data-rs]');
+    if (rs) {
+      e.stopPropagation(); e.preventDefault();
+      const id = rs.dataset.rs, pcEl = rs.closest('[data-piece]'), w0 = pcEl.getBoundingClientRect().width, x0 = e.clientX;
+      let last = 1;
+      rs.setPointerCapture(e.pointerId);
+      const mv = ev => { const f = Math.max(.3, (w0 + (ev.clientX - x0) * 2) / w0); editRef.current.scalePiece(layer.id, id, f / last); last = f; };
+      const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up); };
+      rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up); rs.addEventListener('pointercancel', up);
+      return;
+    }
+    if (!miniGrab && e.target.closest('[data-del], [data-from], [data-min], .cx')) { e.stopPropagation(); return; }
     if (e.target.isContentEditable) return;
     const pc = e.target.closest('[data-piece]');
     const el = !pc && e.target.closest(MOVABLE);
@@ -215,8 +257,8 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
         const eat = c => { c.stopPropagation(); c.preventDefault(); };
         addEventListener('click', eat, { capture: true, once: true });
         setTimeout(() => removeEventListener('click', eat, { capture: true }), 0);
-        // 콘텐츠 네모 밖에 놓으면: 떠 있는 아이템으로 (안팎을 자유롭게)
-        const vw = ref.current?.closest('.viewer')?.getBoundingClientRect();
+        // 콘텐츠 네모(캔버스 프레임 · 피드 화면) 밖에 놓으면: 떠 있는 아이템으로 — 조각은 네모 안에 갇히지 않음
+        const vw = (ref.current?.closest('.cv-frame') || ref.current?.closest('.viewer'))?.getBoundingClientRect();
         if (vw && (ev.clientX < vw.left || ev.clientX > vw.right || ev.clientY < vw.top || ev.clientY > vw.bottom)) {
           dispatchEvent(new CustomEvent('blip:unpin', { detail: { layerId: layer.id, piece: p.piece, x: ev.clientX, y: ev.clientY } }));
           return;
@@ -276,8 +318,6 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
     if (cx) { edit.hideComp(layer.id, cx.dataset.key); return; }
     const min = e.target.closest('[data-min]');
     if (min) { edit.minPiece?.(layer.id, min.dataset.min); return; }
-    const fold = e.target.closest('[data-fold]');
-    if (fold) { edit.foldPiece?.(layer.id, fold.dataset.fold); return; }
     const del = e.target.closest('[data-del]');
     if (del) { edit.removePiece(layer.id, del.dataset.del); return; }
     const from = e.target.closest('[data-from]');
@@ -413,7 +453,7 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
 
   return (
     <div className={'es' + (wiggle ? ' wig' : '')} ref={ref} data-layer={layer.id}
-      onPointerDown={down} onPointerMove={e => { move(e); penHover(e); }} onPointerUp={up} onClick={click} onDoubleClick={dbl}>
+      onPointerDown={down} onPointerMove={e => { move(e); penHover(e); }} onPointerUp={up} onClick={click} onDoubleClick={dbl} onContextMenu={ctxText}>
       {children}
       {Object.entries(hosts).map(([id, el]) => {
         const ins = layer.inserts?.find(i => i.id === id);
@@ -421,7 +461,15 @@ export default function EditSurface({ layer, edit, wiggle, children }) {
           <TextBlock key={id} ins={ins} startEdit={freshIns === id} onEdited={() => setFreshIns(null)}
             onChange={patch => editRef.current.setInsert(layer.id, id, patch)} />, el);
       })}
-      {editor && layer.inserts?.some(i => i.id === editor.id) && (
+      {editor?.target && (
+        <TextEditor at={editor}
+          ins={editor.target.startsWith('pc:') ? (layer.pieces?.find(q => q.id === editor.target.slice(3)) || {}) : ((layer.tstyle || {})[editor.target] || {})}
+          onChange={patch => (editor.target.startsWith('pc:')
+            ? editRef.current.setPieceStyle(layer.id, editor.target.slice(3), patch)
+            : editRef.current.setTextStyle(layer.id, editor.target, patch))}
+          onClose={() => setEditor(null)} />
+      )}
+      {editor && !editor.target && layer.inserts?.some(i => i.id === editor.id) && (
         <TextEditor ins={layer.inserts.find(i => i.id === editor.id)} at={editor}
           onChange={patch => editRef.current.setInsert(layer.id, editor.id, patch)} onClose={() => setEditor(null)} />
       )}

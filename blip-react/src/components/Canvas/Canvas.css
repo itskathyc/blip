@@ -1,0 +1,69 @@
+/* 캔버스 (포토샵 · 피그마처럼) — 그냥 끌면 빈칸 선언, 스페이스를 누르는 동안만 화면 이동 */
+/* 피그마 톤 (2026-11-27): 새하얀 바탕 · 덜 둥글게 */
+.cv { position: absolute; inset: 0; overflow: hidden; background: #fff; cursor: crosshair; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07); }
+.cv.pan { cursor: grab; }
+.cv.pan:active { cursor: grabbing; }
+.cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cv-frame { position: absolute; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .09), 0 10px 30px rgba(0, 0, 0, .12); cursor: default; }
+.cv-frame.on { box-shadow: 0 0 0 2px #0a84ff, 0 10px 30px rgba(0, 0, 0, .14); }
+/* 꾹 눌러 들린 장: 발행 줄로 끌고 가는 중 */
+.cv-frame.lift { box-shadow: 0 0 0 2px #0a84ff, 0 18px 44px rgba(0, 0, 0, .28); opacity: .85; }
+.cv-scale { width: 390px; height: 488px; transform-origin: 0 0; overflow: hidden; border-radius: 6px; pointer-events: none; }
+.cv-scale .sl { pointer-events: none; }
+/* 선택한 장 = 편집 중: 안의 내용이 그대로 반응 */
+.cv-scale.live, .cv-scale.live .sl { pointer-events: auto; }
+.cv-tag { position: absolute; left: 0; top: -30px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 7px; background: rgba(255, 255, 255, .9); font: 600 12px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; color: #6e6e73; cursor: grab; white-space: nowrap; }
+.cv-frame.on .cv-tag { color: #0a84ff; background: #fff; box-shadow: 0 0 0 1.5px #0a84ff; }
+/* 오른쪽 아래 모서리 = 잡아당겨 크기 조절 */
+.cv-rsz { position: absolute; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1.5px #0a84ff, 0 2px 6px rgba(0, 0, 0, .18); cursor: nwse-resize; }
+/* 빈칸 선언: 끌어서 그리는 영역 */
+.cv-marq, .cv-dec-rect { position: absolute; border: 2px dashed rgba(10, 132, 255, .75); border-radius: 10px; background: rgba(10, 132, 255, .06); pointer-events: none; }
+/* 선언 카드 (화면 크기 그대로) */
+.cv-dec-card { position: absolute; z-index: 8; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 13px; background: rgba(255, 255, 255, .98); box-shadow: 0 10px 34px rgba(0, 0, 0, .18), 0 0 0 1px rgba(0, 0, 0, .05); }
+.cv-dec-card > b { font: 700 12px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; padding-right: 18px; }
+.cv-dec-chips { display: flex; gap: 6px; }
+.cv-dec-chips button { border: 0; border-radius: 99px; padding: 6px 11px; background: #f0efea; font: 600 12px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; cursor: pointer; white-space: nowrap; }
+.cv-dec-chips button:hover { background: #0a84ff; color: #fff; }
+.cv-dec-x { position: absolute; right: 6px; top: 6px; width: 20px; height: 20px; border: 0; border-radius: 99px; background: none; color: #a1a1a6; font: 600 13px/1 -apple-system, sans-serif; cursor: pointer; }
+.cv-dec-x:hover { color: #1d1d1f; }
+/* 캔버스 위의 글 · 드로잉 (장이 아닌 것) */
+.cv-item { position: absolute; }
+.cv-item .cv-grip { position: absolute; left: 0; top: -24px; padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, .9); font: 600 11px/1 -apple-system, sans-serif; color: #a1a1a6; cursor: grab; opacity: 0; transition: opacity .12s; }
+.cv-item .cv-item-x { position: absolute; left: 30px; top: -24px; width: 19px; height: 19px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, .9); color: #a1a1a6; font: 600 12px/1 -apple-system, sans-serif; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.cv-item:hover .cv-grip, .cv-item:hover .cv-item-x { opacity: 1; }
+.cv-item .cv-item-x:hover { color: #ff3b30; }
+.cv-txt-body { min-width: 120px; max-width: 460px; padding: 6px 8px; border-radius: 8px; outline: 1.5px dashed transparent; font: 500 17px/1.5 -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; cursor: text; }
+.cv-txt-body:hover { outline-color: rgba(10, 132, 255, .35); }
+.cv-txt-body:focus { outline-color: #0a84ff; background: rgba(255, 255, 255, .7); }
+.cv-txt-body:empty::before { content: attr(data-ph); color: #a1a1a6; }
+.cv-draw svg { display: block; width: 100%; height: 100%; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 6px 18px rgba(0, 0, 0, .08); cursor: crosshair; touch-action: none; }
+/* 꾹 눌러 든 장의 고스트 (커서를 따라감) */
+.cv-pubghost { position: fixed; z-index: 90; transform: translate(14px, -34px); padding: 7px 11px; border-radius: 99px; background: #1d1d1f; color: #fff; font: 600 11.5px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); pointer-events: none; white-space: nowrap; }
+/* 줌 바 */
+.cv-zoom { position: absolute; left: 54px; top: 14px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 10px; background: rgba(255, 255, 255, .95); box-shadow: 0 4px 16px rgba(0, 0, 0, .12); }
+.cv-zoom button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; font: 600 15px/1 -apple-system, sans-serif; color: #1d1d1f; cursor: pointer; }
+.cv-zoom button:hover { background: #f0efea; }
+.cv-zoom b { min-width: 44px; text-align: center; font: 700 11.5px/1 ui-monospace, Menlo, monospace; cursor: pointer; }
+/* 디깅 다시 열기 ▶ (접혀 있을 때만, 오른쪽 화면 위 왼쪽) */
+.ed-bar { position: absolute; left: 14px; top: 18px; z-index: 21; }
+.ed-bar button { width: 30px; height: 30px; border: 0; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .06); font: 700 12px/1 -apple-system, sans-serif; color: #6e6e73; cursor: pointer; }
+/* 디깅 접기 ◀ (왼쪽 화면 안, 오른쪽 위) */
+.dig-arrow { position: absolute; right: 10px; top: 72px; z-index: 30; width: 28px; height: 28px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .06); font: 700 11px/1 -apple-system, sans-serif; color: #6e6e73; cursor: pointer; }
+.dig-arrow:hover { color: #1d1d1f; }
+.work.dig-closed .pane.dig { overflow: hidden; border-right: 0; }
+.work.dig-closed .pane.dig > * { visibility: hidden; }
+/* 스페이스를 누른 동안: 프레임 · 아이템 · 선언 카드가 포인터를 받지 않음 — 어디서 끌어도 화면 이동만 */
+.cv.pan .cv-frame, .cv.pan .cv-item, .cv.pan .cv-dec-card { pointer-events: none; }
+.cv.pan .cv-scale.live, .cv.pan .cv-scale.live .sl { pointer-events: none; }
+/* 선택 안 된 장 안의 조각도 바로 잡아 빼낼 수 있게 */
+.cv-scale [data-piece] { pointer-events: auto; cursor: grab; }
+/* 선택한 장 오른쪽 위 − = 삭제 */
+.cv-del { position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #0a84ff, 0 2px 6px rgba(0, 0, 0, .18); color: #1d1d1f; font: 700 14px/18px -apple-system, sans-serif; cursor: pointer; }
+.cv-del:hover { background: #ff3b30; color: #fff; box-shadow: 0 0 0 1.5px #ff3b30, 0 2px 8px rgba(255, 59, 48, .35); }
+/* 선언 카드의 입력: 제안을 고르거나, 무엇이든 적고 Enter — 빈칸 선언 그대로 */
+.cv-dec-in { width: 240px; box-sizing: border-box; padding: 6px 9px; border: 0; border-radius: 8px; outline: 0; background: #f0efea; font: 500 12px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; }
+.cv-dec-in:focus { box-shadow: inset 0 0 0 1.5px #0a84ff; background: #fff; }
+.cv-dec-in::placeholder { color: #a1a1a6; }
+/* 캔버스의 absolute 기준 = 스테이지 (판 전체를 덮지 않게 — 벤치 · 레이어 줄을 가리지 않음) */
+.pane.edit .stage { position: relative; }
+.cv-tag-in { width: 130px; border: 0; outline: 0; cursor: text; color: #17181a !important; box-shadow: 0 0 0 1.5px #0a84ff !important; background: #fff !important; }

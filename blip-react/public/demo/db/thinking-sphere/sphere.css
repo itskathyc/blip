@@ -1,0 +1,10 @@
+/* Thinking Sphere: 1,600 dots with depth of field breathe as a sphere, then fly along
+   curves and write "Ready." left to right. Drawn in WebGL2, coloured from --text. */
+.sphere{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  color:var(--text);touch-action:none;cursor:grab;
+  -webkit-tap-highlight-color:transparent;
+}
+.sphere:active{cursor:grabbing}
+.sphere:focus-visible{outline:2px solid var(--text-2);outline-offset:-6px;border-radius:var(--r-panel)}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:var(--fw-medium) var(--fs-sm) var(--font)}

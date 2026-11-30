@@ -1,24 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { FONTS, COLORS, styleOf } from '../../data/textstyle';
 import './TextBlock.css';
 
 // 우클릭 → 텍스트 입력: 떠 있는 글이 아니라 콘텐츠 안에 끼워 넣은 글 칸 (아래 내용이 밀려 내려감)
 //   오른쪽 아래 모서리 = 잡아 끌어 크기 (가로 · 세로)
 //   두 번 탭 = 고쳐 쓰기 (Enter = 끝, Shift+Enter = 줄바꿈)
 //   우클릭 → 맨 앞 아이콘 "텍스트 에디터" = 글꼴 · 정렬 · 크기 · 색
-const FONTS = [
-  ['기본', '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'],
-  ['명조', '"AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", serif'],
-  ['세리프', 'Georgia, "Times New Roman", serif'],
-  ['고정폭', '"SF Mono", Menlo, monospace']
-];
-const COLORS = ['#1d1d1f', '#6e6e73', '#0a84ff', '#e2483d', '#ff9f0a', '#30b158'];
-const styleOf = ins => ({
-  fontFamily: ins.font || FONTS[0][1],
-  textAlign: ins.align || 'left',
-  fontSize: ins.size || 15,
-  color: ins.color || '#1d1d1f'
-});
+
 
 export function TextBlock({ ins, onChange, startEdit, onEdited }) {
   const box = useRef(null), txt = useRef(null);
@@ -94,6 +83,14 @@ export function TextEditor({ ins, at, onChange, onClose }) {
             <b style={{ fontFamily: f }}>가</b><span>{name}</span>
           </button>
         ))}
+      </div>
+      <div className="te-row">
+        <div className="te-seg" aria-label="꾸밈">
+          <button aria-pressed={!!ins.bold} className={ins.bold ? 'on' : ''} onClick={() => onChange({ bold: !ins.bold })} title="볼드"><b>B</b></button>
+          <button aria-pressed={!!ins.italic} className={ins.italic ? 'on' : ''} onClick={() => onChange({ italic: !ins.italic })} title="이탤릭"><i>I</i></button>
+          <button aria-pressed={!!ins.under} className={ins.under ? 'on' : ''} onClick={() => onChange({ under: !ins.under })} title="밑줄"><u>U</u></button>
+          <button aria-pressed={!!ins.hl} className={ins.hl ? 'on hl' : 'hl'} onClick={() => onChange({ hl: !ins.hl })} title="하이라이트"><mark>가</mark></button>
+        </div>
       </div>
       <div className="te-row">
         <div className="te-seg" role="radiogroup" aria-label="정렬">

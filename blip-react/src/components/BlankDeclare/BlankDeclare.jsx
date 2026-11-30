@@ -52,6 +52,10 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
       // 내 판의 빈 장 위(조각·글자가 아닌 바탕)는 빈칸을 그릴 수 있음. 드로잉키트로 그리는 중이면 그쪽이 먼저
       const onBlank = t.closest('[data-declare]') && !t.closest('[data-piece], [data-comp], [data-el], input, textarea, button, .cx')
         && !document.body.classList.contains('tool-draw') && !document.body.classList.contains('tool-text');
+      // 캔버스(오른쪽 생산영역) 빈 곳 드래그는 캔버스의 빈칸 선언(cv-dec)이 맡음 — 전역 빈칸을 겹쳐 그리지 않음.
+      //   스페이스 팬 중에도 여기가 그리던 게 "스페이스인데 파란 영역" 버그의 원인 (2026-11-27).
+      //   선택한 빈 장 위(data-declare)는 예외: 그 장 위에 아이템 빈칸을 그리는 기존 흐름 그대로
+      if (!onBlank && t.closest('.cv')) { if (regionRef.current && !t.closest('.rg, .fm')) setRegion(null); drawRef.current = null; return; }
       if (regionRef.current && !t.closest('.rg, .fm') && !onBlank && t.closest(NODRAW)) setRegion(null);
       if (!onBlank && t.closest(NODRAW)) return;
       if (regionRef.current) setRegion(null);
@@ -106,7 +110,7 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
       // 내 판의 빈 장 위라면: 맨 앞에 "채우기" (그 장을 블립의 제안 콘텐츠로)
       const empty = !unit && t.closest?.('[data-empty]')?.dataset.empty;
       // 오른쪽 콘텐츠(내 판의 장) 위라면: 피그마 우클릭 메뉴 (위엔 블립의 4가지 + 검색)
-      const page = !unit && t.closest?.('.pane.edit .viewer');
+      const page = !unit && (t.closest?.('.pane.edit .viewer') || t.closest?.('.floats [data-piece]')); // 판 밖에 떠 있는 조각도 같은 메뉴
       if (page) {
         const layer = t.closest('[data-layer]')?.dataset.layer || empty || null;
         const piece = t.closest('[data-piece]')?.dataset.piece || null;
@@ -114,9 +118,10 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
         const kind = pEl?.classList.contains('pc-item') ? 'item' : null, name = pEl?.querySelector('[data-ptext]')?.textContent.trim() || '';
         const comp = !piece ? (t.closest('[data-comp]')?.dataset.comp || t.closest('[data-el]')?.dataset.el || null) : null;
         const asks = t.closest('[data-asks]')?.dataset.asks.split('|') || null;
+        const how = t.closest('[data-piece]')?.querySelector('[data-how]')?.dataset.how || null; // 가져온 컴포넌트 → 맨 위 '설명보기'
         const ins = t.closest('[data-ins]')?.dataset.ins || null; // 끼워 넣은 글 칸 → 맨 앞 아이콘이 텍스트 에디터 // 이 문단에 맞춘 블립 추천 (맨 위)
         setRegion({ x: Math.min(e.clientX, innerWidth - 256), y: Math.max(8, Math.min(e.clientY, innerHeight - 500)), done: true, context: empty ? 'emptypage' : 'edit', layerId: empty || undefined,
-          menu: { layerId: layer, piece, comp: ins ? null : comp, kind, name, asks: ins ? null : asks, ins, x: e.clientX, y: e.clientY } });
+          menu: { layerId: layer, piece, comp: ins ? null : comp, kind, name, asks: ins ? null : asks, ins, how, x: e.clientX, y: e.clientY } });
         setLearned(true);
         return;
       }
@@ -200,9 +205,10 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
-  // 채우기: 그 빈 장을 블립이 제안하는 콘텐츠(반투명)로 — App이 받음
+  // 채우기 · 콘텐츠생성: 장 위면 그 장을 블립 제안 콘텐츠(반투명)로, 장 밖이면 새 장을 만들어 채움 — App이 받음
   const fill = r => {
-    dispatchEvent(new CustomEvent('blip:fillpage', { detail: { layerId: r.layerId } }));
+    if (r.layerId) dispatchEvent(new CustomEvent('blip:fillpage', { detail: { layerId: r.layerId } }));
+    else dispatchEvent(new CustomEvent('blip:makecontent'));
     setRegion(null);
   };
   const removeItem = id => {
