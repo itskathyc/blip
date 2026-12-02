@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
-import App from './App.jsx';
+import Root from './Root.jsx';
 
 // / = 실시간 대화 띠 화면 (두 화면 반반 고정). /hand = 같은 화면 + ✋ 손 따라가기 버튼
 const path = location.pathname.replace(/\/$/, '');
@@ -11,6 +11,6 @@ const flipbook = path === '/flipbook';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App variant="A" handMode={handMode} flipbook={flipbook} />
+    <Root handMode={handMode} flipbook={flipbook} />
   </StrictMode>
 );

@@ -12,6 +12,7 @@ import HistFolder from './HistFolder';
 import ExpFolder from './ExpFolder';
 import DBook from './DBook';
 import MapShop from './MapShop';
+import Playable from './Playable';
 import MiniMap from '../Map/MiniMap';
 import NearViews from './NearViews';
 import CommitLog from './CommitLog';
@@ -281,6 +282,8 @@ export default function Slide({ layer, interactive = false, tear = false, sel = 
     // ---------- 오늘 본 것 히스토리 폴더 (data/worldmap.js) ----------
     case 'mapshop':
       return root('flush', '#fff', <MapShop layer={layer} play={play} tr={tr} />);
+    case 'playable': // 플레이어블 콘텐츠 (data/playable.js)
+      return root('flush', '#f6f4f0', <Playable layer={layer} play={play} tr={tr} />);
     case 'dbook':
       return root('flush', '#fff', <DBook layer={layer} play={play} tr={tr} />);
     case 'expfolder':

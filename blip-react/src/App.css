@@ -288,9 +288,6 @@ body.text-armed ::selection { background: #0a84ff; color: #fff; }
 .lcard.mini .lcard-x, .lcard.mini .lcard-minus { right: 2px !important; top: 2px !important; width: 11px !important; height: 11px !important; font-size: 9px !important; line-height: 11px !important; }
 .slider.rotary .lcard .lcard-minus, .slider.rotary .lcard .lcard-x { transform: translateZ(2px); } /* 책처럼 기울인(3D) 칸 안에서도 그림보다 앞 */
 
-/* 히스토리 줄: 맨 위 전용 줄 (주소줄처럼) — 비어 있으면 0, 행동이 쌓이면 왼쪽부터 */
-.histbar { flex: none; padding: 0 14px; }
-.histbar .tr { border-radius: 0; }
 
 /* '전세계 빵지도' 경험 아이콘 8개가 왼쪽 카드 위 한 줄로 떠 있는 동안: 카드를 그만큼 내림 (카드 머리와 겹치지 않게) */
 .pane.dig.with-shelf .stage { padding-top: 92px; transition: padding-top .25s cubic-bezier(.2, 1, .3, 1); }
@@ -308,16 +305,17 @@ body.text-armed ::selection { background: #0a84ff; color: #fff; }
 /* 레이어 슬라이더: 가운데 */
 .slider-mid { display: flex; justify-content: center; width: 100%; }
 .slider-mid .slider { width: auto; max-width: 96%; }
-/* 히스토리 줄: 2줄 캡 → 넘치면 최근 한 줄 + ▾. 풀은 오버레이(z-index)로 화면 위에 */
-.histbar { position: relative; z-index: 60; padding: 0 14px; flex: none; }
-.hb-clip { max-height: 128px; overflow: hidden; }
-.hb-wrap.full { position: absolute; left: 14px; right: 14px; top: 2px; z-index: 130; padding: 8px 8px 30px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 22px 60px rgba(0, 0, 0, .28); }
-.hb-wrap.full .hb-clip { max-height: 68vh; overflow: auto; }
-.hb-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 2px 4px; }
-.hb-recent { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 10.5px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #8e8e93; }
-.hb-tg { width: 24px; height: 18px; border: 0; border-radius: 6px; background: #ececf0; color: #1d1d1f; font-size: 10px; cursor: pointer; }
-.hb-tg:hover { background: #1d1d1f; color: #fff; }
-.hb-tg.in { position: absolute; right: 10px; bottom: 8px; }
+/* 히스토리: 왼쪽 위 시계 하나 → 왼쪽에서 열리는 시트 (평소엔 자리 0) */
+.hb-clock { position: fixed; left: 12px; top: 10px; z-index: 140; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .85); color: #6e6e73; box-shadow: 0 0 0 1px rgba(0, 0, 0, .07); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(8px); }
+.hb-clock:hover, .hb-clock.on { background: #1d1d1f; color: #fff; }
+.hb-clock.fresh::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 1.5px #fff; }
+.hb-sheet { position: fixed; left: 0; top: 0; bottom: 0; z-index: 135; width: min(440px, 46vw); display: flex; flex-direction: column; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 18px 0 50px rgba(0, 0, 0, .14); transform: translateX(-104%); visibility: hidden; transition: transform .28s cubic-bezier(.2, 1, .3, 1), visibility 0s .28s; }
+.hb-sheet.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2, 1, .3, 1); }
+.hb-sheet-h { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px 50px; }
+.hb-sheet-h b { font: 700 13px -apple-system, "Apple SD Gothic Neo", sans-serif; color: #1d1d1f; }
+.hb-x { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: rgba(60, 60, 67, .3); color: #fff; font-size: 12px; line-height: 18px; cursor: pointer; }
+.hb-x:hover { background: #ff3b30; }
+.hb-sheet-body { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 20px; }
 
 /* Publish: 우측 하단 독립 자리 (2026-11-27). 메뉴는 위로 펼쳐짐 */
 .pub-dock { position: absolute; right: 16px; bottom: 14px; z-index: 32; }

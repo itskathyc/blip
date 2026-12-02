@@ -67,3 +67,19 @@
 /* 캔버스의 absolute 기준 = 스테이지 (판 전체를 덮지 않게 — 벤치 · 레이어 줄을 가리지 않음) */
 .pane.edit .stage { position: relative; }
 .cv-tag-in { width: 130px; border: 0; outline: 0; cursor: text; color: #17181a !important; box-shadow: 0 0 0 1.5px #0a84ff !important; background: #fff !important; }
+
+/* 사진 (빈칸 선언의 '사진' 칩으로 올림) · 의도 알약 (2026-11-30, 위브 데모에서 가져온 개념) */
+.cv-item.cv-photo { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 8px 22px rgba(0, 0, 0, .1); }
+.cv-photo img { display: block; width: 100%; }
+.cv-ph-badge { position: absolute; left: 8px; bottom: 8px; padding: 3px 9px; border-radius: 99px; background: rgba(29, 29, 31, .85); color: #fff; font: 700 10px -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.cv-item.cv-intent { display: flex; width: max-content; align-items: center; gap: 7px; max-width: 310px; border: 0; border-radius: 20px; background: #1d1d1f; color: #fff; padding: 7px 13px 7px 7px; font: 600 11.5px/1.4 -apple-system, "Apple SD Gothic Neo", sans-serif; text-align: left; cursor: grab; touch-action: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
+.cv-item.cv-intent:active { cursor: grabbing; }
+.cv-intent i { flex: none; font-style: normal; font-size: 9.5px; font-weight: 800; background: #0a84ff; border-radius: 99px; padding: 2px 7px; }
+/* 장의 발행 표기 (슬라이더 대신): 이름표 반대쪽 */
+.cv-pub { position: absolute; right: 0; top: -30px; display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 99px; padding: 4px 10px; background: rgba(255, 255, 255, .9); color: #a1a1a6; font: 700 11.5px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; cursor: pointer; }
+.cv-pub i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #a1a1a6; }
+.cv-pub:hover { color: #1d1d1f; }
+.cv-pub.on { background: #0a84ff; color: #fff; }
+.cv-item.cv-intent.editing { cursor: text; min-width: 240px; }
+.cv-intent.editing input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; font: inherit; }
+.cv-intent.editing input::placeholder { color: rgba(255, 255, 255, .45); }

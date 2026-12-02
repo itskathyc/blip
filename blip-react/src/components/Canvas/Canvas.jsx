@@ -10,8 +10,13 @@ import './Canvas.css';
 //   장을 꾹(0.45초) 누르면 들려서 → 아래 발행 줄의 칸에 끌어다 담는다 (발행 줄은 캔버스와 별개).
 //   ⌘휠 = 줌 · ⌘D 복제 · ⌘C/⌘V 복사 · ⌥+화살표 = 그 방향으로 격자 복제
 const W = 390, H = 488;
+// 의도 선언 (위브 데모에서 가져온 개념, 2026-11-30): 콘텐츠를 '내가 원하는 대로 바꾸는' 선언.
+//   사진을 올리면 미리 적힌 의도 알약이 함께 나타나고, 알약을 사진 위에 끌어다 놓으면 결과가 생긴다.
+//   결과 이미지는 AI 편집(gpt-image-2.5)으로 미리 만들어 둔 것 — 시연 결과임을 배지로 표기.
+const INTENT_TEXT = '사람 손에 있는 빵을 누끼 따서, 손 때문에 가려진 빵 표면을 채워 넣어 줘';
+const INTENT_RESULT = '/intent-baguette.png';
 
-export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct, onRemove, onDeclare, onSelectIndex, focus, edit, editSel, pieceWiggle, onPick, onRename }) {
+export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct, onRemove, onDeclare, onSelectIndex, focus, edit, editSel, pieceWiggle, onPick, onRename, pubOrder, onPubToggle }) {
   const [naming, setNaming] = useState(null); // 이름을 고치는 중인 장 (이름표 두 번 누르기)
   const box = useRef(null);
   const [view, setView] = useState({ x: 70, y: 30, z: .42 });
@@ -22,6 +27,9 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
   const [items, setItems] = useState([]); // 캔버스 위의 글 · 드로잉 (장이 아닌 것)
   const [pubDrag, setPubDrag] = useState(null); // 꾹 눌러 든 장 (발행 줄로 끌고 가는 중)
   const selRef = useRef(null); selRef.current = selId;
+  const itemsRef = useRef(items); itemsRef.current = items;
+  const fileRef = useRef(null); // 사진 올리기 (빈칸 선언의 '사진')
+  const photoAt = useRef(null); // 사진이 놓일 자리 (선언한 빈칸)
   const panRef = useRef(false); // 키 핸들러가 직접 세움 — setState 렌더를 기다리면 '누르자마자 끌기'에서 늦음
   const viewRef = useRef(view); viewRef.current = view;
   const posRef = useRef(pos); posRef.current = pos;
@@ -86,7 +94,9 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
     const up = () => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up);
       setMarq(null);
-      if (rect && rect.w * viewRef.current.z > 24 && rect.h * viewRef.current.z > 18) setDecl(rect);
+      if (rect && rect.w * viewRef.current.z > 24 && rect.h * viewRef.current.z > 18) {
+        setDecl(rect); // 파일 탐색기는 자동으로 열지 않음 — 선언 카드의 '파일업로드'를 눌렀을 때만
+      }
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   };
@@ -232,10 +242,72 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
     onAct?.('텍스트 · 추가');
     setDecl(null);
   };
+  // 프롬프트: 내가 직접 쓰는 알약 — 다 쓰면(Enter) 끌어서 사진 위에 놓을 수 있음 (미리 적힌 의도 알약과 같은 쓰임)
+  const addPromptHere = () => {
+    setItems(a => [...a, { id: 'i' + Date.now(), t: 'intent', text: '', editing: true, x: decl.x, y: decl.y }]);
+    onAct?.('프롬프트 · 추가');
+    setDecl(null);
+  };
+  const promptDone = (id, v) => {
+    const t = v.trim();
+    setItems(a => (t ? a.map(x => (x.id === id ? { ...x, text: t, editing: false } : x)) : a.filter(x => x.id !== id || x.text)
+      .map(x => (x.id === id ? { ...x, editing: false } : x))));
+  };
   const addDrawHere = () => {
     setItems(a => [...a, { id: 'd' + Date.now(), t: 'draw', x: decl.x, y: decl.y, w: Math.max(decl.w, 180), h: Math.max(decl.h, 130), strokes: [] }]);
     onAct?.('드로잉 · 시작');
     setDecl(null);
+  };
+  // 사진: 파일을 고르면 그 자리에 사진이 놓이고, 미리 적힌 의도 알약이 함께 나타난다
+  const addPhotoHere = () => {
+    photoAt.current = { x: decl.x, y: decl.y, w: Math.max(decl.w, 230) };
+    fileRef.current?.click();
+    setDecl(null);
+  };
+  const onPhotoFile = e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    const at = photoAt.current;
+    if (!f || !at) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const hasPill = itemsRef.current.some(x => x.t === 'intent');
+      setItems(a => [...a,
+        { id: 'p' + Date.now(), t: 'photo', src: rd.result, x: at.x, y: at.y, w: at.w },
+        ...(hasPill ? [] : [{ id: 'i' + Date.now(), t: 'intent', x: at.x, y: at.y - 64 }]),
+      ]);
+      setDecl(null); // 사진을 골랐으면 선언 카드는 닫힘
+      onAct?.('사진 · 올림');
+    };
+    rd.readAsDataURL(f);
+  };
+  // 의도 알약: 끌어서 사진 위에 놓으면 결과 사진이 옆에 생긴다 (알약은 닳지 않음 — 재사용)
+  const intentDrag = (e, id) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+    const s = { x: e.clientX, y: e.clientY, ix: it.x, iy: it.y, moved: false };
+    const move = ev => {
+      if (!s.moved && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) < 4) return;
+      s.moved = true;
+      const dx = (ev.clientX - s.x) / viewRef.current.z, dy = (ev.clientY - s.y) / viewRef.current.z;
+      setItems(a => a.map(x => (x.id === id ? { ...x, x: s.ix + dx, y: s.iy + dy } : x)));
+    };
+    const up = ev => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (!s.moved) return;
+      const phEl = document.elementsFromPoint(ev.clientX, ev.clientY)
+        .map(x => x.closest?.('.cv-photo:not([data-made])')).find(Boolean);
+      const ph = phEl && itemsRef.current.find(x => x.id === phEl.dataset.item);
+      if (!ph) return;
+      const k = itemsRef.current.filter(x => x.made).length; // 반복 적용은 어긋나게 쌓임
+      setItems(a => a
+        .map(x => (x.id === id ? { ...x, x: ph.x, y: ph.y - 64 } : x)) // 알약은 사진 위쪽으로 비켜남 (재사용 가능)
+        .concat({ id: 'p' + Date.now(), t: 'photo', src: INTENT_RESULT, made: true, x: ph.x + ph.w + 40 + k * 26, y: ph.y + k * 26, w: ph.w }));
+      onAct?.(it.text != null ? '프롬프트 · 적용' : '의도 · 누끼 적용');
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
   };
 
   // 글 · 드로잉 옮기기 (⠿ 잡고)
@@ -321,6 +393,16 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
                     onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === 'Escape') setNaming(null); }}
                     onBlur={e => { if (naming === l.id) onRename?.(l.id, e.currentTarget.value.trim()); setNaming(null); }} />
                 : <span className="cv-tag" onPointerDown={e => grab(e, l.id, i + 1)} onDoubleClick={e => { e.stopPropagation(); setNaming(l.id); }} title="두 번 눌러 이름 바꾸기">{l.name || '장 ' + (i + 1)}</span>}
+              {/* 발행 표기 (슬라이더 대신, 2026-11-30): 켜면 출력 순서가 붙고 그 순서대로 발행 */}
+              {onPubToggle && (() => {
+                const pi = (pubOrder || []).indexOf(l.id);
+                return (
+                  <button className={'cv-pub' + (pi >= 0 ? ' on' : '')} onPointerDown={e => e.stopPropagation()}
+                    onClick={() => onPubToggle(l.id)} title={pi >= 0 ? '출력에서 빼기' : '발행에 담기'}>
+                    {pi >= 0 ? '출력 ' + (pi + 1) : <><i />발행</>}
+                  </button>
+                );
+              })()}
               <div className={'cv-scale' + (on ? ' live' : '')} style={{ transform: `scale(${p.s || 1})` }}
                 data-declare={on && l.kind === 'blank' ? '' : undefined}
                 data-empty={on && l.kind === 'blank' && !l.pieces?.length ? l.id : undefined}>
@@ -340,8 +422,39 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
             </div>
           );
         })}
-        {/* 캔버스 위의 글 · 드로잉 (장이 아닌 것 — ⠿ 잡고 옮기고, ×로 지움) */}
-        {items.map(it => (
+        {/* 캔버스 위의 글 · 드로잉 · 사진 · 의도 (장이 아닌 것 — ⠿ 잡고 옮기고, ×로 지움) */}
+        {items.map(it => {
+          if (it.t === 'intent' && it.editing) {
+            return (
+              <div key={it.id} className="cv-item cv-intent editing" style={{ left: it.x, top: it.y }} onPointerDown={e => e.stopPropagation()}>
+                <i>프롬프트</i>
+                <input autoFocus defaultValue={it.text} placeholder="프롬프트를 쓰세요" aria-label="프롬프트"
+                  onKeyDown={e => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.nativeEvent.isComposing)) { e.preventDefault(); e.currentTarget.blur(); } }}
+                  onBlur={e => promptDone(it.id, e.currentTarget.value)} />
+              </div>
+            );
+          }
+          if (it.t === 'intent') {
+            return (
+              <button key={it.id} className="cv-item cv-intent" style={{ left: it.x, top: it.y }}
+                onPointerDown={e => intentDrag(e, it.id)} onDoubleClick={() => it.text != null && setItems(a => a.map(x => (x.id === it.id ? { ...x, editing: true } : x)))}
+                title={it.text != null ? '끌어서 사진 위에 놓기 · 두 번 눌러 고치기' : '끌어서 사진 위에 놓기'}>
+                <i>{it.text != null ? '프롬프트' : '의도'}</i><span>{it.text ?? INTENT_TEXT}</span>
+              </button>
+            );
+          }
+          if (it.t === 'photo') {
+            return (
+              <div key={it.id} className="cv-item cv-photo" data-item={it.id} data-made={it.made ? '' : undefined}
+                style={{ left: it.x, top: it.y, width: it.w }}>
+                <span className="cv-grip" onPointerDown={e => moveItem(e, it.id)} title="잡아서 옮기기">⠿</span>
+                <button className="cv-item-x" onClick={() => setItems(a => a.filter(x => x.id !== it.id))} aria-label="지우기">×</button>
+                <img src={it.src} alt={it.made ? '의도 적용 결과' : '올린 사진'} draggable="false" />
+                {it.made && <span className="cv-ph-badge">의도 적용 · 시연 결과</span>}
+              </div>
+            );
+          }
+          return (
           <div key={it.id} className={'cv-item cv-' + it.t} style={{ left: it.x, top: it.y, ...(it.t === 'draw' ? { width: it.w, height: it.h } : { minWidth: it.w }) }}>
             <span className="cv-grip" onPointerDown={e => moveItem(e, it.id)} title="잡아서 옮기기">⠿</span>
             <button className="cv-item-x" onClick={() => setItems(a => a.filter(x => x.id !== it.id))} aria-label="지우기">×</button>
@@ -359,7 +472,8 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
                 </svg>
               )}
           </div>
-        ))}
+          );
+        })}
         {/* 끌어서 그리는 중인 빈칸 · 그려 둔 빈칸 */}
         {marq && <div className="cv-marq" style={{ left: marq.x, top: marq.y, width: marq.w, height: marq.h }} />}
         {decl && <div className="cv-dec-rect" style={{ left: decl.x, top: decl.y, width: decl.w, height: decl.h }} />}
@@ -381,6 +495,8 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
             }} />
           <div className="cv-dec-chips">
             <button onClick={addLayerHere}>레이어추가</button>
+            <button onClick={addPhotoHere}>파일업로드</button>
+            <button onClick={addPromptHere}>프롬프트</button>
             <button onClick={addDrawHere}>드로잉키드</button>
             <button onClick={addTextHere}>텍스트</button>
             <button onClick={makeNewHere}>새로만들기</button>
@@ -388,6 +504,8 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
           <button className="cv-dec-x" onClick={() => setDecl(null)} aria-label="닫기">×</button>
         </div>
       )}
+      {/* 사진 올리기 (빈칸 선언의 '파일업로드' 칩) */}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhotoFile} aria-label="사진 올리기" />
       {/* 꾹 눌러 든 장: 발행 줄로 끌고 가는 중 */}
       {pubDrag && <div className="cv-pubghost" style={{ left: pubDrag.x, top: pubDrag.y }}>{layers.find(x => x.id === pubDrag.id)?.name || '장 ' + pubDrag.n} · 아래 발행 줄에 놓기</div>}
       {/* 줌 바는 뺌 (2026-11-27) — 줌은 ⌘휠 · +/− 키 · 0(전체 보기) */}

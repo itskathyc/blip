@@ -1,0 +1,52 @@
+/* 버전 2 첫 화면: 흰 배경 아이패드 홈 */
+.hm { position: fixed; inset: 0; background: #fff; display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center; padding: 22px 40px 26px; cursor: crosshair; touch-action: none; user-select: none; }
+.hm-status { justify-self: stretch; display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--ink-2); padding-left: 4px; }
+.hm-status b { font-size: 14px; color: var(--ink); }
+.hm-grid { align-self: start; margin-top: 56px; width: min(100%, 980px); display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 34px 16px; }
+.hm-app { border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 8px; cursor: pointer; font: inherit; }
+.hm-app > span:last-child { font-size: 12px; color: var(--ink); max-width: 108px; text-align: center; line-height: 1.3; }
+.hm-app.bump .hm-ic, .hm-app.bump .app-icon { animation: hmBump .3s; }
+@keyframes hmBump { 50% { transform: scale(.88); } }
+.hm-ic { display: grid; place-items: center; border-radius: 22%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 4px 12px rgba(0, 0, 0, .06); line-height: 1; }
+.hm-app .app-icon { box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 4px 12px rgba(0, 0, 0, .06); }
+.hm-folder { width: 64px; height: 64px; border-radius: 22%; background: #ecebe6; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 7px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 4px 12px rgba(0, 0, 0, .06); }
+.hm-folder i { border-radius: 4px; display: grid; place-items: center; font-style: normal; font-size: 8px; }
+.hm-hint { margin: 0 0 14px; font-size: 12.5px; color: var(--mute); }
+.hm-dock { display: flex; gap: 18px; padding: 12px 18px; border-radius: 26px; background: rgba(243, 242, 238, .9); box-shadow: 0 0 0 1px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .06); cursor: default; }
+.hm-dock-app { display: grid; }
+.hm-box { position: absolute; border: 2px dashed var(--ink); border-radius: 14px; background: rgba(255, 255, 255, .7); display: grid; place-items: center; cursor: default; }
+.hm-chips { display: flex; gap: 6px; }
+.hm-chips button { border: 0; border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 700; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; }
+.hm-chips button.on { background: var(--ink); color: #fff; box-shadow: none; }
+.hm-chips button:disabled { color: #bdbab1; cursor: default; }
+.hm-intent { display: grid; gap: 6px; justify-items: center; }
+.hm-intent input { width: min(320px, 80vw); border: 0; border-bottom: 2px solid var(--ink); background: none; font: inherit; font-size: 20px; font-weight: 800; text-align: center; padding: 4px; outline: 0; }
+.hm-intent small { font-size: 12px; color: var(--mute); }
+.hm-folder-open { position: absolute; inset: 0; z-index: 10; background: rgba(255, 255, 255, .6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: grid; place-content: center; justify-items: center; gap: 18px; cursor: default; }
+.hm-folder-open > b { font-size: 26px; letter-spacing: -.02em; }
+.hm-folder-grid { display: grid; grid-template-columns: repeat(3, 112px); gap: 26px 16px; padding: 26px; border-radius: 34px; background: rgba(236, 235, 230, .85); }
+
+/* 버전 전환 (오른쪽 위) */
+.ver-bar { position: fixed; top: 12px; right: 14px; z-index: 900; display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .06); }
+.ver-bar button { border: 0; background: none; width: 30px; height: 26px; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 800; color: var(--mute); cursor: pointer; }
+.ver-bar button.on { background: var(--ink); color: #fff; }
+.ver-soon { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: #fff; color: var(--mute); }
+.ver-soon b { color: var(--ink); font-size: 20px; }
+.hm-img { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: contain; border-radius: 10px; pointer-events: none; }
+.hm-sub { font-size: 12px; color: var(--mute); }
+.hm-pick { position: absolute; z-index: 8; width: 316px; background: #fff; border-radius: 20px; padding: 16px; display: grid; gap: 4px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px rgba(0, 0, 0, .14); cursor: default; animation: hmIn .22s cubic-bezier(.2, 1, .3, 1); }
+.hm-pick > b { font-size: 16px; }
+.hm-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 6px; margin-top: 12px; }
+.hm-pick-grid .hm-app > span:last-child { font-size: 11px; }
+.hm-app.off { opacity: .35; cursor: default; }
+@keyframes hmIn { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.hm-win-back { position: absolute; inset: 0; z-index: 20; background: rgba(255, 255, 255, .55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; place-items: center; cursor: default; }
+.hm-win { background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0, 0, 0, .18); overflow: hidden; animation: hmIn .25s cubic-bezier(.2, 1, .3, 1); }
+.hm-win-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--line); }
+.hm-win-h .hm-ic, .hm-win-h .app-icon { box-shadow: none; }
+.hm-win-h b { font-size: 14px; }
+.hm-win-h button { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--sand); cursor: pointer; font-size: 15px; }
+.hm-win-body { width: 468px; height: 586px; position: relative; overflow: hidden; }
+.hm-win-scale { position: absolute; left: 0; top: 0; width: 390px; height: 488px; transform: scale(1.2); transform-origin: 0 0; }
+.home-btn { position: fixed; top: 10px; left: 46px; z-index: 900; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(0, 0, 0, .06); display: grid; place-items: center; cursor: pointer; }
+.home-btn:hover { box-shadow: 0 0 0 1.5px var(--ink); }

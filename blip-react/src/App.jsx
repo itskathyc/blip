@@ -11,6 +11,8 @@ import { KIT_COLORS } from './components/BlankDeclare/kit';
 import { BREADS } from './data/breads';
 import { AIG_APP } from './data/aiglass';
 import { DBTN_APP, remixPiece } from './data/designButtons';
+import { PLAY_APPS, PLAY_KEYS } from './data/playable';
+import { BAPPS_APP } from './data/bapps';
 import { isMapShop, MAPSHOP_APP } from './data/mapShop';
 import CardHead from './components/Viewer/CardHead';
 import AskModal from './components/Import/AskModal';
@@ -26,6 +28,9 @@ import { STARTERS, topicOf } from './data/starters';
 import { makeCriterion, nextTemplates, splitBy, traitOfPiece } from './data/criteria';
 import { suggestNext } from './data/suggest';
 import { RELATED, NEXT_OF } from './data/related';
+import MakeLeft from './components/Make/MakeLeft';
+import MakeBoard from './components/Make/MakeBoard';
+import { useMake, startMake } from './components/Make/store';
 import { FOUND, FOUND_NEXT, SEED_TURNS, START_TURN, ctxOf } from './data/found';
 import FlowStrip from './components/FlowStrip/FlowStrip';
 import Slide, { Piece } from './components/Slide/Slide';
@@ -97,7 +102,7 @@ let tid = 0;
 const nowStr = () => { const d = new Date(); return '오늘 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const PER_TURN = 3; // A안: 블립은 한 차례에 3개만
 // 첫 화면: 우리가 채워 둔 것 중 서로 다른 주제 3개 (빵집지도 · 수능날 옷차림 · 아이폰듀오)
-const FIRST_FEED = ['app:dbtn', 'app:s5', 'app:s2', 'app:s3']; // Design Buttons → 아이폰듀오 → 수능날 날씨 → 빵집지도
+const FIRST_FEED = [...PLAY_KEYS, 'app:bapps', 'app:dbtn', 'app:s5', 'app:s2', 'app:s3']; // 플레이어블 → 빵 앱 도감 → Design Buttons → 아이폰듀오 → 수능날 날씨 → 빵집지도
 const TODAY = 'today'; // 처음 3개를 묶은 썸네일 '오늘의 제안'
 // 어느 검색에나 붙는 말은 주제를 가르지 않음 ("일본 디저트 추천"이 파리 빵집 '추천'에 걸리지 않게)
 const GENERIC_WORDS = /^(추천|랭킹\d*위?|순위|\d+위|가장|제일|많|먹|best|top)$/i;
@@ -109,48 +114,44 @@ const stem = q => q
 const SHAPE_LABEL = { rect: '사각형', frame: '프레임', line: '선', arrow: '화살표', ellipse: '원', polygon: '다각형', star: '별', pen: '펜', pencil: '연필' };
 
 // variant 'A' (/1): 위 띠 = 블립과 실시간으로 주고받는 얇은 띠(FlowStrip) + 히스토리 전경(.blip). 없으면 기존 Finder 띠
-// 맨 위 히스토리 줄: 트레일을 품고, 2줄 높이까지만 자리 차지. 넘치면 최근 한 줄 + ▾ (풀은 오버레이)
+// 히스토리 (2026-11-30): 맨 위 줄을 없앰. 평소엔 왼쪽 위 작은 시계 하나 — 누르거나 ⌘Y = 왼쪽에서 시트가 열림 (포토샵 히스토리 패널처럼 볼 때만)
+//   트레일은 늘 마운트 (닫혀 있어도 기록은 쌓임). 닫혀 있는 동안 새 기록이 생기면 시계에 점 하나
 function HistBar() {
-  const [full, setFull] = useState(false);
-  const [over, setOver] = useState(false);
-  const [recent, setRecent] = useState('');
-  const [ph, setPh] = useState(0); // 풀로 펼칠 때 자리 지킴 높이 — 뒤 화면이 위로 튀지 않게
-  const bar = useRef(null);
-  const clip = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const sheet = useRef(null);
+  const openRef = useRef(false);
+  openRef.current = open;
   useEffect(() => {
-    const on = e => { const d = e.detail || {}; if (d.label) setRecent(d.label); };
-    addEventListener('blip:act', on);
-    return () => removeEventListener('blip:act', on);
-  }, []);
-  useEffect(() => {
-    const el = clip.current;
-    if (!el) return undefined;
-    const check = () => setOver(el.scrollHeight > el.clientHeight + 4);
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    const t = setInterval(check, 700); // 카드가 자랄 때
-    return () => { ro.disconnect(); clearInterval(t); };
+    const key = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); setOpen(o => !o); setFresh(false); }
+      else if (e.key === 'Escape' && openRef.current) setOpen(false);
+    };
+    const out = e => { if (openRef.current && !sheet.current?.contains(e.target) && !e.target.closest?.('.hb-clock, .tr-menu, .fm, [role="menu"]')) setOpen(false); };
+    // 트레일이 바뀌면(클릭 · 하이라이트 · 행동 무엇이든) 닫혀 있는 동안엔 시계에 점
+    const mo = new MutationObserver(() => { if (!openRef.current) setFresh(true); });
+    if (sheet.current) mo.observe(sheet.current.querySelector('.hb-sheet-body'), { childList: true, subtree: true, characterData: true });
+    addEventListener('keydown', key); addEventListener('pointerdown', out, true);
+    return () => { mo.disconnect(); removeEventListener('keydown', key); removeEventListener('pointerdown', out, true); };
   }, []);
   return (
-    <div className="histbar" ref={bar} style={full ? { minHeight: ph } : undefined}>
-      <div className={'hb-wrap' + (full ? ' full' : '')}>
-        <div className="hb-clip" ref={clip}><Trail /></div>
-        {full && <button className="hb-tg in" onClick={() => setFull(false)} aria-label="접기">▴</button>}
-      </div>
-      {over && !full && (
-        <div className="hb-foot">
-          {recent && <span className="hb-recent">최근 · {recent}</span>}
-          <button className="hb-tg" onClick={() => { setPh(bar.current?.offsetHeight || 0); setFull(true); }} aria-label="풀로 보기">▾</button>
-        </div>
-      )}
-    </div>
+    <>
+      <button className={'hb-clock' + (open ? ' on' : '') + (fresh ? ' fresh' : '')} onClick={() => { setOpen(o => !o); setFresh(false); }}
+        aria-label="히스토리" aria-expanded={open} title="히스토리 (⌘Y)">
+        <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M10 6v4.3l2.8 1.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+      </button>
+      <aside className={'hb-sheet' + (open ? ' open' : '')} ref={sheet} aria-hidden={!open} aria-label="히스토리">
+        <div className="hb-sheet-h"><b>히스토리</b><button className="hb-x" onClick={() => setOpen(false)} aria-label="닫기">×</button></div>
+        <div className="hb-sheet-body"><Trail /></div>
+      </aside>
+    </>
   );
 }
 
-export default function App({ variant, handMode = false, flipbook = false }) {
+export default function App({ variant, handMode = false, flipbook = false, version = 1 }) {
   const A = variant === 'A';
   const NEXT = A ? { ...NEXT_OF, ...FOUND_NEXT, ...TRIP_NEXT } : NEXT_OF;
-  const [apps, setApps] = useState(() => (A ? [...seedApps(), ...TRIP(), ...FOUND(), DBTN_APP(), ...STARTERS(), ...RELATED()] : [...seedApps(), ...STARTERS(), ...RELATED()]));
+  const [apps, setApps] = useState(() => (A ? [...seedApps(), ...TRIP(), ...FOUND(), ...PLAY_APPS.map(f => f()), BAPPS_APP(), DBTN_APP(), ...STARTERS(), ...RELATED()] : [...seedApps(), ...STARTERS(), ...RELATED()]));
   const [projectId, setProjectId] = useState(() => apps[0].id); // 오른쪽(편집)의 내 판. 처음엔 제목 없는 새 판
   const [index, setIndex] = useState(0);
   // A: 왼쪽은 처음부터 채워져 있음 — 서로 다른 주제 3개. 카드뉴스엔 다인 취향에 가장 가까운 것, 나머지는 아래 슬라이더
@@ -162,7 +163,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   const [pIndex, setPIndex] = useState(0);
   const [query, setQuery] = useState('');
   const [seen, setSeen] = useState(() => new Set());
-  const [fresh, setFresh] = useState([]);
+  const [_fresh, setFresh] = useState([]); // 하단 발행 줄 제거(2026-11-30)로 새 장 강조 표시는 지금 안 씀
   const [posts, setPosts] = useState([]); // 불러온 블로그 글 (정적객체)
   const [lastPrimary, setLastPrimary] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -235,7 +236,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   // 생산 영역 = 캔버스 하나 (모드 구분 없음) · 디깅(왼쪽) 접기 · 프레임 자리 · 슬라이더에서 고른 장으로 포커싱
   const [digOpen, setDigOpen] = useState(true);
   const [canvasPos, setCanvasPos] = useState({});
-  const [canvasFocus, setCanvasFocus] = useState(null);
+  const [canvasFocus] = useState(null); // 슬라이더 제거 후 포커스 지정은 안 씀 (장 두 번 누르기 = 가득 보기)
   // 발행 줄(아래 슬라이더) = 캔버스 장들과 별개 — 담긴 칸의 순서가 발행 순서 ('e:…' = 빈 칸).
   //   캔버스에서 만든 장(끌어 선언 · ⌘D 복제)은 저절로 담기지 않음: 장을 꾹 눌러 아래 칸에 끌어다 담는다.
   //   발행 줄에 빈 칸이 남아 있으면 Publish가 막힘 (캔버스에 빈 장이 있는 건 상관없음).
@@ -246,7 +247,6 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     return raw.filter(id => id.startsWith('e:') || project.layers.some(l => l.id === id));
   };
   const setSlots = fn => { const cur = slotsOf(); setPubSlots(m => ({ ...m, [projectId]: fn(cur) })); };
-  const moveSlot = (from, to) => setSlots(sl => { const n = [...sl]; const [x] = n.splice(from, 1); n.splice(to, 0, x); return n; });
   // 캔버스의 장을 꾹 눌러 발행 줄에 놓기: 빈 칸 위 = 그 칸에 담김 · 카드 위 = 그 앞에 끼움 · 줄 위 = 맨 뒤
   const pubAt = (id, at) => {
     setSlots(sl => {
@@ -263,9 +263,20 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     workAct('발행 줄에 담음 · 장 ' + n);
     dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '발행 줄에 담았어요 — 이 줄의 순서대로 발행돼요' } }));
   };
-  const slots = slotsOf();
-  const slotLayers = slots.map(id => (id.startsWith('e:') ? { id, empty: true } : project.layers.find(l => l.id === id)));
-  const slotIndex = slots.indexOf(project.layers[index]?.id);
+  // 발행 줄 슬라이더는 뺌 (2026-11-30, 위브 데모 결정): 출력 표기는 장(노드) 자체에 — 장의 ○발행을 켜면 순서가 붙는다
+  const pubOrder = slotsOf().filter(x => !x.startsWith('e:'));
+  const pubToggle = id => {
+    const cur = slotsOf().filter(x => !x.startsWith('e:'));
+    if (cur.includes(id)) {
+      setSlots(() => cur.filter(x => x !== id));
+      workAct('출력 · 해제');
+    } else {
+      setSlots(() => [...cur, id]);
+      const n = project.layers.findIndex(l => l.id === id) + 1;
+      workAct('출력 · 장 ' + n);
+      dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '출력 ' + (cur.length + 1) + '번 — 이 순서대로 발행돼요' } }));
+    }
+  };
   // 창작 히스토리의 각 줄 = 그 시점의 판 스냅숏 (보기 · 여기까지 내보내기 · 되돌아가기가 씀)
   //   스냅숏은 참조 복사라 가벼움 — 다음 기록이 생기기 전까지의 상태가 그 줄의 시점
   const snapRef = useRef({});
@@ -781,6 +792,22 @@ export default function App({ variant, handMode = false, flipbook = false }) {
     setIndex(i);
   };
   const [askMake, setAskMake] = useState(false);
+  const [askIntent, setAskIntent] = useState(null); // 첫 장을 만들기 전: '프로젝트 의도'를 묻는 모달 ({ at } = 선언한 자리)
+  const mkAll = useMake(); // 만들기 흐름 (2026-12-01): 선언 → 작업 계획(왼쪽 커버 · 오른쪽 세로판) → 작업 진행
+  const mk = version === 2 ? mkAll : null; // 버전 2에서만 (버전 1 = 기존 디깅/생산 그대로)
+  const startWithIntent = t => {
+    updateProject(a => ({ ...a, title: t })); // 의도가 곧 이 판의 이름
+    const at = askIntent?.at;
+    const starter = project.layers.find(l => l.kind === 'blank');
+    if (starter && at) {
+      // 새 판의 빈 장 하나를 선언한 자리로 — 캔버스 출생으로 쳐서 출력엔 저절로 담기지 않음
+      setCanvasPos(ps => ({ ...ps, [starter.id]: { x: at.x, y: at.y, s: at.s ?? 1 } }));
+      canvasBorn.current.add(starter.id);
+    } else addFrame(at);
+    requestAnimationFrame(() => workActRef.current?.('프로젝트 의도 · 선언'));
+    if (version === 2) startMake(t); // 선언 다음 = 블립이 목적을 짐작해 작업 계획부터 보여줌 (버전 2)
+    setAskIntent(null);
+  };
   // 물은 답으로 만들기: 아직 이름 없는 판이면 그 답이 판의 이름이 되고, 새 장을 만들어 블립 제안 콘텐츠로 채움
   const makeNamed = name => {
     if (locked) setTitle(name);
@@ -1106,10 +1133,10 @@ export default function App({ variant, handMode = false, flipbook = false }) {
   // Publish: 반투명 제안까지 모두 확정하고 건넬 링크를 복사
   const share = async () => {
     if (locked) { nudge(); return; }
-    // 발행 줄에 빈 칸이 있으면 발행 불가 (캔버스의 빈 장은 상관없음)
-    const line = slotsOf();
-    if (!line.length || line.some(x => x.startsWith('e:'))) {
-      dispatchEvent(new CustomEvent('blip:toast', { detail: { text: line.length ? '발행 줄에 빈 칸이 있어요 — 장을 꾹 눌러 담거나 − 로 빼 주세요' : '발행 줄이 비어 있어요 — 장을 꾹 눌러 끌어다 담아 주세요' } }));
+    // 출력으로 표기한 장이 하나도 없으면 발행 불가 (캔버스의 빈 장은 상관없음)
+    const line = slotsOf().filter(x => !x.startsWith('e:'));
+    if (!line.length) {
+      dispatchEvent(new CustomEvent('blip:toast', { detail: { text: '발행할 장이 없어요 — 장의 ○발행을 눌러 출력 순서를 매겨 주세요' } }));
       return;
     }
     updateLayers(ls => ls.map(vivid));
@@ -1641,8 +1668,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
 
   return (
     <div className="shell">
-      {/* 히스토리 줄 (2026-11-27): 주소줄처럼 맨 위 전용 줄 — 왼쪽부터, 행동이 시작되면 쌓임.
-          딱 2줄까지만 자리를 차지하고, 넘치면 '최근 ·' 한 줄 + ▾. 풀로 펼치면 z-index로 화면 위에 내려옴 */}
+      {/* 히스토리: 왼쪽 위 시계 → 왼쪽 시트 (자리를 차지하지 않음) */}
       {A && <HistBar />}
       {A && !strip && handMode && (
         /* 위 띠를 숨겨도 /hand의 ✋는 남김: 오른쪽 위 구석에 */
@@ -1683,6 +1709,8 @@ export default function App({ variant, handMode = false, flipbook = false }) {
           {/* 디깅 접기: 화살표만 (접으면 생산 영역이 100% — 다시 여는 ▶는 오른쪽 위에) */}
           <button className="dig-arrow" onClick={() => setDigOpen(false)} title="디깅 접기" aria-label="디깅 접기">◀</button>
           {gpt && gpt.side !== 'right' && <GptPanel key={gpt.id} seed={gpt.seed} from={gpt.from} answer={gptAnswer} onOpen={openTile} onClose={() => setGpt(null)} />}
+          {/* 만들기 흐름: 계획 중엔 단계 커버 슬라이더(디깅을 덮음), 작업 중엔 위에 '필요한 것 같이 찾기' */}
+          {mk && <MakeLeft onSearch={q => (A ? askA(q) : search(q))} contents={tiles} />}
           {/* 왼쪽 윗줄의 Remix 드롭다운은 뺌 (2026-11-27) — 화면 머리(.ch)를 잡아 오른쪽으로 끌어 놓으면 '이 페이지만 / 콘텐츠 전체' */}
           <div className={'stage' + (split ? ' split' : '') + (pairSrc ? ' paired' : '') + (viewOver ? ' view-over' : '')}
             onDragOver={e => { if (!e.dataTransfer.types.includes('text/blip-split')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (!pairOver) setPairOver(true); }}
@@ -1859,24 +1887,16 @@ export default function App({ variant, handMode = false, flipbook = false }) {
           <div className={'stage' + (dropOver ? ' drop-over' : '')} ref={stageRef} onAnimationEnd={e => e.currentTarget.classList.remove('shake')}>
             {/* 무엇을 만들지 선언하기 전(제목 없음)엔 콘텐츠 영역이 아예 없음. 아래 + 하나로 시작.
                 단, 왼쪽에서 뜯어 온 것을 놓으면 그 자리에서 판이 생김 */}
-            {showBoard && (
-              /* 생산 영역 = 캔버스 하나 (선택한 장은 그 자리에서 바로 편집) */
-              <Canvas layers={peek ? peek.snap.layers : project.layers} pos={peek ? peek.snap.pos : canvasPos} setPos={setCanvasPos} focus={canvasFocus}
-                onSelectIndex={id => { const i = project.layers.findIndex(l => l.id === id); if (i >= 0) setIndex(i); }}
-                onDup={dupLayer} onAdd={addFrame} onPub={pubAt} onAct={workAct} onRemove={id => { removeLayer(id); workAct('장 · 삭제'); }} onDeclare={q => askA(q, {}, undefined)} edit={edit} editSel={sel} pieceWiggle={pieceWiggle} onPick={pick}
-                onRename={(id, name) => updateLayer(id, l => ({ ...l, name: name || undefined }))} />
-            )}
+            {/* 생산 영역 = 캔버스 하나, 처음부터 떠 있음 (선언 전엔 빈 캔버스 — 빈칸선언이 시작점).
+                첫 장을 만들려는 순간 '프로젝트 의도'를 묻고, 의도가 곧 이 판의 이름이 된다 (2026-11-30) */}
+            {mk ? <MakeBoard contents={tiles} onOpen={k => { const t = tileByKey(k); if (t) openTile(t); }} /> : <Canvas layers={!showBoard ? [] : (peek ? peek.snap.layers : project.layers)} pos={peek ? peek.snap.pos : canvasPos} setPos={setCanvasPos} focus={canvasFocus}
+              onSelectIndex={id => { const i = project.layers.findIndex(l => l.id === id); if (i >= 0) setIndex(i); }}
+              onDup={dupLayer} onAdd={at => { if (locked && !showBoard) { setAskIntent({ at }); return null; } return addFrame(at); }}
+              onPub={pubAt} onAct={workAct} onRemove={id => { removeLayer(id); workAct('장 · 삭제'); }} onDeclare={q => askA(q, {}, undefined)} edit={edit} editSel={sel} pieceWiggle={pieceWiggle} onPick={pick}
+              pubOrder={pubOrder} onPubToggle={pubToggle}
+              onRename={(id, name) => updateLayer(id, l => ({ ...l, name: name || undefined }))} />}
           </div>
-          {/* 발행 줄: 캔버스 장들과 별개 — 담긴 칸의 순서 = 발행 순서. + = 빈 칸(발행 자리) 추가.
-              캔버스의 장을 꾹 눌러 끌어 내리면 그 칸에 담김. 빈 칸이 남아 있으면 Publish 불가 */}
-          {/* 레이어 슬라이더: 가운데 (벤치 제거 후 단독) */}
-          <div className="slider-mid">
-          <LayerSlider layers={showBoard ? (peek ? peek.snap.slots.map(id => (id.startsWith('e:') ? { id, empty: true } : peek.snap.layers.find(l => l.id === id))).filter(Boolean) : slotLayers) : []} index={slotIndex} active fresh={fresh} canDrop
-            addTitle={showBoard ? '빈 칸 추가 (발행 자리)' : '콘텐츠 만들기'}
-            onGo={i => { const id = slots[i]; if (!id || id.startsWith('e:')) return; const j = project.layers.findIndex(l => l.id === id); if (j >= 0) { setIndex(j); setCanvasFocus({ id, tick: Date.now() }); } }}
-            onAdd={showBoard ? () => { setSlots(sl => [...sl, 'e:' + Date.now()]); workAct('발행 칸 · 추가'); } : () => setImporting(true)}
-            onDropTile={dropTile} onMove={moveSlot} onRemove={(id, i) => setSlots(sl => sl.filter((_, j) => j !== i))} />
-          </div>
+          {/* 하단 발행 줄(슬라이더)과 + 시작점은 뺌 (2026-11-30): 출력 순서는 장의 ○발행 표기로, 시작은 빈칸선언으로 */}
         </section>
       </main>
       <TextThrow source={source && currentKey ? { id: currentKey, title: source.title } : null} />
@@ -1895,6 +1915,7 @@ export default function App({ variant, handMode = false, flipbook = false }) {
       {importing && <AskModal onImport={importUrls} onOk={t => { setTitle(t); if (!A) setPath([]); setQuery(''); }} onClose={() => setImporting(false)} />}
       <HowTo />
       {askMake && <AskModal onImport={importUrls} onOk={makeNamed} onClose={() => setAskMake(false)} />}
+      {askIntent && <AskModal title="프로젝트 의도" placeholder="이 판으로 무엇을 하려는지" ok="시작" onOk={startWithIntent} onClose={() => setAskIntent(null)} />}
     </div>
   );
 }
