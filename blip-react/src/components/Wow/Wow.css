@@ -1,0 +1,351 @@
+/* 블립 3 · wow */
+.wow-desk { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; background: #fff; }
+.wow-desk > .wow-phone { place-self: center; }
+.wow-desk::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: var(--sand); z-index: 0; }
+.wow-phone { z-index: 1; }
+
+/* 오른쪽: 찾은 이스터에그 */
+.wow-found { margin: 64px 20px 16px; border: 1px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.wow-found > header { display: flex; align-items: baseline; gap: 8px; padding: 18px 20px 12px; }
+.wow-found > header b { font-size: 16px; }
+.wow-found > header span { font-size: 12px; font-weight: 700; color: var(--accent); }
+.wow-found-empty { margin: auto; text-align: center; color: var(--mute); font-size: 13px; line-height: 1.7; }
+.wow-found-list { flex: 1; overflow-y: auto; padding: 0 16px 16px; display: grid; gap: 12px; align-content: start; }
+.wow-egg { display: grid; grid-template-columns: 120px 1fr; gap: 14px; padding: 14px; border-radius: 14px; background: var(--sand-2); box-shadow: 0 0 0 1px var(--line); animation: wowIn .25s cubic-bezier(.2, 1, .3, 1); }
+.wow-egg-what { display: grid; gap: 6px; align-content: start; }
+.wow-egg-what img { width: 120px; height: 120px; object-fit: contain; background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.wow-egg-what q { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.wow-egg-what small { font-size: 11px; color: var(--mute); }
+.wow-egg-ph { width: 120px; height: 80px; display: grid; place-items: center; background: #fff; border-radius: 10px; color: var(--mute); font-size: 12px; }
+.wow-egg-ctx { display: grid; gap: 10px; align-content: start; min-width: 0; }
+
+.wow-phone { width: 390px; height: 844px; max-height: calc(100vh - 32px); border-radius: 48px; background: #fff; box-shadow: 0 0 0 10px #111, 0 0 0 11px #333, 0 40px 80px rgba(0, 0, 0, .25); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.wow-status { height: 44px; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 22px; font-size: 14px; font-weight: 600; background: #f6f6f6; }
+.wow-st-l { display: flex; align-items: center; gap: 5px; }
+.wow-st-r { display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
+/* 사파리 주소창 · 아래 도구막대 */
+.wow-url { flex: none; margin: 0 10px 8px; height: 40px; border-radius: 12px; background: #e9e9eb; display: flex; align-items: center; gap: 8px; padding: 0 12px; position: relative; z-index: 5; }
+.wow-desk .wow-screen { background: #f6f6f6; }
+.wow-aa { font-weight: 700; font-size: 16px; color: var(--ink); width: 40px; }
+.wow-aa small { font-size: 11px; }
+.wow-addr { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16.5px; color: var(--ink); }
+.wow-addr svg { color: var(--ink-2); }
+.wow-url > svg { color: var(--ink); flex: none; }
+.wow-tool { flex: none; height: 52px; padding: 0 10px 6px; display: flex; justify-content: space-around; align-items: center; background: #f6f6f6; border-top: 1px solid #ddd; z-index: 5; }
+.wow-tool button { border: 0; background: none; color: #2f7cf6; cursor: pointer; width: 44px; height: 40px; display: grid; place-items: center; }
+.wow-tool button:disabled { color: #b8c8e6; cursor: default; }
+.wow-addme { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 6; border: 0; background: var(--ink); color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 10px 18px; border-radius: 99px; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.wow-screen { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+
+.wow-bar { height: 48px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); background: #fff; z-index: 5; }
+.wow-bar > button:first-child { width: 32px; height: 32px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--ink); }
+.wow-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.wow-title b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wow-title em { font-style: normal; color: var(--accent); }
+.wow-n { flex: none; margin-left: -4px; display: inline-flex; align-items: center; gap: 4px; border: 0; font: inherit; font-size: 11px; font-weight: 800; color: var(--accent); background: #eef4fe; padding: 4px 9px; border-radius: 99px; cursor: pointer; transition: background .15s, color .15s; }
+.wow-n.on { color: #fff; background: var(--accent); }
+.wow-uline.trace { height: auto; background: var(--who-bg, rgba(47, 124, 246, .16)); opacity: 1; border-bottom: 2px solid var(--who, var(--accent)); border-radius: 2px; animation: wowIn .2s; }
+.wow-trace { position: absolute; z-index: 2; pointer-events: none; animation: wowIn .2s; }
+.wow-pill { border: 0; background: var(--sand); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 99px; cursor: pointer; }
+.wow-pill.on, .wow-pill.dark { background: var(--ink); color: #fff; }
+.wow-share { border: 0; background: none; width: 34px; height: 34px; cursor: pointer; color: var(--ink); display: grid; place-items: center; }
+.wow-bar.dark { background: #000; color: #fff; border-color: #222; }
+.wow-bar.dark > button:first-child { color: #fff; }
+.wow-bar.dark b { flex: 1; text-align: center; font-size: 14px; }
+.wow-done { border: 0; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0 6px; }
+
+.wow-wait { flex: 1; display: grid; place-items: center; color: var(--mute); font-size: 13px; }
+.wow-pages { flex: 1; overflow-y: auto; overflow-x: hidden; background: #e9e8e4; }
+.wow-page { position: relative; width: 390px; background: #fff; margin-bottom: 8px; overflow: hidden; }
+.wow-plate { position: absolute; top: 0; height: 100%; }
+.wow-page canvas { display: block; width: 100%; }
+.wow-page .textLayer { z-index: 1; }
+.wow-page .textLayer ::selection { background: rgba(47, 124, 246, .3); }
+.wow-uline { position: absolute; height: 2px; background: var(--who-line, var(--accent)); opacity: .8; border-radius: 2px; pointer-events: none; z-index: 2; }
+.wow-hot { position: absolute; z-index: 3; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.wow-ring { position: absolute; width: 56px; height: 56px; pointer-events: none; transform: rotate(-90deg); }
+.wow-ring circle { fill: rgba(255, 255, 255, .25); stroke: #fff; stroke-width: 4; stroke-dasharray: 151; stroke-dashoffset: 151; animation: wowRing .4s linear forwards; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .5)); }
+@keyframes wowRing { to { stroke-dashoffset: 0; } }
+
+.wow-openic { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+
+/* 말풍선 */
+.wow-bub { position: absolute; z-index: 10; background: #fff; border-radius: 16px; padding: 12px; display: grid; gap: 10px; box-shadow: 0 0 0 1px var(--line), 0 14px 40px rgba(0, 0, 0, .18); animation: wowIn .18s cubic-bezier(.2, 1, .3, 1); user-select: text; -webkit-user-select: text; }
+.wow-bub-tip { position: absolute; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); box-shadow: -1px -1px 0 var(--line); }
+.wow-bub-x { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--mute); font-size: 18px; cursor: pointer; }
+@keyframes wowIn { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+
+.wow-ctx { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.wow-ctx:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.wow-ctx-by { font-size: 11px; color: var(--mute); }
+.wow-ctx p { margin: 0; font-size: 14px; line-height: 1.5; }
+.wow-ctx audio { width: 100%; height: 34px; }
+.wow-ctx video { width: 100%; border-radius: 10px; background: #000; max-height: 220px; }
+.wow-ctx-url { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; font-size: 13px; color: var(--accent); text-decoration: none; background: #eef4fe; padding: 8px 10px; border-radius: 10px; }
+.wow-ctx-url span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 댓글칸 */
+.wow-comp { display: grid; gap: 6px; }
+.wow-comp-row { display: flex; align-items: center; gap: 2px; background: var(--sand); border-radius: 22px; padding: 4px 4px 4px 12px; }
+.wow-comp-text { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink); outline: none; padding: 6px 0; }
+.wow-comp-url { border: 0; background: var(--sand); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 13px; color: var(--ink); outline: none; }
+.wow-ic { border: 0; background: none; width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; color: var(--ink-2); cursor: pointer; }
+.wow-ic.on { color: var(--accent); }
+.wow-send { border: 0; width: 30px; height: 30px; border-radius: 99px; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.wow-send:disabled { background: #cfd2d6; cursor: default; }
+.wow-rec { flex: 1; border: 0; background: none; font: inherit; font-size: 13px; color: #e5484d; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 0; }
+.wow-rec i { width: 8px; height: 8px; border-radius: 99px; background: #e5484d; animation: wowBlink 1s infinite; }
+@keyframes wowBlink { 50% { opacity: .2; } }
+.wow-comp-att { display: flex; gap: 6px; flex-wrap: wrap; }
+.wow-chip { font-size: 12px; background: #eef4fe; color: var(--accent); padding: 4px 4px 4px 10px; border-radius: 99px; display: flex; align-items: center; gap: 2px; }
+.wow-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; }
+
+/* 이미지 편집창 */
+.wow-ied { position: absolute; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; color: #fff; animation: wowIn .2s; }
+.wow-ied-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding-top: 72px; } /* 사진 위치 고정 — 시트가 올라와도 움직이지 않게 */
+.wow-ied-img { position: relative; width: 100%; cursor: crosshair; }
+.wow-ied-img img, .wow-ied-img canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.wow-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 99px; border: 2px solid #fff; animation: wowBlink .8s infinite; }
+.wow-ied-hint { text-align: center; font-size: 13px; color: #aaa; margin: 0; min-height: 26px; }
+.wow-lv { display: inline-flex; gap: 4px; }
+.wow-lv i { font-style: normal; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #222; color: #888; }
+.wow-lv i.on { background: var(--accent); color: #fff; }
+.wow-ied-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 14px 22px; display: grid; gap: 10px; max-height: 52%; overflow-y: auto; box-shadow: 0 -10px 30px rgba(0, 0, 0, .3); animation: wowUp .22s cubic-bezier(.2, 1, .3, 1); }
+@keyframes wowUp { from { transform: translateY(30px); opacity: 0; } }
+
+/* 공유 시트 */
+.wow-sheet-bg { position: absolute; inset: 0; z-index: 30; background: rgba(0, 0, 0, .3); display: flex; align-items: flex-end; }
+.wow-sheet { width: 100%; background: #f2f2f6; border-radius: 20px 20px 0 0; padding: 14px 12px 26px; display: grid; gap: 8px; animation: wowUp .22s cubic-bezier(.2, 1, .3, 1); }
+.wow-sheet button { border: 0; background: #fff; border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 15px; display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: left; }
+.wow-sheet button small { margin-left: auto; color: var(--mute); font-size: 12px; }
+.wow-sheet .wow-cancel { justify-content: center; font-weight: 700; color: var(--accent); }
+.wow-app { width: 34px; height: 34px; border-radius: 9px; background: var(--sand); display: grid; place-items: center; font-size: 17px; }
+.wow-app.msg { background: #34c759; }
+.wow-sheet-file { display: flex; gap: 10px; align-items: center; padding: 4px 4px 8px; }
+.wow-file-ic { width: 36px; height: 44px; border-radius: 6px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; flex: none; }
+.wow-sheet-file b, .wow-file b { display: block; font-size: 14px; }
+.wow-sheet-file small, .wow-file small { font-size: 12px; color: var(--mute); }
+
+/* 메시지 */
+.wow-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.wow-chat-list { flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+.wow-msg { display: flex; }
+.wow-msg.me { justify-content: flex-end; }
+.wow-msg p { margin: 0; max-width: 260px; padding: 9px 13px; border-radius: 18px; background: #e9e9eb; font-size: 14px; line-height: 1.4; }
+.wow-file { border: 0; font: inherit; text-align: left; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; max-width: 270px; animation: wowIn .25s; }
+.wow-file small { color: var(--accent); font-weight: 700; }
+.wow-chat-in { margin: 8px 12px 20px; padding: 9px 14px; border-radius: 99px; box-shadow: 0 0 0 1px var(--line); color: var(--mute); font-size: 14px; }
+
+.wow-toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: rgba(0, 0, 0, .8); color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 99px; z-index: 40; white-space: nowrap; }
+
+/* 바로 검색 — 글자를 드래그하면 오른쪽에 붙음 */
+.wow-search { margin: 0 16px 12px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, .06); padding: 14px; display: grid; gap: 10px; animation: wowIn .25s cubic-bezier(.2, 1, .3, 1); max-height: 46vh; overflow-y: auto; }
+.wow-search > header { display: flex; align-items: center; gap: 8px; }
+.wow-search > header b { font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wow-search > header button { border: 0; background: none; color: var(--mute); font-size: 18px; cursor: pointer; }
+.wow-search-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--accent); flex: none; }
+.wow-search-dot.busy { animation: wowBlink .7s infinite; }
+.wow-sr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 10px; border-radius: 10px; background: var(--sand-2); }
+.wow-sr.top { grid-template-columns: 64px 1fr auto; }
+.wow-sr img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; grid-row: span 2; }
+.wow-sr a { font-size: 13.5px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.wow-sr a:hover { text-decoration: underline; }
+.wow-sr p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); grid-column: 1 / 2; }
+.wow-sr.top p { grid-column: 2 / 3; }
+.wow-sr button { grid-row: 1 / span 2; grid-column: -2 / -1; align-self: center; border: 0; background: var(--ink); color: #fff; font: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.wow-sr button:disabled { background: var(--line); color: var(--mute); cursor: default; }
+.wow-search-more { display: flex; gap: 6px; flex-wrap: wrap; }
+.wow-search-more a { font-size: 12px; color: var(--accent); text-decoration: none; background: #eef4fe; padding: 5px 10px; border-radius: 99px; }
+.wow-search-none { margin: 0; font-size: 12.5px; color: var(--mute); }
+
+/* 제안 카드 추가 */
+.wow-search-thumb { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: var(--sand); flex: none; }
+.wow-search-note { margin: -4px 0 0; font-size: 11.5px; color: var(--mute); }
+.wow-sr.shop { grid-template-columns: 28px 1fr auto; align-items: center; }
+.wow-sr.shop p { grid-column: 2 / 3; }
+.wow-badge { width: 28px; height: 28px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; grid-row: span 2; }
+.wow-sr-t { font-size: 13.5px; }
+.wow-sr.open { grid-template-columns: 1fr; }
+.wow-sr.open > img, .wow-sr.open > .wow-badge { display: none; }
+.wow-att { display: grid; gap: 6px; grid-column: 1 / -1; }
+.wow-att textarea, .wow-ed { width: 100%; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line); padding: 8px 10px; font: inherit; font-size: 13px; color: var(--ink); resize: vertical; outline: none; }
+.wow-att textarea.sub, .wow-ed.sub { font-size: 12.5px; color: var(--ink-2); }
+.wow-att textarea:focus, .wow-ed:focus { box-shadow: 0 0 0 2px var(--accent); }
+.wow-ed-row { display: flex; justify-content: flex-end; gap: 6px; }
+.wow-ed-row button { border: 0; background: var(--sand); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 99px; cursor: pointer; }
+.wow-ed-row button.on { background: var(--ink); color: #fff; }
+.wow-name { display: flex; gap: 6px; }
+.wow-name input { flex: 1; border: 0; border-radius: 10px; background: var(--sand); padding: 9px 12px; font: inherit; font-size: 13px; color: var(--ink); outline: none; }
+.wow-name button { border: 0; background: var(--ink); color: #fff; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.wow-name button:disabled { background: var(--line); color: var(--mute); }
+.wow-ctx-by { display: flex; align-items: center; gap: 4px; }
+.wow-ctx-edit { margin-left: auto; border: 0; background: none; color: var(--mute); font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
+.wow-ctx.editing { display: grid; gap: 6px; }
+.wow-ctx-card { display: grid; gap: 3px; text-decoration: none; color: var(--ink); background: #eef4fe; border-radius: 10px; padding: 9px 11px; min-width: 0; }
+.wow-ctx-card b { font-size: 13px; }
+.wow-ctx-card span { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wow-ctx-card small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--accent); }
+.wow-ctx-card small svg { width: 12px; height: 12px; }
+
+/* 작성자 색 */
+.wow-ctx { border-left: 3px solid var(--who, var(--line)); padding-left: 10px; }
+.wow-who { color: var(--who); font-weight: 800; }
+.wow-who::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: var(--who); margin-right: 4px; vertical-align: 1px; }
+.wow-egg { box-shadow: 0 0 0 1px var(--line), inset 3px 0 0 var(--who, transparent); }
+.wow-legend2 { margin-left: auto; display: flex; gap: 10px; font-size: 11.5px; color: var(--ink-2); }
+.wow-legend2 i { font-style: normal; display: flex; align-items: center; gap: 4px; }
+.wow-legend2 i::before { content: ''; width: 8px; height: 8px; border-radius: 99px; background: var(--who); }
+
+/* 오른쪽 = 대화 */
+.wow-found > header { align-items: center; }
+.wow-thread { display: grid; gap: 10px; padding: 12px 14px 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line); animation: wowIn .25s cubic-bezier(.2, 1, .3, 1); }
+.wow-thread-ref { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.wow-thread-ref img { width: 44px; height: 44px; object-fit: contain; background: var(--sand); border-radius: 8px; }
+.wow-thread-ref span { display: grid; }
+.wow-thread-ref b { font-size: 13px; }
+.wow-thread-ref q { font-size: 14px; font-weight: 700; }
+.wow-thread-ref small { font-size: 11px; color: var(--mute); margin-left: auto; }
+.wow-thread-msgs { display: grid; gap: 8px; }
+.wow-ctx.chat { border-left: 0; padding: 0; border-bottom: 0; gap: 6px; }
+.wow-ctx.chat .wow-msg-body { display: grid; gap: 5px; max-width: 88%; padding: 8px 12px 10px; border-radius: 4px 16px 16px 16px; background: color-mix(in srgb, var(--who) 9%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--who) 22%, transparent); cursor: context-menu; }
+.wow-ctx.chat.own > .wow-msg-body { justify-self: end; border-radius: 16px 4px 16px 16px; }
+.wow-ctx.chat.reply { margin-left: 18px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--who) 35%, transparent); }
+.wow-ctx.chat p { font-size: 13.5px; }
+.wow-msg-body { display: grid; gap: 6px; }
+.wow-reply-in { display: grid; gap: 6px; margin-left: 18px; padding: 8px; border-radius: 12px; background: var(--sand-2); box-shadow: 0 0 0 1px var(--line); }
+.wow-reply-to { font-size: 11.5px; color: var(--mute); }
+.wow-reply-x { justify-self: end; border: 0; background: none; color: var(--mute); font: inherit; font-size: 11.5px; cursor: pointer; }
+.wow-menu { position: fixed; z-index: 1000; min-width: 120px; padding: 5px; border-radius: 10px; background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, .16); display: grid; animation: wowIn .12s; }
+.wow-menu button { border: 0; background: none; text-align: left; font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.wow-menu button:hover { background: var(--accent); color: #fff; }
+.wow-found-tip { margin: 0; padding: 8px 16px 12px; font-size: 11px; color: var(--mute); text-align: center; }
+.wow-thread-ref span small { margin-left: 0; }
+
+/* 인스타그램 게시물 */
+.wow-ig { background: #fff; }
+.wow-ig-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; }
+.wow-ig-head span { color: var(--mute); }
+.wow-ig-head em { margin-left: auto; font-style: normal; color: var(--ink-2); }
+.wow-ig-ava { width: 30px; height: 30px; border-radius: 99px; background: conic-gradient(#feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75); box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 9px #ddd; }
+.wow-ig-photo { position: relative; width: 390px; background: #000; overflow: hidden; }
+.wow-ig-photo > img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+.wow-ig-act { display: flex; gap: 16px; padding: 10px 14px 4px; font-size: 21px; }
+.wow-ig-act em { margin-left: auto; font-style: normal; }
+.wow-ig-cap { margin: 0; padding: 2px 14px 90px; font-size: 13.5px; line-height: 1.5; }
+.wow-file.ig { padding: 6px 12px 6px 6px; }
+.wow-file.ig img { width: 44px; height: 64px; object-fit: cover; border-radius: 10px; }
+.wow-ig-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; background: linear-gradient(45deg, #fa7e1e, #d62976, #962fbf); vertical-align: 0; }
+.wow-sheet-thumb { width: 36px; height: 52px; object-fit: cover; border-radius: 6px; }
+.wow-ig-in { position: relative; }
+
+/* 오른쪽이 넘어가는 상품 페이지 */
+.wow-found[hidden] { display: none; }
+.wow-pp { animation: wowSlide .28s cubic-bezier(.2, 1, .3, 1); }
+@keyframes wowSlide { from { opacity: 0; transform: translateX(24px); } }
+.wow-pp-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.wow-pp-bar button { border: 0; background: var(--sand); font: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 12px; border-radius: 99px; cursor: pointer; color: var(--ink); }
+.wow-pp-url { flex: 1; font-size: 12.5px; color: var(--ink-2); background: var(--sand-2); padding: 7px 12px; border-radius: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wow-pp-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; align-content: start; }
+.wow-pp-from { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--who) 9%, #fff); box-shadow: inset 3px 0 0 var(--who); }
+.wow-pp-from q { color: var(--ink); font-weight: 600; }
+.wow-pp-hero { aspect-ratio: 1; border-radius: 16px; background: radial-gradient(circle at 50% 40%, #fff, #eceae4); display: grid; place-items: center; }
+.wow-pp-hero img { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .18)); }
+.wow-pp-info { display: grid; gap: 10px; align-content: start; }
+.wow-pp-info small { font-size: 12px; font-weight: 700; color: var(--mute); }
+.wow-pp-info h2 { margin: 0; font-size: 19px; line-height: 1.35; }
+.wow-pp-price { display: flex; align-items: baseline; gap: 8px; }
+.wow-pp-price em { font-style: normal; color: #e5484d; font-weight: 800; }
+.wow-pp-price b { font-size: 20px; }
+.wow-pp-price s { color: var(--mute); font-size: 13px; }
+.wow-pp-info > p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.wow-pp-opt { display: flex; align-items: center; gap: 6px; }
+.wow-pp-opt span { width: 48px; font-size: 12px; color: var(--mute); }
+.wow-pp-opt button { border: 0; min-width: 38px; height: 32px; border-radius: 8px; background: var(--sand); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--ink); }
+.wow-pp-opt button.on { background: var(--ink); color: #fff; }
+.wow-pp-opt .sw { min-width: 26px; width: 26px; height: 26px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.wow-pp-opt .sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.wow-pp-buy { display: flex; gap: 8px; margin-top: 6px; }
+.wow-pp-buy button { border: 0; height: 44px; border-radius: 12px; font: inherit; font-weight: 800; cursor: pointer; }
+.wow-pp-buy .ghost { width: 44px; background: var(--sand); font-size: 18px; }
+.wow-pp-buy .main { flex: 1; background: var(--ink); color: #fff; font-size: 14px; }
+.wow-pp-note { font-size: 11px !important; color: var(--mute) !important; }
+
+/* 공유: 블립이 고른 받는 사람 */
+.wow-sug { display: grid; gap: 2px; padding: 4px 6px 0; }
+.wow-sug b { font-size: 13px; }
+.wow-sug small { font-size: 11.5px; color: var(--accent); }
+.wow-sug.other small { color: var(--mute); }
+.wow-people { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; }
+.wow-sheet .wow-people button { flex-direction: column; gap: 6px; width: 76px; padding: 10px 4px; font-size: 12px; justify-content: center; background: #fff; }
+.wow-ava { width: 48px; height: 48px; border-radius: 99px; display: grid; place-items: center; font-size: 24px; flex: none; }
+.wow-ava.sm { width: 28px; height: 28px; font-size: 15px; }
+.wow-msg.sys { justify-content: center; }
+.wow-msg.sys p { background: none; color: var(--mute); font-size: 12px; text-align: center; }
+.wow-find { border: 0; border-radius: 12px; background: #fff; padding: 11px 14px; font: inherit; font-size: 14px; color: var(--ink); outline: none; box-shadow: 0 0 0 1px var(--line); }
+.wow-find:focus { box-shadow: 0 0 0 2px var(--accent); }
+
+/* 홈 인디케이터 · 홈 화면 */
+.wow-homebar { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 99px; background: #111; border: 0; padding: 0; z-index: 50; cursor: pointer; opacity: .85; }
+.wow-homebar:hover { opacity: 1; box-shadow: 0 0 0 6px rgba(0, 0, 0, .06); }
+.wow-phone.home { background: linear-gradient(160deg, #1d3b6e, #6b4ea0 55%, #e58a6b); }
+.wow-phone.home .wow-status { background: transparent; color: #fff; }
+.wow-phone.home .wow-screen { background: transparent; }
+.wow-phone.home .wow-homebar { background: #fff; }
+.wow-home { flex: 1; display: flex; flex-direction: column; padding: 24px 22px 26px; }
+.wow-home-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 10px; }
+.wow-app-ic { border: 0; background: none; display: grid; justify-items: center; gap: 6px; color: #fff; font: inherit; font-size: 11.5px; cursor: pointer; }
+.wow-app-ic span { width: 60px; height: 60px; border-radius: 15px; display: grid; place-items: center; font-size: 30px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+.wow-app-ic:disabled { cursor: default; opacity: .75; }
+.wow-dock { margin-top: auto; display: flex; justify-content: center; gap: 24px; padding: 14px; border-radius: 28px; background: rgba(255, 255, 255, .25); backdrop-filter: blur(16px); }
+/* 메시지 목록 */
+.wow-threads { flex: 1; overflow-y: auto; }
+.wow-thread-row { width: 100%; border: 0; background: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 16px; text-align: left; font: inherit; cursor: pointer; border-bottom: 1px solid var(--line); }
+.wow-thread-row > span:last-child { display: grid; min-width: 0; gap: 2px; }
+.wow-thread-row b { font-size: 15px; }
+.wow-thread-row small { font-size: 13px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 탭 */
+.wow-tabbtn { position: relative; }
+.wow-tabbtn i { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--accent); color: #fff; font-style: normal; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.wow-tabs { flex: 1; display: flex; flex-direction: column; background: #2b2b2e; }
+.wow-tabs-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 18px 14px; align-content: start; }
+.wow-tabcard { border-radius: 14px; background: #fff; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
+.wow-tabcard.on { box-shadow: 0 0 0 3px var(--accent); }
+.wow-tabcard-h { display: flex; align-items: center; gap: 4px; padding: 8px 10px; background: #f2f2f6; }
+.wow-tabcard-h b { flex: 1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wow-tabcard-h button { border: 0; background: none; font-size: 16px; color: var(--mute); cursor: pointer; }
+.wow-tabcard-body { height: 150px; display: grid; place-items: center; align-content: center; gap: 4px; padding: 10px; text-align: center; }
+.wow-tabcard-body img { width: 60px; height: 90px; object-fit: cover; border-radius: 8px; }
+.wow-tabcard-body small { font-size: 10.5px; color: var(--mute); }
+.wow-tabs-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px 26px; color: #fff; font-size: 13px; }
+.wow-tabs-bar button { border: 0; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+/* ◀ Safari 돌아가기 */
+.wow-st-back { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--accent); cursor: pointer; text-align: left; }
+.wow-sheet-bg.clear { background: transparent; }
+.wow-addme { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 리믹스 앱 */
+.wow-rmx { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #f6f6f6; }
+.wow-rmx .wow-title { gap: 6px; }
+.wow-rmx-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; align-content: start; }
+.wow-rmx-card { border: 0; background: #fff; border-radius: 16px; padding: 10px; display: grid; gap: 8px; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 0 0 1px var(--line); align-content: start; }
+.wow-rmx-card:hover { box-shadow: 0 0 0 2px var(--accent); }
+.wow-rmx-card b { font-size: 12.5px; line-height: 1.35; }
+.wow-rmx-card.new { min-height: 210px; place-content: center; justify-items: center; text-align: center; background: transparent; box-shadow: inset 0 0 0 2px #c9c9cf; border: 0; outline: 0; background-image: none; }
+.wow-rmx-card.new { box-shadow: none; border: 2px dashed #c3c3c9; }
+.wow-rmx-card.new small { font-size: 11px; color: var(--mute); }
+.wow-rmx-plus { width: 46px; height: 46px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 28px; line-height: 1; display: grid; place-items: center; }
+.wow-rmx-thumb { position: relative; height: 130px; border-radius: 10px; background: var(--sand); display: grid; place-items: center; overflow: hidden; }
+.wow-rmx-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.wow-rmx-thumb em { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--accent); padding: 2px 7px; border-radius: 99px; }
+.wow-rmx-who { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+.wow-rmx-who i { width: 22px; height: 22px; border-radius: 99px; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; margin-right: -5px; }
+.wow-rmx-who small { margin-left: 10px; font-size: 11px; color: var(--ink-2); }
+.wow-rmx-sub { font-size: 11px; color: var(--mute); margin-top: -4px; }
+.wow-rmx-empty { grid-column: 2; align-self: center; margin: 0; font-size: 12px; line-height: 1.6; color: var(--mute); }
+
+/* 리믹스 버튼 상태 */
+.wow-rxbtn { border-radius: 12px !important; }
+.wow-rxbtn.on { background: var(--accent) !important; color: #fff !important; }
+.wow-rxbtn.paused { box-shadow: inset 0 0 0 2px var(--accent); }
+.wow-rxchip { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--accent); background: #eef4fe; padding: 4px 9px; border-radius: 99px; }
+.wow-rxchip.on { color: #fff; background: var(--accent); }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import App from './App.jsx';
 import Home from './components/Home/Home';
+import Wow from './components/Wow/Wow';
 import { useMake, closeMake } from './components/Make/store';
 import './components/Home/Home.css';
 
@@ -18,7 +19,8 @@ export default function Root({ handMode, flipbook }) {
   useEffect(() => { try { localStorage.setItem('blip.ver', String(v)); } catch { /* 저장 못 해도 됨 */ } }, [v]);
   let body;
   if (v === 2 && !mk) body = <Home />;
-  else if (v === 3 || v === 4) body = <div className="ver-soon"><b>버전 {v}</b><span>준비 중이에요</span></div>;
+  else if (v === 3) body = <Wow />;
+  else if (v === 4) body = <div className="ver-soon"><b>버전 {v}</b><span>준비 중이에요</span></div>;
   else body = <App key={v} variant="A" handMode={handMode} flipbook={flipbook} version={v} />;
   return (
     <>
@@ -30,7 +32,7 @@ export default function Root({ handMode, flipbook }) {
         </button>
       )}
       <div className="ver-bar" role="group" aria-label="버전">
-        {[1, 2, 3, 4].map(n => <button key={n} className={v === n ? 'on' : ''} onClick={() => setV(n)} aria-pressed={v === n} title={['', '디깅 · 생산', '홈 → 만들기 흐름', '준비 중', '준비 중'][n]}>{n}</button>)}
+        {[1, 2, 3, 4].map(n => <button key={n} className={v === n ? 'on' : ''} onClick={() => setV(n)} aria-pressed={v === n} title={['', '디깅 · 생산', '홈 → 만들기 흐름', 'wow · 맥락 숨기기', '준비 중'][n]}>{n}</button>)}
       </div>
     </>
   );

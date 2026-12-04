@@ -1,7 +1,8 @@
 // 왼쪽: 계획 중엔 '앨범 커버처럼 넘어가는 단계 슬라이더', 작업 중엔 '작업에 필요한 것 같이 찾기'(히스토리 · 인터넷)
 import { useEffect, useRef, useState } from 'react';
-import { useMake, coverList, setFocus, toggleStage, setSkip, why, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, editWhy } from './store';
-import { HIST, PHOTO_FILTERS, PHOTOS, DIGS, WEB_HITS, CLIPS } from './makeData';
+import { createPortal } from 'react-dom';
+import { useMake, coverList, setFocus, toggleStage, setSkip, why, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, editWhy, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh } from './store';
+import { HIST, PHOTO_FILTERS, PHOTOS, DIGS, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
 import Slide from '../Slide/Slide';
 import './Make.css';
 
@@ -14,6 +15,7 @@ function Mini({ id }) {
     gather: <g fill={g}>{[[20, 22], [40, 34], [62, 20], [78, 40], [30, 48], [54, 50]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" />)}</g>,
     form: <g fill="none" stroke={g} strokeWidth="3"><rect x="14" y="14" width="30" height="40" rx="4" /><rect x="52" y="14" width="34" height="18" rx="4" /><rect x="52" y="36" width="34" height="18" rx="4" /></g>,
     script: <g fill={g}><rect x="14" y="16" width="70" height="5" rx="2.5" /><rect x="14" y="28" width="52" height="5" rx="2.5" /><rect x="14" y="40" width="64" height="5" rx="2.5" /><rect x="14" y="52" width="40" height="5" rx="2.5" /></g>,
+    rule: <g fill="none" stroke={g} strokeWidth="3" strokeLinecap="round"><path d="M16 20h68M16 34h68M16 48h68" /><circle cx="36" cy="20" r="5" fill={g} /><circle cx="62" cy="34" r="5" fill={g} /><circle cx="28" cy="48" r="5" fill={g} /></g>,
     check: <g fill="none" stroke={g} strokeWidth="3" strokeLinecap="round"><path d="M16 22l5 5 9-10M16 44l5 5 9-10" /><path d="M40 22h44M40 44h34" /></g>,
     music: <g fill={g}>{[10, 22, 16, 30, 12, 26, 18, 8, 24].map((h, i) => <rect key={i} x={14 + i * 8} y={38 - h / 2} width="4" height={h} rx="2" />)}</g>,
     thumb: <g><rect x="22" y="10" width="56" height="48" rx="5" fill="none" stroke={g} strokeWidth="3" /><circle cx="50" cy="34" r="10" fill={g} /></g>,
@@ -32,7 +34,52 @@ const MODE = {
   own: { i: '✎', t: '내 과정', d: '다인이 직접 넣은 단계' },
 };
 const modeOf = s => (s.id !== 'purpose' && !s.on ? 'sug' : s.custom ? 'own' : null);
-const EXAMPLES = ['타겟 오디언스 설정', '빵집에 전화해서 확인', '사진 촬영'];
+const EXAMPLES = ['친구들 페르소나로 앱 시뮬레이션', '타겟 오디언스 설정', '빵집에 전화해서 확인', '사진 촬영'];
+
+/* 누구를 위해가 확정돼서 바뀐 단계: 처음 한 번은 커버가 붉게 바뀌며 무엇이 바뀌었는지 말하고, 그 뒤엔 모서리에 작은 표시만 남음 */
+function Cause({ M, s }) {
+  const cs = M.changes.filter(x => x.sid === s.id);
+  if (!cs.length) return null;
+  const p = M.people.find(x => x.id === cs[0].by);
+  return <span className="mk-cv-by" title={cs.map(c => c.did).join('\n')}><i>{p?.e.join('')}</i>{cs[0].kind === 'add' ? '새로' : '바뀜'}</span>;
+}
+const toLabel = to => (to.kind === 'node' ? `재료 방식에 ‘${to.node}’ 추가` : to.kind === 'trans' ? '번역 단계가 생겨요' : `‘${to.after}’로 바뀜`);
+
+/* 왼쪽 · 조건에 맞는 타겟 디깅: 말로 적으면 칸으로 나뉘고, 블립이 찾은 것마다 흐름에서 무엇이 바뀌는지 미리 보여줌 */
+function TargetDig({ M }) {
+  const t = M.tgt, ks = Object.keys(t.conds), finds = ks.length ? TGT_FINDS : [];
+  const chg = finds.filter(x => x.to && t.finds.includes(x.id));
+  return (
+    <div className="mk-left src mk-tg">
+      <div className="mk-src-h"><b>🎯 조건에 맞는 타겟</b><button className="mk-src-x" onClick={closeTarget} aria-label="닫기">×</button></div>
+      <div className="mk-tg-in">
+        <textarea value={t.text} onChange={e => setTgtText(e.target.value)} placeholder="어떤 사람들인지 말로 적어 주세요" spellCheck="false" rows={2} aria-label="타겟 조건" autoFocus />
+        {!t.text && <button className="ex" onClick={() => setTgtText(TGT_EXAMPLE)}>예: {TGT_EXAMPLE}</button>}
+      </div>
+      <div className="mk-tg-slots">
+        {TGT_KEYS.map(k => (
+          <label key={k} className={t.conds[k] ? 'on' : ''}>
+            <span className="k">{k}</span>
+            <span className="v"><i>{t.conds[k]?.e || ''}</i><input value={t.conds[k]?.v || ''} placeholder="____" onChange={e => setTgtCond(k, e.target.value)} spellCheck="false" aria-label={k} /></span>
+          </label>
+        ))}
+      </div>
+      {finds.length > 0 && <div className="mk-tg-finds">
+        <span className="mk-k">블립이 찾은 것 · 남길 것만 체크</span>
+        {finds.map(x => { const on = t.finds.includes(x.id); return (
+          <button key={x.id} className={'mk-tg-f' + (on ? ' on' : '')} onClick={() => toggleFind(x.id)} aria-pressed={on}>
+            <span className="ck" />
+            <span className="b"><b>{x.t}</b><em>{x.s}</em>{x.to && <span className="to">→ {toLabel(x.to)}</span>}</span>
+            <span className="src">{x.src}</span>
+          </button>); })}
+      </div>}
+      <div className="mk-src-bar on">
+        <span>{ks.length ? `확정하면 흐름에서 ${chg.length}가지가 바뀌어요` : '조건을 적으면 블립이 같이 찾아요'}</span>
+        <button className="mk-btn" disabled={!ks.length} onClick={makeTarget}>이 타겟 만들기</button>
+      </div>
+    </div>
+  );
+}
 
 function Covers({ M }) {
   const list = coverList(M);
@@ -64,12 +111,16 @@ function Covers({ M }) {
     addEventListener('pointermove', mv); addEventListener('pointerup', up);
   };
   const planning = M.phase === 'planrun';
+  const fresh = id => M.changes.some(c => c.sid === id && c.fresh);
+  const anyFresh = M.changes.some(c => c.fresh);
+  useEffect(() => { if (anyFresh) { const t = setTimeout(ackFresh, 4200); return () => clearTimeout(t); } }, [anyFresh]);
   const on = list.filter(s => s.id === 'purpose' || s.on);
   const w = cur.id === 'purpose' ? ['블립이 다인의 기록으로 짐작한 목적이에요. 모든 단계가 이 기준으로 움직여요.', '누구에게 · 무엇을 위해 · 어디까지 · 몇 곳 · 기준'] : why(cur.id);
   const mode = modeOf(cur), mi = MODE[mode];
   const add = v => { if (v.trim()) { addStage(v); setAdding(false); } };
   const [cm, setCm] = useState(null); // 커버 우클릭 메뉴
   const [ew, setEw] = useState(false); // 설명 고치는 중
+  const [drop, setDrop] = useState(null); // 단계 빼기 전에 묻기
   useEffect(() => setEw(false), [cur.id]);
   useEffect(() => { const c = () => setCm(null); addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, []);
   return (
@@ -101,12 +152,14 @@ function Covers({ M }) {
             zIndex: 50 - ad, opacity: dealt ? (ad > 4 ? 0 : 1) : 0,
           };
           return (
-            <button key={s.id} className={'mk-cover' + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '')} style={{ ...style, '--c': s.c }}
+            <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '')} style={{ ...style, '--c': s.c }}
               onClick={() => (d === 0 ? null : setFocus(i))} onPointerDown={d === 0 ? grab : undefined} onContextMenu={e => { if (s.id === 'purpose' || !s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
               <span className="mk-cv-n">{s.id === 'purpose' ? '00' : s.on ? String(on.findIndex(x => x.id === s.id)).padStart(2, '0') : '—'}</span>
               <span className="mk-cv-t">{s.t}</span>
               <Mini id={s.id} />
-              <span className="mk-cv-a">{s.ag}</span>
+              {fresh(s.id) ? <span className="mk-cv-msg">{M.changes.filter(c => c.sid === s.id && c.fresh).map(c => c.did).join(' · ')}</span>
+                : <span className="mk-cv-a">{s.was && <s>{s.was}</s>}{s.ag}</span>}
+              {s.by && <Cause M={M} s={s} />}
               {b && <span className={'mk-cv-b ' + md} title={b.d}>{b.i} {b.t}</span>}
               {s.skip && s.on && <span className="mk-cv-b auto" title="우클릭으로 바꿀 수 있어요">블립에게 맡김</span>}
             </button>
@@ -117,6 +170,14 @@ function Covers({ M }) {
         <div className="mk-ctx fixed" style={{ left: cm.x, top: cm.y }} onPointerDown={e => e.stopPropagation()}>
           <button onClick={() => { setSkip(st.id, !st.skip); setCm(null); }}>{st.skip ? '맡김 취소 · 직접 하기' : '블립에게 실행 맡기기'}<small>{st.t}</small></button>
         </div>); })()}
+      {drop && createPortal(
+        <div className="mk-modal-bg" onPointerDown={e => { if (e.target === e.currentTarget) setDrop(null); }} onKeyDown={e => { if (e.key === 'Escape') setDrop(null); }}>
+          <div className="mk-modal" role="alertdialog" aria-modal="true" aria-labelledby="mk-drop-t">
+            <b id="mk-drop-t">‘{drop.t}’ 단계를 뺄까요?</b>
+            <p>슬라이더와 작업 흐름에서 빠져요. 필요하면 ‘＋ 추가할 단계’로 다시 넣을 수 있어요.</p>
+            <div className="bt"><button autoFocus onClick={() => setDrop(null)}>취소</button><button className="danger" onClick={() => { dropStage(drop.id); setDrop(null); }}>빼기</button></div>
+          </div>
+        </div>, document.body)}
       {!planning && (
         <div className="mk-legend"><em>커버를 좌우로 끌면 순서가 바뀌어요</em></div>
       )}
@@ -128,8 +189,9 @@ function Covers({ M }) {
             {mi && <span className={'mk-ctl-badge ' + mode} title={mi.d}>{mi.i} {mi.t}</span>}
             <span className="sp" />
             {cur.id !== 'purpose' && (cur.on
-              ? <button className="mk-ch no" onClick={() => toggleStage(cur.id)} title="이 단계 빼기">− 빼기</button>
-              : <button className="mk-ch on" onClick={() => toggleStage(cur.id)}>＋ 넣기</button>)}
+              ? <button className="mk-ch no" disabled={cur.status !== 'wait'} onClick={() => setDrop(cur)} title={cur.status === 'wait' ? '이 단계 빼기' : '이미 시작한 단계는 뺄 수 없어요'}>− 빼기</button>
+              : <><button className="mk-ch on" onClick={() => toggleStage(cur.id)}>＋ 넣기</button>
+                  <button className="mk-ch no" onClick={() => setDrop(cur)} title="이 제안 빼기">− 빼기</button></>)}
           </div>
           {ew && cur.id !== 'purpose'
             ? <textarea className="mk-ctl-why edit" autoFocus defaultValue={w[0]} spellCheck="false" aria-label="설명 고치기"
@@ -239,28 +301,40 @@ function Photos({ M }) {
   );
 }
 
+/* 저장 기록: 여러 장을 한 번에 펼쳐 둠 (크게 · 가운데). 카드를 끌어 오른쪽 '모은 것'에 놓거나 눌러 고른 뒤 ⌘C */
+function SavedCard({ d, on, took, pick }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(312);
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className={'mk-svg-it' + (on ? ' on' : '')} onClick={pick}>
+      <div className="mk-sv-card" ref={ref} {...drag({ kind: 'saved', key: d.key, title: d.tile.title })} title="끌어서 오른쪽 ‘모은 것’에 놓기">
+        <span className="mk-sv-saved">{took ? '✓ 모았어요' : '✓ 저장됨'}</span>
+        <div className="mk-sv-scale" style={{ transform: `scale(${w / 390})` }}><Slide layer={d.tile.cover} play /></div>
+      </div>
+      <div className="mk-sv-info">
+        <b>{d.tile.title}</b><span className="mk-sub">{d.tile.by}</span>
+        <div className="mk-cd-picks">{d.picks.map(pk => { const id = typeof pk === 'string' ? pk : pk.id, p = P(id); return <span key={id} className="mk-tag src">{p ? `${p.n} · ${p.b}` : `${pk.n} · ${pk.b}`}</span>; })}</div>
+      </div>
+    </div>
+  );
+}
 function Saved({ M, contents }) {
   const list = DIGS.map(d => ({ ...d, tile: contents?.find(t => t.key === d.key) })).filter(d => d.tile);
   const [i, setI] = useState(0);
   const d = list[Math.min(i, list.length - 1)];
   useCopy(() => (d ? { kind: 'saved', key: d.key, title: d.tile.title } : null));
   if (!d) return <div className="mk-src-body"><span className="mk-sub">저장한 콘텐츠가 없어요</span></div>;
-  const took = M.collect.some(c => c.key === d.key);
   return (
     <div className="mk-src-body saved">
-      <div className="mk-sv">
-        <button className="mk-sv-nav" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="이전">‹</button>
-        <div className="mk-sv-card" {...drag({ kind: 'saved', key: d.key, title: d.tile.title })} title="끌어서 오른쪽 ‘모은 것’에 놓기">
-          <span className="mk-sv-saved">✓ 저장됨</span>
-          <div className="mk-sv-scale"><Slide layer={d.tile.cover} play /></div>
-        </div>
-        <button className="mk-sv-nav" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} aria-label="다음">›</button>
+      <div className="mk-svg">
+        {list.map((x, j) => <SavedCard key={x.key} d={x} on={j === i} took={M.collect.some(c => c.key === x.key)} pick={() => setI(j)} />)}
       </div>
-      <div className="mk-sv-info">
-        <b>{d.tile.title}</b><span className="mk-sub">{d.tile.by} · {i + 1}/{list.length}</span>
-        <div className="mk-cd-picks">{d.picks.map(pk => { const id = typeof pk === 'string' ? pk : pk.id, p = P(id); return <span key={id} className="mk-tag src">{p ? `${p.n} · ${p.b}` : `${pk.n} · ${pk.b}`}</span>; })}</div>
-        <div className="mk-drag-hint">{took ? '✓ 모았어요' : '카드를 끌어 오른쪽 ‘모은 것’에 놓아요 →'}</div>
-      </div>
+      <div className="mk-drag-hint">카드를 끌어 오른쪽 ‘모은 것’에 놓아요 · 눌러 고르고 ⌘C도 돼요 →</div>
     </div>
   );
 }
@@ -338,7 +412,7 @@ function Source({ M, contents }) {
         ))}
       </div>
       <div className="mk-src-h">
-        <b>수집 · {(M.kind === 'reel' ? SRC_REEL : SRC_T)[M.src]}</b>
+        <b>재료 · {(M.kind === 'reel' ? SRC_REEL : SRC_T)[M.src]}</b>
         <span className="mk-seg sm">{Object.entries(M.kind === 'reel' ? SRC_REEL : SRC_T).map(([k, t]) => <button key={k} className={M.src === k ? 'on' : ''} onClick={() => setSrc(k)}>{t}</button>)}</span>
         <button className="mk-src-x" onClick={() => setSrc(null)} aria-label="닫기" title="슬라이더로 돌아가기">×</button>
       </div>
@@ -353,6 +427,7 @@ function Source({ M, contents }) {
 export default function MakeLeft({ onSearch, contents }) {
   const M = useMake();
   if (!M) return null;
+  if (M.tgt && M.phase !== 'planrun') return <TargetDig M={M} />;
   if (M.src && M.phase !== 'planrun') return <Source M={M} contents={contents} />;
   if (M.phase === 'planrun' || M.phase === 'plan') return <Covers M={M} />;
   return <Dig M={M} onSearch={onSearch} />;

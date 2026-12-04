@@ -9,7 +9,8 @@ export const Q = {
   why: { n: '②', t: '무엇을 위한 콘텐츠인가요', o: { travel: '다음 여행지 고르기', archive: '먹은 빵 정리', study: '나라별 빵 공부' }, guess: 'travel', why: '최근 저장 32개 중 21개가 해외 빵이에요' },
   scope: { n: '③', t: '어디까지 담을까요', o: { ate: '먹어 본 곳만', mix: '가 보고 싶은 곳까지', any: '블립이 찾은 곳까지' }, guess: 'mix', why: '가 보고 싶다고 저장한 곳이 5곳 있어요' },
   count: { n: '④', t: '몇 곳 정도요', o: { 5: '5곳', 8: '8곳', 12: '12곳' }, guess: '8', why: '지난 지도 글이 평균 7~9곳이었어요' },
-  care: { n: '⑤', t: '무엇을 기준으로 고를까요', multi: true, o: { morning: '아침 빵', queue: '줄 서는 곳', source: '출처 확실', photo: '사진' }, guess: ['morning', 'source'], why: '빵집 방문 평균 오전 9시 · 출처 없는 글은 저장하지 않았어요' },
+  care: { n: '⑤', t: '무엇을 기준으로 고를까요', multi: true, o: { morning: '아침 빵', queue: '줄 서는 곳', source: '출처 확실', photo: '사진' },
+    qs: { morning: '아침 일찍 여는 빵집 위주로 고를까요?', queue: '줄 서는 유명한 곳도 넣을까요?', source: '출처가 두 곳 이상 확인된 곳만 넣을까요?', photo: '내가 찍은 사진이 있는 곳을 먼저 넣을까요?' }, guess: ['morning', 'source'], why: '빵집 방문 평균 오전 9시 · 출처 없는 글은 저장하지 않았어요' },
 };
 export const WHO = { reader: '빵서관 독자에게', me: '나에게', friend: '여행 갈 친구에게' };
 export const WHYT = { travel: '다음 여행지를 고르게 돕는', archive: '내가 먹은 빵을 정리한', study: '나라별 빵을 공부하는' };
@@ -31,19 +32,18 @@ export const CANDS = [
 ];
 export const BG = ['#a7763d', '#8d6c48', '#c39a52', '#b9853e', '#9c7a51', '#6b5a45', '#7d6a50', '#b07f45', '#8a6a3c', '#94704a', '#a5804f', '#7a5f40'];
 
-/* 단계. 목적(plan)은 늘 첫 칸 · 뺄 수 없음. opt = 처음엔 빠져 있고 커버 +로 넣을 수 있는 단계 */
+/* 단계. 목적(plan)은 늘 첫 칸 · 뺄 수 없음. 형태는 결과 창으로, 대본은 빵 지도엔 필요 없어서 뺌. opt = 처음엔 빠져 있고 커버 +로 넣을 수 있는 단계 */
 export const STAGES = [
-  { id: 'gather', t: '수집', ag: '수집 에이전트', c: '#f2b35a', uses: '③④⑤', logs: ['내 사진첩 2019–2024 훑는 중', '“가 보고 싶다” 저장 5곳 확인 중', '각국 관광청·제과 협회 찾는 중', '후보 12곳을 기준에 비춰 봤어요'] },
-  { id: 'form', t: '형태', ag: '구성 에이전트', c: '#7fb8f0', uses: '①②', logs: ['넣은 곳들의 성격 보는 중', '비슷한 목적의 콘텐츠 형태 비교 중', '형태 후보를 준비했어요'] },
-  { id: 'script', t: '대본', ag: '글 에이전트', c: '#9bd48a', uses: '①②', logs: ['다인의 지난 글 48편 말투 읽는 중', '곳마다 한 줄 쓰는 중', '초안을 다 썼어요'] },
-  { id: 'check', t: '점검', ag: '점검 에이전트', c: '#e79bb8', uses: '④⑤', logs: ['완성본을 장면별로 보는 중', '기준 ④⑤와 맞춰 보는 중', '확인할 것을 찾았어요'] },
+  { id: 'gather', t: '재료', ag: '재료 에이전트', c: '#f2b35a', uses: '③④⑤', logs: ['사진첩에서 위치가 찍힌 빵 사진 찾는 중', '카드 결제에서 베이커리 찾는 중', '내 글 48편에서 빵집 이름 찾는 중', '같은 빵집끼리 합치는 중', '사진으로 빵 알아보는 중', '후보 12곳을 기준에 비춰 봤어요'] },
+  { id: 'rule', t: '규칙', ag: '규칙 에이전트', c: '#7fb8f0', uses: '③④⑤', logs: ['다인의 지난 기준 읽는 중', '모은 재료에 기준 비춰 보는 중', '규칙을 정리했어요'] },
+  { id: 'check', t: '결과', ag: '결과 에이전트', c: '#e79bb8', uses: '④⑤', logs: ['완성본을 장면별로 보는 중', '기준 ④⑤와 맞춰 보는 중', '확인할 것을 찾았어요'] },
   { id: 'music', t: '음악', ag: '음악 에이전트', c: '#8fd3c7', uses: '①②', opt: true, logs: ['분위기에 맞는 곡 찾는 중', '15초 길이로 다듬는 중', '후보 3곡을 골랐어요'],
     choose: { t: '배경 음악', o: ['잔잔한 피아노', '파리 아코디언', '음악 없음'], hint: '예: 비 오는 아침 같은 재즈' } },
   { id: 'thumb', t: '썸네일', ag: '디자인 에이전트', c: '#f4a3a3', uses: '①', opt: true, logs: ['넣은 곳의 사진 모으는 중', '표지 구성 3개 만드는 중', '표지 후보를 준비했어요'],
     choose: { t: '표지', o: ['바게트 크게', '지도 한 장', '글자만'], hint: '예: 빵 세 개를 나란히' } },
   { id: 'trans', t: '번역', ag: '번역 에이전트', c: '#b5b0e8', uses: '①', opt: true, logs: ['문장 길이 맞추는 중', '빵 이름 표기 확인 중', '번역을 준비했어요'],
     choose: { t: '언어', o: ['영어', '일본어', '번역 안 함'], hint: '예: 프랑스어도 같이' } },
-  { id: 'publish', t: '마무리', ag: '편집 에이전트', c: '#c4a3f0', uses: '①②', logs: ['제목 후보 만드는 중', '표지 고르는 중', '발행 준비가 끝났어요'] },
+  { id: 'publish', t: '저장', ag: '저장 에이전트', c: '#c4a3f0', uses: '①②', logs: ['제목 후보 만드는 중', '표지 고르는 중', '발행 준비가 끝났어요'] },
 ];
 
 export const FORM = {
@@ -110,10 +110,14 @@ for (let lat = 78; lat > -60; lat -= 3.6) for (let lon = -178; lon < 180; lon +=
 /* 단계 안의 작은 일 (노드) — 블립이 처음 엮은 방식. in/out은 단계의 입구·출구 */
 const chain = ids => ids.slice(1).map((b, i) => [ids[i], b]);
 export const SUB = {
-  gather: { nodes: [['photos', '내 사진첩'], ['saved', '저장 기록'], ['web', '웹 찾기'], ['match', '기준 대조'], ['list', '후보 정리']],
-    edges: [['in', 'photos'], ['in', 'saved'], ['in', 'web'], ['photos', 'match'], ['saved', 'match'], ['web', 'match'], ['match', 'list'], ['list', 'out']] },
+  // 내가 다녀온 전세계 빵 지도: ① 내 기록 4곳에서 '다녀온 흔적'을 모으고 ② 같은 빵집끼리 합치고 ③ 사진으로 빵을 알아보고 ④ 기준에 비춰 정리하고 ⑤ 폐업한 곳은 뺌
+  gather: { nodes: [['photos', '사진첩 · 위치 있는 빵 사진'], ['saved', '저장 기록'], ['pay', '카드 결제 · 베이커리'], ['blog', '내 글 48편'], ['web', '웹 찾기'],
+      ['merge', '같은 빵집끼리 합치기'], ['recog', '사진으로 빵 알아보기'], ['match', '기준 대조'], ['list', '후보 정리'], ['closed', '폐업한 곳 제거하기']],
+    edges: [['in', 'photos'], ['in', 'saved'], ['in', 'pay'], ['in', 'blog'], ['in', 'web'], ['photos', 'merge'], ['saved', 'merge'], ['pay', 'merge'], ['blog', 'merge'], ['web', 'merge'],
+      ['merge', 'recog'], ['recog', 'match'], ['match', 'list'], ['list', 'closed'], ['closed', 'out']] },
   form: { nodes: [['read', '곳 성격 보기'], ['compare', '비슷한 콘텐츠'], ['propose', '형태 후보']], edges: chain(['in', 'read', 'compare', 'propose', 'out']) },
   script: { nodes: [['tone', '내 말투 읽기'], ['write', '곳마다 한 줄'], ['draft', '초안']], edges: chain(['in', 'tone', 'write', 'draft', 'out']) },
+  rule: { nodes: [['scope', '어디까지'], ['count', '몇 곳'], ['care', '기준 질문'], ['apply', '재료에 비춰 보기']], edges: chain(['in', 'scope', 'count', 'care', 'apply', 'out']) },
   check: { nodes: [['scan', '장면 보기'], ['rules', '기준 ④⑤ 대조'], ['flags', '어긋난 곳']], edges: chain(['in', 'scan', 'rules', 'flags', 'out']) },
   music: { nodes: [['mood', '분위기'], ['cut', '15초 다듬기'], ['pick3', '후보 3곡']], edges: chain(['in', 'mood', 'cut', 'pick3', 'out']) },
   thumb: { nodes: [['shots', '사진 모으기'], ['layout', '구성 3개'], ['pickc', '표지 후보']], edges: chain(['in', 'shots', 'layout', 'pickc', 'out']) },
@@ -134,6 +138,9 @@ export const DIGS = [
 
 /* 다인이 직접 추가한 과정: 이름을 보고 블립이 그 과정을 작은 일로 풀어 줌 (규칙 기반 데모) */
 export const STAGE_TPL = [
+  { re: /시뮬|페르소나/, kind: 'sim', ag: '시뮬레이션 에이전트', c: '#a7d3a0',
+    nodes: ['페르소나 고르기', '새 페르소나 만들기', '시뮬레이션 돌리기', '일치율 기록하기', '하네스 걸기'],
+    choose: { t: '시뮬레이션', o: [], hint: '', why: '친구들의 특성으로 만든 페르소나가 앱을 써 보게 해요. 예상한 반응과 얼마나 맞는지 기록하고, 하네스로 꼭 통과해야 할 조건을 걸어요.' } },
   { re: /타겟|오디언스|독자|대상|누구/, first: true, ag: '독자 에이전트', c: '#9fc3e8',
     nodes: ['내 글 독자 보기', '비슷한 콘텐츠 독자', '페르소나 3개', '하나 고르기'],
     choose: { t: '이 콘텐츠의 타겟', o: ['빵 여행 준비하는 20대', '주말 빵지순례 직장인', '해외 빵이 궁금한 홈베이커'], hint: '예: 빵 좋아하는 회사 동료', why: '블립이 다인의 글 독자와 비슷한 콘텐츠 독자를 보고 페르소나 3개를 만들어요. 고른 타겟은 목적 ①에 반영돼요.', apply: 'who' } },
@@ -188,12 +195,13 @@ export const Q_REEL = {
   why: { n: '②', t: '무엇을 위한 릴스인가요', o: { feature: '기능 하나 소개', demo: '써 보는 데모', teaser: '출시 티저' }, guess: 'feature', why: '짧은 릴스는 기능 하나일 때 끝까지 봐요' },
   len: { n: '③', t: '길이는요', o: { 15: '15초', 30: '30초', 60: '60초' }, guess: '30', why: '소개 릴스는 30초 안팎일 때 끝까지 보는 비율이 높아요' },
   voice: { n: '④', t: '목소리는요', o: { ai: '자막 + AI 목소리', mine: '내 목소리', sub: '자막만' }, guess: 'ai', why: '얼굴 없는 소개 영상 형식이에요' },
-  care: { n: '⑤', t: '꼭 지킬 것', multi: true, o: { real: '실제 화면 먼저', src: '공식 출처만', first: '첫 1초에 결과', every: '매초 새 장면' }, guess: ['real', 'every'], why: '아이콘 말고 실제 제품이 돌아가는 화면이 믿음을 줘요' },
+  care: { n: '⑤', t: '꼭 지킬 것', multi: true, o: { real: '실제 화면 먼저', src: '공식 출처만', first: '첫 1초에 결과', every: '매초 새 장면' },
+    qs: { real: '아이콘 대신 실제 화면을 먼저 보여줄까요?', src: '공식 자료에 있는 내용만 쓸까요?', first: '첫 1초 안에 결과물을 보여줄까요?', every: '장면을 매초 바꿀까요?' }, guess: ['real', 'every'], why: '아이콘 말고 실제 제품이 돌아가는 화면이 믿음을 줘요' },
 };
 export const REEL_PLAN_LOGS = ['블립 소개 문서 읽는 중', '비슷한 제품 소개 릴스 32개 보는 중', '릴스의 목적을 짐작하는 중', '목적에 맞춰 작업 단계를 짰어요'];
 export const STAGES_REEL = [
   { id: 'research', t: '리서치', ag: '리서치 에이전트', c: '#f2b35a', uses: '②⑤' },
-  { id: 'source', t: '수집', ag: '수집 에이전트', c: '#e8b9a0', uses: '⑤' },
+  { id: 'source', t: '재료', ag: '재료 에이전트', c: '#e8b9a0', uses: '⑤' },
   { id: 'rscript', t: '대본', ag: '글 에이전트', c: '#9bd48a', uses: '①②③' },
   { id: 'voice', t: '목소리', ag: '목소리 에이전트', c: '#9fc3e8', uses: '④',
     choose: { t: '목소리', o: ['자막 + AI 목소리', '내 목소리 클론', '자막만'], hint: '예: 조금 느리고 낮은 목소리' } },
@@ -245,3 +253,90 @@ export const REEL_LINES = [
   { id: 'r5', n: '0:21', b: '모으기', line: '내 사진첩에서 끌어다 놓으면 모여요.', alts: ['고르고, 끌고, 놓으면 끝.', '내 것에서 직접 골라요.', '사진첩이 재료가 돼요.'] },
   { id: 'r6', n: '0:26', b: '마무리', line: '내가 고친 건 전부 .blip에 남아요.', alts: ['고친 이유까지 남아요.', '블립은 내 손을 기억해요.', '만든 사람이 보이는 콘텐츠.'] },
 ];
+
+/* 목적 · 누구를 위해: 메시지 연락처처럼 고르는 사람들. pin = 한 줄에 보이는 얼굴, 나머지는 내 연락처(＋로 불러옴). who = 기존 목적 질문의 답과 이어짐 */
+export const PEOPLE = {
+  map: [
+    { id: 'all', n: '모든 사람', e: ['🌏'], bg: '#dbeafe', all: true, who: 'reader', pin: 1 },
+    { id: 'readers', n: '빵서관 독자', e: ['👩🏻', '🧑🏽', '👨🏼'], bg: '#fde68a', who: 'reader', pin: 1 },
+    { id: 'me', n: '나', e: ['🙋🏻‍♀️'], bg: '#fbcfe8', who: 'me', pin: 1 },
+    { id: 'sua', n: '수아', e: ['👩🏻‍🦱'], bg: '#c7f0d8', who: 'friend', pin: 1 },
+    { id: 'daegro', n: '대그로', e: ['😎'], bg: '#e5e7eb', pin: 1 },
+    { id: 'mom', n: '엄마', e: ['👩🏻‍🦳'], bg: '#e9d5ff' },
+    { id: 'dad', n: '아빠', e: ['👨🏻‍🦳'], bg: '#fed7aa' },
+    { id: 'jimin', n: '지민', e: ['🧑🏻'], bg: '#e0e7ff' },
+    { id: 'hajun', n: '하준', e: ['👦🏻'], bg: '#fef3c7' },
+    { id: 'breadclub', n: '빵 친구들', e: ['👩🏻‍🦰', '🧔🏻', '👩🏽'], bg: '#ffe4e6' },
+    { id: 'seoyeon', n: '서연', e: ['👱🏻‍♀️'], bg: '#ccfbf1' },
+    { id: 'minho', n: '민호 선배', e: ['👨🏻‍💼'], bg: '#e5e7eb' },
+  ],
+  reel: [
+    { id: 'all', n: '모든 사람', e: ['🌏'], bg: '#dbeafe', all: true, who: 'new', pin: 1 },
+    { id: 'creators', n: '크리에이터', e: ['👩🏻‍🎤', '🧑🏽‍💻', '👨🏻‍🎨'], bg: '#fde68a', who: 'creator', pin: 1 },
+    { id: 'designers', n: '디자이너', e: ['👩🏻‍🎨', '🧑🏻‍🎨'], bg: '#fbcfe8', who: 'designer', pin: 1 },
+    { id: 'me', n: '나', e: ['🙋🏻‍♀️'], bg: '#c7f0d8', pin: 1 },
+    { id: 'daegro', n: '대그로', e: ['😎'], bg: '#e5e7eb', pin: 1 },
+    { id: 'team', n: '블립 팀', e: ['👩🏻‍💻', '🧑🏻‍💻', '👨🏻‍💻'], bg: '#e9d5ff' },
+    { id: 'investor', n: '투자자 미팅', e: ['👨🏻‍💼'], bg: '#fed7aa' },
+    { id: 'yuna', n: '유나', e: ['👩🏻'], bg: '#e0e7ff' },
+    { id: 'dohyun', n: '도현', e: ['🧑🏻'], bg: '#fef3c7' },
+    { id: 'beta', n: '베타 테스터', e: ['👩🏽', '👨🏼', '🧑🏻'], bg: '#ffe4e6' },
+  ],
+};
+export const AUD_GUESS = { map: ['readers'], reel: ['creators'] };
+/* 새 사람 만들 때 고르는 얼굴 */
+export const FACES = ['🧑🏻', '👩🏻', '👨🏻', '👧🏻', '👦🏻', '👵🏻', '👴🏻', '😎', '🧔🏻', '👩🏻‍🦱'];
+export const FACE_BG = ['#dbeafe', '#fde68a', '#fbcfe8', '#c7f0d8', '#e9d5ff', '#fed7aa', '#e0e7ff', '#ffe4e6', '#ccfbf1'];
+
+/* 조건에 맞는 타겟: 말로 적은 조건을 칸으로 나눔 (데모용 사전) */
+export const TGT_DICT = [
+  { re: /블랙\s?프라이데이|블프/i, k: '언제', v: '블랙프라이데이', e: '🛍️' },
+  { re: /크리스마스|연말/, k: '언제', v: '크리스마스', e: '🎄' },
+  { re: /뷰티|화장품|메이크업/, k: '무엇', v: '뷰티', e: '💄' },
+  { re: /빵|베이커리/, k: '무엇', v: '빵', e: '🥐' },
+  { re: /돈을?\s?많이|많이\s?쓰|큰손/, k: '얼마나', v: '돈을 많이 씀', e: '💳' },
+  { re: /2030|20\s?[~·-]?\s?30대|이삼십/, k: '나이', v: '20–30대', e: '🧑🏻' },
+  { re: /미국/, k: '어디', v: '미국', e: '🇺🇸' },
+  { re: /일본/, k: '어디', v: '일본', e: '🇯🇵' },
+];
+export const TGT_KEYS = ['언제', '무엇', '얼마나', '나이', '어디'];
+export const TGT_EXAMPLE = '블랙프라이데이에 뷰티에 돈을 많이 쓰는 2030 미국인';
+/* 블립이 찾은 것. to = 이 발견을 남기면 흐름에서 바뀌는 것 (node: 수집·리서치 방식에 일 하나 더함 · trans: 번역 · edit: 단계 내용 바꿈) */
+export const TGT_FINDS = [
+  { id: 'size', t: '약 1,900만 명', s: '미국 20–30대 중 지난 블프에 뷰티를 $150 넘게 산 사람 (추정)', src: '블립 추정' },
+  { id: 'where', t: '틱톡 #BlackFridayHaul', s: '블프 2주 전부터 하울 영상이 몰려요', src: '웹', to: { kind: 'node', node: '#BlackFridayHaul 영상 보기' } },
+  { id: 'tone', t: '영어 · 짧고 솔직한 리뷰 말투', s: '"Is it worth it?"을 가장 많이 물어요', src: '웹', to: { kind: 'trans' } },
+  { id: 'when', t: '추수감사절 밤 ~ 금요일 새벽', s: '장바구니는 미리, 결제는 0시 (미국 동부)', src: '웹', to: { kind: 'edit', sid: 'publish', after: '미국 동부 금요일 0시에 맞춰 발행' } },
+  { id: 'what', t: '세트 · 기프트 박스', s: '단품보다 묶음 할인을 찾아요', src: '웹' },
+  { id: 'mine', t: '내 연락처 중 2명', s: '유나 · 서연이 비슷한 조건이에요', src: '나 데이터' },
+];
+/* 사람 특성 (블립이 기록으로 짐작). 고르면 아래에 펼쳐지고 고치고 더할 수 있음 */
+export const TRAITS = {
+  all: ['누구나 볼 수 있어요', '처음 보는 사람이 대부분'],
+  readers: ['20–30대가 70%', '주말에 빵지순례', '사진부터 보고 글은 나중', '저장을 많이 해요', '해외 빵에 관심'],
+  me: ['아침 빵을 챙겨요', '출처 없는 글은 저장 안 해요', '짧게 끊는 말투'],
+  sua: ['다음 달 파리 같이 감', '단 빵을 좋아해요', '줄 서는 건 싫어해요'],
+  daegro: ['선글라스 낀 남자', '빵보다 커피', '사진을 잘 찍어요'],
+  creators: ['매일 올릴 거리를 찾아요', '편집이 제일 귀찮아요', '첫 1초에 넘길지 정해요'],
+  designers: ['화면 디테일을 봐요', '레퍼런스를 모아요'],
+};
+
+/* 수집 · 연결 (MCP): 다녀온 여행 일정을 다른 앱에서 읽어 옴. 연결하면 수집 흐름에 출처 노드로 들어감 · 데모라 실제 연결은 안 함 */
+export const CONNS = [
+  { id: 'gmaps', n: '구글맵', what: '타임라인 · 다녀온 장소', e: '🗺️', mcp: 'google-maps' },
+  { id: 'naver', n: '네이버지도', what: '저장한 장소 · 방문 리뷰', e: '🟢', mcp: 'naver-map' },
+  { id: 'gcal', n: '캘린더', what: '여행 일정', e: '📅', mcp: 'google-calendar' },
+  { id: 'insta', n: '인스타그램', what: '좋아요 누른 게시물', e: '📸', mcp: 'instagram' },
+];
+
+/* 수집 흐름을 네 묶음으로 보여줌: 내 데이터 → 브라우징 → MCP 연결 → 비교분석. 누르면 그 아래로 일이 뻗어 나옴 */
+export const GATHER_GROUPS = [
+  { id: 'mine', t: '내 데이터', e: '🗂️', of: ['photos', 'saved', 'pay', 'blog'] },
+  { id: 'browse', t: '브라우징', e: '🌐', of: ['web'] },
+  { id: 'mcp', t: 'MCP 연결', e: '🔌', mcp: true },
+  { id: 'analyze', t: '비교분석', e: '🔍', of: ['merge', 'recog', 'match', 'list'] },
+  { id: 'closed', t: '폐업한 곳 제거하기', e: '🚫', one: 'closed' }, // 일 하나짜리: 펼치지 않음
+];
+
+/* 시뮬레이션 단계: 기본 하네스 (모든 페르소나가 통과해야 할 조건) */
+export const SIM_HARNESS = ['첫 화면에서 지도를 바로 알아봐요', '빵 평가를 30초 안에 저장해요', '공유 버튼을 스스로 찾아요'];

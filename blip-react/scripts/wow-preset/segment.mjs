@@ -1,0 +1,22 @@
+import { SamModel, AutoProcessor, RawImage, Tensor } from '@huggingface/transformers';
+import fs from 'fs';
+const [,, img, out, ptsJson, model = 'Xenova/sam-vit-base'] = process.argv;
+const { pos, neg } = JSON.parse(ptsJson);
+const m = await SamModel.from_pretrained(model, { dtype: 'fp32' });
+const proc = await AutoProcessor.from_pretrained(model);
+const image = await RawImage.read(img);
+const inputs = await proc(image);
+const emb = await m.get_image_embeddings(inputs);
+const [rh, rw] = inputs.reshaped_input_sizes[0];
+const sx = rw / image.width, sy = rh / image.height;
+const pts = [...pos, ...neg];
+const input_points = new Tensor('float32', pts.flatMap(([x, y]) => [x * sx, y * sy]), [1, 1, pts.length, 2]);
+const input_labels = new Tensor('int64', pts.map((_, i) => i < pos.length ? 1n : 0n), [1, 1, pts.length]);
+const { pred_masks, iou_scores } = await m({ ...emb, input_points, input_labels });
+const [t] = await proc.post_process_masks(pred_masks, inputs.original_sizes, inputs.reshaped_input_sizes);
+const [, n, H, W] = t.dims;
+const sc = [...iou_scores.data];
+const res = [];
+for (let c = 0; c < n; c++) { const mk = new Uint8Array(H * W); let a = 0; for (let i = 0; i < H * W; i++) if (t.data[c * H * W + i]) { mk[i] = 1; a++; } res.push({ c, a, s: sc[c], mk }); }
+console.log(res.map(r => ({ c: r.c, area: r.a, iou: r.s.toFixed(3) })));
+fs.writeFileSync(out, JSON.stringify({ W, H, masks: res.map(r => Buffer.from(r.mk).toString('base64')) }));

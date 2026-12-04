@@ -1845,8 +1845,8 @@ export default function App({ variant, handMode = false, flipbook = false, versi
             {/* 히스토리 허브: 여정 트레일 전체가 이 버튼 안에 — 하나의 히스토리 (2026-11-27). Publish 자리는 그대로 */}
             {A && <WorkHistory rows={workRows} untitled={locked && showBoard} onTitle={name => updateProject(a => ({ ...a, title: name }))} onPeek={peekAt} onExport={exportUpTo} onRevert={revertTo} />}
           </div>
-          {/* Publish: 우측 하단 독립 자리 (2026-11-27) — 메뉴는 위로 펼쳐짐 */}
-          <div className="pub-dock">
+          {/* Publish: 우측 하단 독립 자리 (2026-11-27) — 메뉴는 위로 펼쳐짐. 만들기 판에서는 마지막 '저장' 단계가 대신하므로 숨김 */}
+          {!mk && <div className="pub-dock">
             {/* Publish를 누르면 두 갈래: Commit = 지금 판을 그대로 저장(나만) · Publish = 확정하고 건넬 링크 복사 */}
             <div className="pub">
               <button className={'act-btn primary' + (pubOpen ? ' open' : '')} aria-haspopup="menu" aria-expanded={pubOpen}
@@ -1881,7 +1881,7 @@ export default function App({ variant, handMode = false, flipbook = false, versi
               )}
               {projectsOpen && <ProjectsPanel onClose={() => setProjectsOpen(false)} onOpen={openProject} onLog={openLog} />}
             </div>
-          </div>
+          </div>}
           {/* 디깅이 접혀 있을 때만: 다시 여는 화살표 (여는 버튼은 왼쪽 화면 안에) */}
           {!digOpen && <div className="ed-bar"><button onClick={() => setDigOpen(true)} title="디깅 열기" aria-label="디깅 열기">▶</button></div>}
           <div className={'stage' + (dropOver ? ' drop-over' : '')} ref={stageRef} onAnimationEnd={e => e.currentTarget.classList.remove('shake')}>
