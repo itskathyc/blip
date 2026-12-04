@@ -28,5 +28,8 @@ body {
 }
 
 input, textarea { user-select: text; -webkit-user-select: text; }
+/* 맥이 다크 모드여도 블립은 밝은 화면: 입력창 글자가 흰색이 되어 안 보이던 문제 (12-04) */
+:root { color-scheme: light only; }
+input, textarea, select, [contenteditable] { color: var(--ink); caret-color: currentColor; }
 
 button { font: inherit; color: inherit; }

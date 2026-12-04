@@ -2,23 +2,11 @@
 // 빈 곳을 끌어 빈칸선언 → '앱만들기' → 의도를 적으면 만들기 흐름으로 넘어감
 import { useEffect, useRef, useState } from 'react';
 import AppIcon from '../AppIcon/AppIcon';
-import { EXPERIENCES } from '../../data/worldmap';
+import { MINE, FOLDERS } from './homeApps';
 import { startMake } from '../Make/store';
 import Slide from '../Slide/Slide';
 import { makeLayer } from '../../data/apps';
 import './Home.css';
-
-const MINE = [
-  { t: '빵메뉴추천', art: 'bread' },
-  { t: '내 위치기반 BEST 빵 찾기', art: 'map' },
-  ...EXPERIENCES.map(([t, e, bg]) => ({ t, e, bg })),
-  // 플레이어블은 폴더로 묶지 않고 하나씩 (2026-12-01)
-  { t: '빵 사진 필름 감성', e: '🎞️', bg: '#efe9df' }, { t: '블로거 글투로 리뷰 쓰기', e: '✍️', bg: '#f4efe6' },
-  { t: '냉장고 재료로 요리', e: '🧊', bg: '#e6f1f6' }, { t: '내 빵으로 스티커', e: '🌟', bg: '#fff4d6' },
-];
-const FOLDERS = [
-  { t: '빵 앱 도감', items: [['가슴속 3천원', '🐟', '#fde9d7'], ['붕어빵 지도', '🗺️', '#e7f2ea'], ['빵모닝', '☀️', '#fff3cf'], ['빵글', '📝', '#eef0fb'], ['건빵', '🍪', '#f3ead8']] },
-];
 
 // 이미지를 넣었을 때 띄우는 앱: 이미지를 받는 앱이 앞, 나머지는 흐리게
 const RUN = [
@@ -57,8 +45,6 @@ export default function Home() {
     setBox(null); setStep(null);
     dispatchEvent(new CustomEvent('blip:act', { detail: { label: `‘${a.t}’ 실행 · 내 이미지로`, kind: 'make', ctx: 'work' } }));
   };
-  const now = new Date();
-  const date = `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`;
 
   useEffect(() => {
     const k = e => { if (e.key === 'Escape') { setBox(null); setStep(null); setFolder(null); setWin(null); } };
@@ -98,7 +84,6 @@ export default function Home() {
       onDragOver={e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); }}
       onDrop={e => { const f = e.dataTransfer.files?.[0]; if (f) { e.preventDefault(); const r = ref.current.getBoundingClientRect(); setBox({ x: e.clientX - r.left - 170, y: e.clientY - r.top - 100, w: 340, h: 200 }); takeImage(f); } }}>
       <input ref={fileRef} type="file" accept="image/*,video/mp4,video/*,.mp4" hidden onChange={e => { takeImage(e.target.files?.[0]); e.target.value = ''; }} />
-      <div className="hm-status"><b>{now.toTimeString().slice(0, 5)}</b><span>{date}</span></div>
       <div className="hm-grid">
         {MINE.map(a => (
           <button key={a.t} className={'hm-app' + (bump === a.t ? ' bump' : '')} onClick={() => { setBump(a.t); setTimeout(() => setBump(null), 300); }}>
@@ -118,7 +103,7 @@ export default function Home() {
         ))}
       </div>
 
-      {box && (
+      {box && step !== 'intent' && (
         <div className="hm-box" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
           {step === 'menu' && (
             <div className="hm-chips">
@@ -129,13 +114,14 @@ export default function Home() {
           )}
           {img && <img className="hm-img" src={img} alt="넣은 이미지" />}
           {vid && <video className="hm-img" src={vid} autoPlay muted loop playsInline />}
-          {step === 'intent' && (
-            <div className="hm-intent">
-              <input autoFocus placeholder="무엇을 만들까요?" spellCheck="false" aria-label="만들 것"
-                onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) declare(e.currentTarget.value); }} />
-              <small>예: 전세계 빵지도 · Enter</small>
-            </div>
-          )}
+        </div>
+      )}
+      {/* 앱만들기 → 그린 칸 크기와 상관없이 애플 기본 입력창 (칸이 있던 자리에서 시작) */}
+      {box && step === 'intent' && (
+        <div className="hm-field" style={{ left: Math.max(16, Math.min(box.x, (ref.current?.clientWidth || 1200) - 396)), top: Math.max(16, box.y) }} onPointerDown={e => e.stopPropagation()}>
+          <input autoFocus placeholder="무엇을 만들까요?" spellCheck="false" aria-label="만들 것"
+            onKeyDown={e => { if (e.key === 'Escape') { setBox(null); setStep(null); } if (e.key === 'Enter' && !e.nativeEvent.isComposing) declare(e.currentTarget.value); }} />
+          <small>예: 전세계 빵지도 · Enter</small>
         </div>
       )}
 

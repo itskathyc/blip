@@ -1,6 +1,6 @@
 // 만들기 흐름 상태 — App 밖에 두고 useMake()로 구독 (App.jsx는 시작·표시만)
 import { useSyncExternalStore } from 'react';
-import { Q, WHO, WHYT, SCOPET, CANDS, BG, STAGES, FORM, REASONS, TEND, SUB, SOURCE_OF, STAGE_TPL, STAGE_DEFAULT, PHOTOS, DIGS, isReel, Q_REEL, REEL_PLAN_LOGS, STAGES_REEL, SUB_REEL, FACTS, CLIPS, REEL_LINES, PEOPLE, AUD_GUESS, FACE_BG, TGT_DICT, TGT_FINDS, TRAITS, CONNS, SIM_HARNESS } from './makeData';
+import { ASK_HITS, MAP_APPS, SYS_DEFAULT, Q, WHO, WHYT, SCOPET, CANDS, BG, STAGES, FORM, REASONS, TEND, SUB, SOURCE_OF, STAGE_TPL, STAGE_DEFAULT, PHOTOS, DIGS, isReel, Q_REEL, REEL_PLAN_LOGS, STAGES_REEL, SUB_REEL, FACTS, CLIPS, REEL_LINES, PEOPLE, AUD_GUESS, FACE_BG, TGT_DICT, TGT_FINDS, TRAITS, CONNS, SIM_HARNESS } from './makeData';
 import { reach, topo, wouldCycle } from './wiring';
 
 let S = null;
@@ -36,6 +36,11 @@ export function startMake(topic, media = null) {
     aud: AUD_GUESS[reel ? 'reel' : 'map'].slice(), // 누구를 위해 (여러 명)
     design: true, shape: 'app', // 결과 안의 디자인을 보여줄지 · 최종 형태 (앱 / PDF)
     conns: [], nodeSize: {}, sim: {}, resNotes: [], resPos: {}, story: { lines: null, thread: [] }, // 결과 · 보는 사람 설명 // 결과 · 재료 조정 캔버스 // 연결한 앱(MCP) · 노드 크기
+    lay: layDefault(), comm: commDefault(), // 결과 · 피그마식 레이아웃 (화면 · 요소 · 연결선) · 커뮤니티 (공유 · 댓글 · 리믹스 · 랭킹)
+    mapApp: 'kakao', // 재료 · 지도 서비스 (구글맵 · 카카오맵 · 바이두지도 · 네이버맵) — 주소 · 길찾기 · 리뷰를 여기서 가져옴
+    sys: { ...SYS_DEFAULT }, // 규칙 · 시스템 규칙 (말투 · 한 번에 보여줄 개수 · 정렬 · 누르면 · 데이터가 바뀔 때)
+    swap: { on: true, slots: ['place', 'bread', 'visits', 'stars', 'memo', 'addr'], who: null }, // 결과 · 다른 사람이 자기 데이터로 보기
+    feed: { on: true, cover: 0, layers: true, eye: true, save: true, remix: true }, // 결과 · 피드에 올리기 (캐러셀 · 레이어 슬라이더)
     tgt: null, changes: [], chat: {}, // 조건 타겟을 만드는 중 · 타겟 때문에 바뀐 것들 · 목적 대화
     whoFocus: AUD_GUESS[reel ? 'reel' : 'map'][0],
     people: PEOPLE[reel ? 'reel' : 'map'].map(p => ({ ...p, traits: (TRAITS[p.id] || []).map(t => ({ t, src: '짐작' })) })), // 한 줄 얼굴(pin) + 내 연락처
@@ -123,7 +128,7 @@ function whyMap(id) {
     gather: [`③ ${purText('scope')}에서 ④ ${count()}곳을 골라야 해서, 후보를 먼저 모으고 ⑤ 기준에 맞는지 표시해요.`, '넣을 곳 · 직접 추가 · 곳마다 메모'],
     form: [`② ${purText('why')} 콘텐츠라 어떤 모양으로 보여줄지가 중요해요.`, '보여주는 방식 · 별점 · 글 길이 · 직접 정하기'],
     script: [`① ${purText('who')}에게 말 걸듯 곳마다 한 줄씩 써요.`, '문장을 직접 고치기 · 다른 안 · 요청'],
-    rule: [`② ${purText('why')}에 맞춰 무엇을 얼마나 담을지 정해요. 대화에서 알아들은 건 미리 채워 뒀어요.`, '어디까지 · 몇 곳 · 기준 질문 · 기준 만들기'],
+    rule: ['완성본이 늘 같은 방식으로 움직이도록 시스템 규칙을 정해요. 누구의 데이터가 들어와도 지켜져요.', '말투 · 한 번에 보여줄 개수 · 정렬 · 누르면 · 데이터가 바뀔 때'],
     check: [`완성본을 미리 보고, ④ ${count()}곳 · ⑤ ${purText('care')} 규칙에 어긋나는 걸 찾아요.`, '결과 보기 · 고칠지 · 그대로 둘지'],
     music: ['① 보는 사람이 머무는 시간을 늘리려고 짧은 음악을 깔아요.', '곡 고르기 · 원하는 분위기 적기'],
     thumb: ['① 피드에서 처음 눈에 띄는 한 장을 정해요.', '표지 고르기 · 직접 구성 적기'],
@@ -295,8 +300,112 @@ export function applyStory(i) { const m = S.story.thread[i]; S.story.lines = m.p
 export function undoStory(i) { const m = S.story.thread[i]; S.story.lines = m.before.slice(); m.done = 'undo'; emit(); }
 export function editStoryLine(i, t) { const ls = storyLines().slice(); if (ls[i] === t.trim()) return; ls[i] = t.trim(); S.story.lines = ls.filter(Boolean); if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 설명', kind: 'own', q: '직접 고침', a: t.trim(), tend: 'own-words' }); emit(); }
 export function resetStory() { S.story.lines = null; emit(); }
+/* ---------- 결과 · 레이아웃 (피그마처럼): 화면(frame) 안에 요소를 쌓고, 요소 → 화면을 선(edge)으로 이음 ---------- */
+export const ASSETS = [
+  ['cell', '🥐', '빵집칸'], ['btn', '▭', '버튼'], ['map', '🗺️', '지도'], ['img', '🖼️', '사진'], ['stars', '★', '별점'], ['crit', '▤', '기준 막대'],
+  ['route', '🧭', '길찾기 지도'], ['place', '📍', '장소 정보'], ['top3', '🏆', '제일 많이 간 탑3'], ['memo', '✎', '한 줄 메모'], ['stat', '#', '숫자 요약'], ['stamps', '◎', '빵 도장'], ['share', '⇪', '공유 버튼'], ['text', 'T', '텍스트'],
+];
+let eid = 0;
+const E = (kind, x = {}) => ({ id: 'e' + ++eid, kind, ...x });
+function layDefault() {
+  const cell = E('cell'), rate = E('btn', { t: '평가하기 ›' }), save = E('btn', { t: '평가 저장', pri: 1, wide: 1 });
+  return {
+    frames: [
+      { id: 'f1', t: '1 · 지도', x: 0, y: 0, els: [E('bar', { v: 'title' }), E('map'), E('btn', { t: '📍 핀 가져다 쓰기' }), E('btn', { t: '🧳 내 여행기록 불러오기', conn: 1 }), E('btn', { t: '＋ 새로운 곳 추가하기', pri: 1 }), cell, rate] },
+      { id: 'f2', t: '2 · 빵 평가하기', x: 330, y: 0, els: [E('bar', { v: 'bread', back: 1 }), E('img'), E('meta'), E('stars'), E('crit'), E('memo'), save] },
+      { id: 'f3', t: '3 · 빵 여권', x: 660, y: 0, els: [E('bar', { t: '나의 빵 여권' }), E('stat'), E('stamps'), E('share')] },
+      // 버전3처럼: 빵집칸(빵집 이름 · 도시)을 누르면 지금 내 위치 → 그 빵집 길찾기 (구글 지도 문법: 지도 + 아래 장소 시트)
+      { id: 'f4', t: '4 · 길찾기 지도', x: 330, y: 540, els: [E('route'), E('place')] },
+    ],
+    links: [{ from: cell.id, to: 'f4' }, { from: rate.id, to: 'f2' }, { from: save.id, to: 'f3' }],
+  };
+}
+export const elName = el => (el.t ? el.t.replace(/^[^\p{L}\p{N}]+/u, '').trim() : el.kind === 'bar' ? '맨 위 제목' : el.kind === 'meta' ? '도시 · 방문 여부' : (ASSETS.find(a => a[0] === el.kind)?.[2] || el.kind));
+const findEl = id => { for (const f of S.lay.frames) { const i = f.els.findIndex(e => e.id === id); if (i >= 0) return { f, i, el: f.els[i] }; } return null; };
+const layRec = (q, a, tend = 'own-words') => { if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 레이아웃', kind: 'own', q, a, tend }); };
+export function layRemove(id) {
+  const h = findEl(id); if (!h) return;
+  h.f.els.splice(h.i, 1); S.lay.links = S.lay.links.filter(l => l.from !== id);
+  layRec(`${h.f.t} · 요소 제거`, elName(h.el), 'stage-cut'); emit();
+}
+export function layAdd(fid, kind, after) {
+  const f = S.lay.frames.find(x => x.id === fid); if (!f) return;
+  const el = E(kind, kind === 'btn' ? { t: '새 버튼' } : kind === 'text' ? { t: '텍스트' } : {});
+  const i = after ? f.els.findIndex(e => e.id === after) : -1;
+  f.els.splice(i >= 0 ? i + 1 : f.els.length, 0, el);
+  layRec(`${f.t} · 애셋 넣기`, elName(el), 'add-own'); emit(); return el.id;
+}
+export function layLabel(id, t) { const h = findEl(id); const v = t.trim(); if (!h || !v || v === h.el.t) return; h.el.t = v; layRec('글자 고침', v); emit(); }
+export function layLink(id, fid) {
+  const h = findEl(id); if (!h || h.f.id === fid) return;
+  S.lay.links = [...S.lay.links.filter(l => l.from !== id), { from: id, to: fid }];
+  layRec('화면 잇기', `${elName(h.el)} → ${S.lay.frames.find(f => f.id === fid).t}`, 'add-step'); emit();
+}
+export function layMoveLink(from, to) { // 화살표 꼬리를 다른 요소로 옮김 (그 요소의 기존 화살표는 바뀜)
+  const l = S.lay.links.find(q => q.from === from), h = findEl(to); if (!l || !h || h.f.id === l.to) return false;
+  S.lay.links = [...S.lay.links.filter(q => q !== l && q.from !== to), { from: to, to: l.to }];
+  layRec('화살표 옮김', `${elName(h.el)} → ${S.lay.frames.find(f => f.id === l.to).t}`, 'add-step'); emit(); return true;
+}
+export function layUnlink(id) { S.lay.links = S.lay.links.filter(l => l.from !== id); layRec('연결 끊기', elName(findEl(id)?.el || {}), 'stage-cut'); emit(); }
+export const FRAME_W = 220, FRAME_H = 440; // 모바일 화면 한 장 · 세로 최소값
+// 아래 면을 당겨 길이 늘리기 (레이어는 최소 440 · 컴포넌트는 최소 48)
+export function layResizeFrame(fid, h) { const f = S.lay.frames.find(q => q.id === fid); if (!f) return; f.h = Math.round(Math.max(f.comp != null ? 48 : FRAME_H, h)); if (f.comp == null) f.w = FRAME_W; emit(); }
+export function layMoveFrame(fid, x, y) { const f = S.lay.frames.find(q => q.id === fid); f.x = x; f.y = y; emit(); }
+// 새 화면(레이어) · 새 컴포넌트 · 아이템 하나로 시작하는 화면. o = { w, h, comp(이름), kind }
+export function layAddFrame(x, y, o = {}) {
+  const n = S.lay.frames.length + 1, id = 'f' + Date.now();
+  // 새 레이어 = 기존 모바일 화면과 같은 크기 (220×440) · 길이는 아래 면을 당겨서 늘림. 컴포넌트만 그린 크기 그대로
+  const size = o.comp != null && o.w ? { w: Math.round(Math.max(120, o.w)), h: Math.round(Math.max(48, o.h)) } : { w: FRAME_W, h: FRAME_H };
+  const an = o.kind && ASSETS.find(a => a[0] === o.kind)?.[2];
+  const f = o.comp != null
+    ? { id, t: `◇ ${o.comp || '새 컴포넌트'}`, comp: 1, els: [E('text', { t: o.comp || '새 컴포넌트' })] }
+    : { id, t: `${n} · ${an || '새 화면'}`, els: [...(['top3', 'route'].includes(o.kind) ? [] : [E('bar', { t: an || '새 화면' })]), ...(o.kind ? [E(o.kind)] : [])] }; // 자기 머리가 있는 아이템은 제목줄 없이
+  S.lay.frames.push({ ...f, x: Math.round(x), y: Math.round(y), ...size });
+  layRec(o.comp != null ? '컴포넌트 추가' : '화면 추가', f.t, 'add-step'); emit(); return id;
+}
+export function layRemoveFrame(fid) {
+  const f = S.lay.frames.find(q => q.id === fid); if (!f) return;
+  const ids = f.els.map(e => e.id);
+  S.lay.frames = S.lay.frames.filter(q => q !== f); S.lay.links = S.lay.links.filter(l => l.to !== fid && !ids.includes(l.from));
+  layRec('화면 제거', f.t, 'stage-cut'); emit();
+}
+export function layRenameFrame(fid, t) { const f = S.lay.frames.find(q => q.id === fid); if (f && t.trim()) { f.t = t.trim(); emit(); } }
+/* 블립에게 고쳐 달라고 하기: 레이아웃 요청(빼 줘 · 넣어 줘 · 화면 추가)은 바로 바꾸고 되돌릴 수 있게, 나머지는 보는 사람 설명으로 */
+export function askDesign(text, fid) {
+  const t = text.trim(); if (!t) return;
+  const before = JSON.parse(JSON.stringify(S.lay));
+  const all = S.lay.frames.flatMap(f => f.els.map(el => ({ f, el, n: elName(el) })));
+  const hit = all.filter(x => x.n && t.includes(x.n)).sort((a, b) => b.n.length - a.n.length)[0];
+  const asset = ASSETS.filter(a => t.includes(a[2])).sort((a, b) => b[2].length - a[2].length)[0];
+  let say = null;
+  if (/빼|지워|제거|없애|삭제/.test(t) && hit) { layRemove(hit.el.id); say = `‘${hit.n}’${eul(hit.n).slice(hit.n.length)} ${hit.f.t.replace(/^\d+ · /, '')} 화면에서 뺐어요.`; }
+  else if (/화면/.test(t) && /추가|더|넣|만들/.test(t) && !asset) { const last = S.lay.frames[S.lay.frames.length - 1]; layAddFrame((last?.x || 0) + 330, last?.y || 0); say = '빈 화면을 하나 더 놓았어요. 우클릭으로 애셋을 넣어 보세요.'; }
+  else if (/추가|더해|넣어|더하기|하나 더/.test(t) && asset) {
+    const said = S.lay.frames.find(q => q.t.replace(/^\d+ · /, '').split(/\s+/).some(w => w.length > 1 && t.includes(w.replace(/하기$/, ''))));
+    const f = said || S.lay.frames.find(q => q.id === fid) || S.lay.frames[0]; // 말한 화면 → 고른 화면 → 첫 화면
+    if (f) { layAdd(f.id, asset[0]); say = `${f.t.replace(/^\d+ · /, '')} 화면 맨 아래에 ‘${asset[2]}’${eul(asset[2]).slice(asset[2].length)} 넣었어요.`; }
+  }
+  if (!say) { askStory(t); return; }
+  S.story.thread.push({ me: 1, t }, { me: 0, t: say, lay: 1, before, done: 'ok' });
+  emit();
+}
+export function layUndo(i) { const m = S.story.thread[i]; S.lay = m.before; m.done = 'undo'; emit(); }
+/* ---------- 결과 · 커뮤니티: 공유 · 댓글 · 리믹스(허용 대상) · 랭킹 ---------- */
+function commDefault() { return { share: { on: true, to: 'all', ids: [] }, comment: { on: true, to: 'aud', ids: [] }, remix: { on: false, to: 'aud', ids: [], credit: true }, rank: { on: false } }; }
+export function setComm(k, patch) {
+  Object.assign(S.comm[k], patch);
+  if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 커뮤니티', kind: 'decide', q: { share: '공유', comment: '댓글', remix: '리믹스', rank: '랭킹' }[k], a: S.comm[k].on ? (S.comm[k].to || '허용') : '안 함', tend: 'form-own' });
+  emit();
+}
+export function commPick(k, pid) { const c = S.comm[k]; c.ids = c.ids.includes(pid) ? c.ids.filter(x => x !== pid) : [...c.ids, pid]; emit(); }
 export function setShape(v) { S.shape = v; if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 형태', kind: 'decide', q: '최종 형태', a: v === 'pdf' ? 'PDF' : '앱', tend: 'form-own' }); emit(); }
 export function toggleDesign() { S.design = !S.design; if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 디자인', kind: 'decide', q: '디자인', a: S.design ? '보여줌' : '필요 없음', tend: S.design ? 'stage-add' : 'stage-cut' }); emit(); }
+/* 재료 · 지도 서비스 / 규칙 · 시스템 규칙 / 결과 · 데이터 바꿔 보기 · 피드 (12-04) */
+export function setMapApp(v) { S.mapApp = v; if (S.phase === 'work') rec({ pid: '_all', where: '재료 · 지도', kind: 'decide', q: '지도 서비스', a: MAP_APPS.find(m => m.id === v)?.n || v, tend: 'add-step' }); emit(); }
+export function setSys(k, v) { S.sys = { ...S.sys, [k]: v }; if (S.phase === 'work') rec({ pid: '_all', where: '규칙 · 시스템', kind: 'decide', q: k, a: Array.isArray(v) ? v.join(' · ') : String(v), tend: 'add-step' }); emit(); }
+export function setSwap(patch) { S.swap = { ...S.swap, ...patch }; emit(); }
+export function toggleSlot(id) { const on = S.swap.slots.includes(id); S.swap = { ...S.swap, slots: on ? S.swap.slots.filter(x => x !== id) : [...S.swap.slots, id] }; emit(); }
+export function setFeed(patch) { S.feed = { ...S.feed, ...patch }; if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 피드', kind: 'decide', q: '피드에 올리기', a: Object.entries(patch).map(([k, v]) => `${k} ${v}`).join(' · '), tend: 'add-step' }); emit(); }
 export function linkCard() { S.cardLinked = true; if (S.phase === 'work') rec({ pid: '_all', where: '재료 · 연결', kind: 'wire', q: '카드 결제', a: '연결', tend: 'add-step' }); emit(); }
 export function setNodeSize(id, w, h) { S.nodeSize[id] = { w, h }; emit(); }
 
@@ -826,6 +935,14 @@ export function dropGather(raw) {
   } else if (d.kind === 'saved') {
     if (S.collect.some(c => c.key === d.key && c.kind === 'saved')) return;
     gather({ kind: 'saved', key: d.key, title: d.title, places: DIGS.find(x => x.key === d.key)?.picks || [] });
+  } else if (d.kind === 'ask') { // 추가정보 찾기에서 블립이 찾은 곳
+    const sel = d.rows || []; if (!sel.length) return;
+    gather({ kind: 'ask', title: sel.length === 1 ? `${sel[0].shop} · ${sel[0].at}` : `${sel[0].at} 빵집 ${sel.length}곳`,
+      places: sel.map(r => ({ id: r.id, n: r.n, b: `${r.shop} ${r.b}`, lon: r.lon, lat: r.lat, want: 1, line: r.line, alts: [r.line, `${r.shop}의 ${r.b}.`, `${r.at}에서 ${r.b}.`] })) });
+  } else if (d.kind === 'resv') { // 예약 · 방문 기록 (버전3 빵지도와 같은 곳들). 같은 도시면 있는 후보로, 없으면 새 곳으로
+    const sel = d.rows || []; if (!sel.length) return;
+    gather({ kind: 'resv', title: sel.length === 1 ? `${sel[0].shop} · ${sel[0].when}` : `예약 · 방문 ${sel.length}건 · ${[...new Set(sel.map(r => r.n))].slice(0, 3).join(' · ')}`,
+      places: sel.map(r => S.places.find(p => p.n === r.n)?.id || { id: 'v3' + r.n + r.b, n: r.n, b: r.b, lon: r.lon, lat: r.lat, ate: r.done ? 1 : 0, want: r.done ? 0 : 1, line: r.line, alts: [r.line, `${r.n}의 ${r.b}.`, `${r.b} 한 입.`] }) });
   } else if (d.kind === 'web') {
     if (d.key && S.collect.some(c => c.key === d.key && c.kind === 'web')) return;
     gather({ kind: 'web', key: d.key, title: d.title, places: d.picks || [] });
@@ -930,4 +1047,14 @@ export function editWhy(sid, text) {
   added.slice(0, 2).forEach(c => addNode(sid, c.length > 14 ? c.slice(0, 14) + '…' : c));
   emit();
   return { gone: gone.map(n => n.t), added };
+}
+
+/* ---------- 재료 · 추가정보 찾기: 왼쪽 블립(LLM)에게 묻고, 찾은 곳을 오른쪽 '모은 것'으로 ---------- */
+export const askLog = () => (S.askLog ||= []);
+export function askBlip(q) {
+  const t = q.trim(); if (!t) return;
+  const hit = ASK_HITS.find(h => h.re.test(t));
+  askLog().push({ me: 1, t }, hit ? { me: 0, t: hit.say, rows: hit.rows } : { me: 0, t: `‘${t}’은 아직 데모에 없는 질문이에요. 예) 더현대 입점해있는 빵집 리스트` });
+  if (S.phase === 'work') rec({ pid: '_all', where: '재료 · 추가정보 찾기', kind: 'own', q: '블립에게 물음', a: t, tend: 'add-step' });
+  emit();
 }

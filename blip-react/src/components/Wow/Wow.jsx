@@ -7,12 +7,13 @@ import { WowCtx } from './ctx';
 import Suggest from './Suggest';
 import { CONTACTS, contactOf, suggestFor } from './contacts';
 import ProductPage from './ProductPage';
+import { Feed, RemixIc } from './BreadFeed';
+import Profile from './Profile';
 import { search, more, objectSuggest } from './search';
 import { colorOf, authorsOf, loadInsta, DEMO, fetchDemo, uid, saveWow, loadWow, countWow } from './lib';
 import './Wow.css';
 
 const FRIEND = '지민';
-const RemixIc = ({ s = 15 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h11a4 4 0 0 1 0 8H8" /><path d="m7 4-3 3 3 3" /><path d="m11 12-3 3 3 3" /></svg>;
 const clock = () => new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
 /* 사파리 아이콘 */
@@ -43,7 +44,8 @@ export default function Wow() {
   const setFound = f => patch(t => ({ found: typeof f === 'function' ? f(t.found) : f }));
   const setTraces = f => patch(t => ({ traces: typeof f === 'function' ? f(t.traces) : f }));
   const [img, setImg] = useState(null); // 이미지 편집창
-  const [screen, setScreen] = useState('doc'); // home | doc | tabs | list | chat
+  const [screen, setScreen] = useState('feed'); // home | feed | bapp | doc | tabs | list | chat | remix
+  const [rmxBack, setRmxBack] = useState('doc'); // 리믹스 앱에서 ‹ 누르면 돌아갈 화면
   const [backTo, setBackTo] = useState(null); // 공유하고 메시지로 왔을 때 '◀ Safari' 로 돌아갈 탭
   const [fileMenu, setFileMenu] = useState(null); // 메시지 속 파일 우클릭 { x, y, f, mine }
   const [sheet, setSheet] = useState(false);
@@ -78,9 +80,10 @@ export default function Wow() {
   const goBack = () => {
     if (remix && !remix.paused) { toggleOriginal(); setToast('원본으로 돌아왔어요 · 리믹스 버튼을 누르면 이어서'); return; }
     if (hist.length) { const prev = hist.at(-1); setHist(h => h.slice(0, -1)); if (tabs.some(t => t.id === prev)) { switchTab(prev, true); return; } }
-    if (from) { setChatWith(from); setScreen('chat'); }
+    if (from) { setChatWith(from); setScreen('chat'); return; }
+    setScreen('feed'); // 더 돌아갈 데가 없으면 블립 첫 화면
   };
-  const canBack = (remix && !remix.paused) || hist.some(id => tabs.some(t => t.id === id)) || !!from;
+  const canBack = true;
   // 리믹스 버튼: 리믹스 중엔 탭 = 원본 ↔ 리믹스, 0.4초 누르기 = 리믹스 앱. 아니면 탭 = 리믹스 앱
   const rxHold = useRef(null);
   const rxDown = () => { rxHold.current = setTimeout(() => { rxHold.current = 'fired'; setScreen('remix'); }, 400); };
@@ -148,6 +151,7 @@ export default function Wow() {
   const openDemo = async () => {
     const bytes = await fetchDemo();
     openTab(await loadWow(bytes, DEMO.name), { key: 'demo', title: '원문 · 젠슨황 기사', mode: 'make', author: '나' });
+    setScreen('feed'); // 기사는 뒤에서 탭으로만 열어 두고, 첫 화면은 블립 피드
   };
   const booted = useRef(false);
   useEffect(() => { if (booted.current) return; booted.current = true; openDemo(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -218,7 +222,7 @@ export default function Wow() {
       <div className={`wow-phone${screen === 'home' ? ' home' : ''}`}>
         <div className="wow-status">
           {screen === 'chat' && backTo && tabs.some(t => t.id === backTo)
-            ? <button className="wow-st-back" onClick={() => { switchTab(backTo); setBackTo(null); }}>◀ Safari</button>
+            ? <button className="wow-st-back" onClick={() => { switchTab(backTo); setBackTo(null); }}>◀ Blip</button>
             : <span className="wow-st-l"><Sig />SKT<Wifi /></span>}
           <b>{clock()}</b>
           <span className="wow-st-r">99%<Batt /></span>
@@ -255,17 +259,27 @@ export default function Wow() {
           {screen === 'home' && (
             <div className="wow-home">
               <div className="wow-home-grid">
-                {[['🧭', 'Safari', () => setScreen('doc'), '#fff'], ['💬', '메시지', () => setScreen('list'), '#34c759'], ['📷', '카메라', null, '#d9d9de'], ['🖼️', '사진', null, '#fff'], ['⚙️', '설정', null, '#8e8e93'], ['🗓️', '캘린더', null, '#fff']].map(([ic, t, go, bg]) => (
-                  <button key={t} className="wow-app-ic" onClick={go || undefined} disabled={!go}><span style={{ background: bg }}>{ic}</span>{t}</button>
+                {[['B', 'Blip', () => setScreen('feed'), '#111'], ['💬', '메시지', () => setScreen('list'), '#34c759'], ['📷', '카메라', null, '#d9d9de'], ['🖼️', '사진', null, '#fff'], ['⚙️', '설정', null, '#8e8e93'], ['🗓️', '캘린더', null, '#fff']].map(([ic, t, go, bg]) => (
+                  <button key={t} className="wow-app-ic" onClick={go || undefined} disabled={!go}><span className={t === 'Blip' ? 'wow-blip-ic' : ''} style={{ background: bg }}>{ic}</span>{t}</button>
                 ))}
               </div>
               <div className="wow-dock">
-                <button className="wow-app-ic" onClick={() => setScreen('doc')}><span style={{ background: '#fff' }}>🧭</span></button>
+                <button className="wow-app-ic" onClick={() => setScreen('feed')} aria-label="Blip"><span className="wow-blip-ic">B</span></button>
                 <button className="wow-app-ic" onClick={() => setScreen('list')}><span style={{ background: '#34c759' }}>💬</span></button>
               </div>
             </div>
           )}
 
+          {screen === 'feed' && (
+            <Feed
+              onMessages={() => setScreen('list')}
+              onRemix={() => { setRmxBack('feed'); setScreen('remix'); }}
+              onToast={setToast}
+              onProfile={() => setScreen('profile')}
+            />
+          )}
+
+          {screen === 'profile' && <Profile onBack={() => setScreen('feed')} onOpenPost={() => setScreen('feed')} />}
           {screen === 'remix' && (() => {
             // 리믹스 앱 = 공유하는 순간 저장된 것들 (보낸 것 · 받은 것), 최신이 먼저
             const list = Object.entries(chats).flatMap(([name, ms]) => ms.filter(m => m.file).map(m => ({
@@ -276,7 +290,7 @@ export default function Wow() {
             }))).sort((x, y) => y.at - x.at);
             return (
               <div className="wow-rmx">
-                <header className="wow-bar"><button onClick={() => setScreen('doc')} aria-label="닫기">‹</button><div className="wow-title"><RemixIc s={18} /><b>리믹스</b></div><span style={{ width: 32 }} /></header>
+                <header className="wow-bar"><button onClick={() => { setScreen(rmxBack); setRmxBack('doc'); }} aria-label="닫기">‹</button><div className="wow-title"><RemixIc s={18} /><b>리믹스</b></div><span style={{ width: 32 }} /></header>
                 <div className="wow-rmx-grid">
                   <button className="wow-rmx-card new" onClick={() => { if (tab?.key === 'demo') setMode('make'); else startRemix(); setScreen('doc'); }}>
                     <span className="wow-rmx-plus">+</span>
@@ -320,7 +334,7 @@ export default function Wow() {
 
           {screen === 'list' && (
             <div className="wow-chat">
-              <header className="wow-bar"><span style={{ width: 32 }} /><div className="wow-title"><b>메시지</b></div><span style={{ width: 32 }} /></header>
+              <header className="wow-bar"><button onClick={() => setScreen('feed')} aria-label="피드로 돌아가기">‹</button><div className="wow-title"><b>메시지</b></div><span style={{ width: 32 }} /></header>
               <div className="wow-threads">
                 {CONTACTS.map(c => {
                   const last = chats[c.name].at(-1);

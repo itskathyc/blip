@@ -1,9 +1,10 @@
 // 왼쪽: 계획 중엔 '앨범 커버처럼 넘어가는 단계 슬라이더', 작업 중엔 '작업에 필요한 것 같이 찾기'(히스토리 · 인터넷)
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMake, coverList, setFocus, toggleStage, setSkip, why, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, editWhy, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh } from './store';
-import { HIST, PHOTO_FILTERS, PHOTOS, DIGS, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
+import { useMake, coverList, setFocus, toggleStage, setSkip, why, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, editWhy, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh, setMapApp, askLog, askBlip } from './store';
+import { MAP_APPS, DOTS, MW, MH, px, py, HIST, PHOTO_FILTERS, PHOTOS, DIGS, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
 import Slide from '../Slide/Slide';
+import { DAIN } from '../Wow/breadData';
 import './Make.css';
 
 
@@ -239,9 +240,9 @@ function Dig({ M, onSearch }) {
 }
 
 /* ---------- 수집 · 직접 디깅: 왼쪽 가운데가 소스 화면으로 바뀌고, 단계 슬라이더는 위로 ---------- */
-const SRC_T = { photos: '내 사진첩', saved: '저장 기록', web: '웹 찾기' };
+const SRC_T = { photos: '내 사진첩', saved: '저장 기록', resv: '예약 · 방문 기록', web: '웹 찾기', ask: '추가정보 찾기', maps: '지도 서비스' };
 const SRC_REEL = { clips: '영상 · 블립 화면' };
-const LABEL = d => (d.kind === 'photo' ? `사진 ${d.ids.length}장` : d.kind === 'clip' ? `블립 화면 ${d.ids.length}개` : d.title);
+const LABEL = d => (d.kind === 'ask' ? (d.rows.length === 1 ? d.rows[0].shop : `빵집 ${d.rows.length}곳`) : d.kind === 'resv' ? `예약 · 방문 ${d.rows.length}건` : d.kind === 'photo' ? `사진 ${d.ids.length}장` : d.kind === 'clip' ? `블립 화면 ${d.ids.length}개` : d.title);
 const drag = data => pointerDrag(() => data, () => LABEL(data));
 // ⌘C: 지금 고른 것을 복사 → 오른쪽 '모은 것'에서 ⌘V
 function useCopy(get) {
@@ -339,6 +340,143 @@ function Saved({ M, contents }) {
   );
 }
 
+/* ---------- 예약 · 방문 기록: 네이버 예약 '예약·방문 내역'처럼. 버전3 빵지도(DAIN)와 같은 곳 · 같은 방문 횟수 (데모용 가상 기록) ---------- */
+const DOW = '일월화수목금토';
+const fmt = d => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${DOW[d.getDay()]}) ${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+const RESV = (() => {
+  const shop = x => (x.addr.includes(' · ') ? x.addr.split(' · ')[0] : `${x.n} ${x.b}`), where = x => (x.addr.includes(' · ') ? x.addr.split(' · ').slice(1).join(' · ') : x.addr);
+  const row = (x, i, done, d) => ({ id: 'rv' + i, n: x.n, b: x.b, lon: x.lon, lat: x.lat, line: x.line, emo: x.emo, shop: shop(x), addr: where(x), v: x.v, s: x.s, done, when: fmt(d), ppl: 1 + (i % 3 === 0) });
+  const up = DAIN.places.filter(x => x.want).map((x, i) => row(x, 100 + i, false, new Date(2027, i * 2 + 1, 6 + i * 5, 8 + (i % 3), i % 2 ? 30 : 0)));
+  const past = DAIN.places.filter(x => !x.want).map((x, i) => row(x, i, true, new Date(2026, 10 - i * 2, 22 - (i * 7) % 20, 7 + (i % 4), (i * 15) % 60)));
+  return [...up, ...past];
+})();
+const PER = 9;
+function Resv() {
+  const [tab, setTab] = useState('all');
+  const [pg, setPg] = useState(0);
+  const [sel, setSel] = useState([]);
+  const list = RESV.filter(r => tab === 'all' || (tab === 'done') === r.done);
+  const pages = Math.max(1, Math.ceil(list.length / PER)), page = list.slice(pg * PER, pg * PER + PER);
+  const rows = RESV.filter(r => sel.includes(r.id));
+  useCopy(() => (rows.length ? { kind: 'resv', rows } : null));
+  const tg = id => setSel(v => (v.includes(id) ? v.filter(x => x !== id) : [...v, id]));
+  return (
+    <div className="mk-src-body nv">
+      <div className="mk-nv">
+        <div className="mk-nv-top"><span className="lg">N</span><b>예약</b><span className="sp" /><span className="me">dain_bread 님</span></div>
+        <div className="mk-nv-h"><h4>예약 · 방문 내역</h4><span className="mk-sub">버전3 빵지도와 같은 곳들이에요 · 가상 기록</span></div>
+        <div className="mk-nv-tabs">{[['all', '전체', RESV.length], ['up', '예약', RESV.filter(r => !r.done).length], ['done', '방문 완료', RESV.filter(r => r.done).length]].map(([k, t, n]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setPg(0); }}>{t} <em>{n}</em></button>))}</div>
+        <div className="mk-nv-list">
+          {page.map(r => (
+            <div key={r.id} className={'mk-nv-it' + (sel.includes(r.id) ? ' on' : '')} onClick={() => tg(r.id)} {...drag({ kind: 'resv', rows: sel.includes(r.id) ? rows : [r] })}>
+              <span className="nv-th">{r.emo}</span>
+              <div className="nv-bd">
+                <span className={'nv-st ' + (r.done ? 'done' : 'up')}>{r.done ? '이용완료' : '예약확정'}</span>
+                <b>{r.shop}</b>
+                <small>{r.n} · {r.b}</small>
+                <span className="nv-dt">{r.when} · {r.ppl}명{r.done && r.v > 1 ? ` · ${r.v}번째 방문` : ''}</span>
+                <div className="nv-ac">{r.done ? <><span>리뷰 쓰기</span><span>다시 예약</span></> : <><span>예약 변경</span><span>길찾기</span></>}</div>
+              </div>
+              {sel.includes(r.id) && <span className="nv-ck">✓</span>}
+            </div>))}
+        </div>
+        <div className="mk-nv-pg">
+          <button disabled={!pg} onClick={() => setPg(pg - 1)} aria-label="이전 페이지">‹</button>
+          {Array.from({ length: pages }, (_, i) => <button key={i} className={pg === i ? 'on' : ''} onClick={() => setPg(i)}>{i + 1}</button>)}
+          <button disabled={pg >= pages - 1} onClick={() => setPg(pg + 1)} aria-label="다음 페이지">›</button>
+        </div>
+      </div>
+      <div className="mk-drag-hint">{sel.length ? `${sel.length}건 골랐어요 · ` : ''}내역을 끌어 오른쪽 ‘모은 것’에 놓아요 · 눌러 고르고 ⌘C도 돼요 →</div>
+    </div>
+  );
+}
+
+/* ---------- 재료 · 지도 서비스: '어떤 지도를 띄울까요?' 지도마다 미리보기 (다인의 빵지도 곳들이 그 지도에서 어떻게 보이는지) ---------- */
+const MAP_LOOK = {
+  google: { img: '/make-maps/google.jpg', c: '#1a73e8', bar: '#fff', ink: '#3c4043', title: '여기서 검색', btn: '경로', pin: '#ea4335', land: '#e8eaed', fits: x => !/서울/.test(x.n) },
+  kakao: { c: '#fee500', bar: '#fee500', ink: '#191919', title: '카카오맵', btn: '길찾기', pin: '#3c7cf5', land: '#eef0ea', fits: x => /서울/.test(x.n) },
+  baidu: { c: '#3385ff', bar: '#3385ff', ink: '#fff', title: '百度地图', btn: '路线', pin: '#f04848', land: '#eef2f7', fits: () => false },
+  naver: { img: '/make-maps/naver.jpg', c: '#03c75a', bar: '#03c75a', ink: '#fff', title: '네이버 지도', btn: '예약 · 리뷰', pin: '#03c75a', land: '#eef3ee', fits: x => /서울/.test(x.n) },
+};
+function MapPick({ M }) {
+  const all = DAIN.places;
+  return (
+    <div className="mk-src-body maps">
+      <h4 className="mk-mp-q">어떤 지도를 띄울까요?</h4>
+      <span className="mk-sub">주소 · 길찾기 · 리뷰를 이 지도에서 가져와요. 다인의 빵지도 {all.length}곳이 지도마다 이렇게 보여요.</span>
+      <div className="mk-mp-grid">
+        {['google', 'naver', 'kakao', 'baidu'].map(id => MAP_APPS.find(m => m.id === id)).filter(Boolean).map(m => { // 구글맵 · 네이버맵을 먼저 (실제 화면 미리보기)
+          const L = MAP_LOOK[m.id], fit = all.filter(L.fits), p = fit[0] || all[0], on = M.mapApp === m.id;
+          return (
+            <button key={m.id} className={'mk-mp' + (on ? ' on' : '')} onClick={() => setMapApp(m.id)} aria-pressed={on} style={{ '--mc': L.c }}>
+              <div className={'pv' + (L.img ? ' img' : '')} style={{ background: L.land }}>
+                {L.img ? <img src={L.img} alt={`${m.n} 화면`} draggable={false} /> : <>
+                <div className="bar" style={{ background: L.bar, color: L.ink }}>{m.id === 'google' ? <span className="srch">🔍 {L.title}</span> : <b>{L.title}</b>}</div>
+                <svg viewBox={`0 0 ${MW} ${MH}`} aria-hidden="true">
+                  <g fill="#cfd3cc">{DOTS.map(([x, y], i) => (i % 2 ? null : <circle key={i} cx={x} cy={y} r="2.4" />))}</g>
+                  {all.map(x => <circle key={x.id} cx={px(x.lon)} cy={py(x.lat)} r={L.fits(x) ? 9 : 6} fill={L.fits(x) ? L.pin : '#b9bcb6'} stroke="#fff" strokeWidth="2.5" />)}
+                </svg></>}
+                <div className="sheet">
+                  <span className="t"><b>{p.addr.includes(' · ') ? p.addr.split(' · ')[0] : `${p.n} ${p.b}`}</b><small>{p.n} · {p.b}</small></span>
+                  <span className="go" style={{ background: L.c, color: m.id === 'kakao' ? '#191919' : '#fff' }}>{L.btn}</span>
+                </div>
+                {!fit.length && <span className="none">다인의 곳이 이 지도 지역에 없어요</span>}
+              </div>
+              <div className="info">
+                <i>{m.e}</i><span><b>{m.n}</b><small>{m.what}</small></span>
+                <em className={fit.length ? '' : 'z'}>{fit.length}/{all.length}곳 잘 보여요</em>
+                {on && <span className="ck">✓</span>}
+              </div>
+            </button>);
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 재료 · 추가정보 찾기: 블립(LLM)에게 묻고, 찾은 곳을 끌어 오른쪽 '모은 것'으로 ---------- */
+const ASK_EX = '더현대 입점해있는 빵집 리스트';
+function AskBlip({ M }) {
+  const [t, setT] = useState('');
+  const [sel, setSel] = useState([]);
+  const box = useRef(null);
+  const log = askLog();
+  useEffect(() => { box.current?.scrollTo(0, 1e6); }, [log.length]);
+  const allRows = log.flatMap(m => m.rows || []), rows = allRows.filter(r => sel.includes(r.id));
+  useCopy(() => (rows.length ? { kind: 'ask', rows } : null));
+  const took = id => M.collect.some(c => c.kind === 'ask' && c.places?.some(p => (p.id || p) === id));
+  const send = v => { askBlip(v); setT(''); };
+  return (
+    <div className="mk-src-body ask">
+      <div className="mk-ask-log" ref={box}>
+        {!log.length && <div className="mk-ask-hi"><span className="av">✦</span><b>무엇을 더 찾아볼까요?</b><span className="mk-sub">내 데이터에 없는 곳을 블립이 찾아 줘요. 찾은 곳은 끌어서 오른쪽 ‘모은 것’에 놓아요.</span>
+          <button onClick={() => send(ASK_EX)}>{ASK_EX}</button></div>}
+        {log.map((m, i) => m.me
+          ? <div key={i} className="b me"><p>{m.t}</p></div>
+          : <div key={i} className="b bl"><span className="av">✦</span><div className="bd"><p>{m.t}</p>
+              {m.rows && <>
+                <div className="rows">{m.rows.map((r, j) => (
+                  <div key={r.id} className={'mk-ask-r' + (sel.includes(r.id) ? ' on' : '') + (took(r.id) ? ' took' : '')} onClick={() => setSel(v => (v.includes(r.id) ? v.filter(x => x !== r.id) : [...v, r.id]))}
+                    {...drag({ kind: 'ask', rows: sel.includes(r.id) ? rows : [r] })} title="끌어서 오른쪽 ‘모은 것’에 놓기">
+                    <span className="n">{j + 1}</span><span className="e">{r.emo}</span>
+                    <span className="t"><b>{r.shop}</b><small>{r.b} · {r.fl}</small><small className="ln">{r.line}</small></span>
+                    {took(r.id) ? <em>✓ 모았어요</em> : sel.includes(r.id) && <em className="ck">✓</em>}
+                  </div>))}</div>
+                <div className="all" {...drag({ kind: 'ask', rows: m.rows })}>⠿ {m.rows.length}곳 모두 끌어 놓기</div>
+                <span className="src">데모용 가상 목록 · 실제 입점 정보와 다를 수 있어요</span>
+              </>}
+            </div></div>)}
+      </div>
+      <div className="mk-ask-in">
+        <textarea value={t} rows={1} placeholder={`블립에게 묻기 · 예) ${ASK_EX}`} spellCheck="false" aria-label="블립에게 묻기"
+          onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(t); } }} />
+        <button disabled={!t.trim()} onClick={() => send(t)} aria-label="보내기">↑</button>
+      </div>
+    </div>
+  );
+}
+
 function Web({ M, contents }) {
   const [q, setQ] = useState('');
   const [doc, setDoc] = useState(null);
@@ -418,6 +556,9 @@ function Source({ M, contents }) {
       </div>
       {M.src === 'photos' && <Photos M={M} />}
       {M.src === 'saved' && <Saved M={M} contents={contents} />}
+      {M.src === 'resv' && <Resv />}
+      {M.src === 'maps' && <MapPick M={M} />}
+      {M.src === 'ask' && <AskBlip M={M} />}
       {M.src === 'web' && <Web M={M} contents={contents} />}
       {M.src === 'clips' && <Clips M={M} />}
     </div>

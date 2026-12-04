@@ -1,0 +1,35 @@
+/* dain_bread 계정 — 버전 2 첫 화면을 휴대폰 세로로 */
+.pf-root { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; position: relative; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
+.pf-bar { flex: none; height: 46px; display: flex; align-items: center; padding: 0 10px; border-bottom: 1px solid #f0f0f0; }
+.pf-bar button { width: 32px; height: 32px; border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #111; }
+.pf-bar b { flex: 1; text-align: center; font-size: 15px; }
+.pf-bar span { width: 32px; }
+.pf-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 18px 20px; }
+.pf-who { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #f2f2f2; }
+.pf-ava { width: 54px; height: 54px; border-radius: 50%; background: #f4f1ea; display: grid; place-items: center; font-size: 28px; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #d62976; }
+.pf-who > span:last-child { display: grid; gap: 2px; } .pf-who b { font-size: 15px; } .pf-who small { font-size: 12px; color: #6e6e73; }
+.pf-status { display: grid; justify-items: center; padding: 18px 0 16px; }
+.pf-status b { font-size: 40px; font-weight: 300; letter-spacing: -1px; line-height: 1; }
+.pf-status span { font-size: 12.5px; color: #6e6e73; margin-top: 4px; }
+.pf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; }
+.pf-app { border: 0; background: none; padding: 0; display: grid; justify-items: center; gap: 6px; font: inherit; cursor: pointer; color: #111; }
+.pf-app > span:last-child { font-size: 10.5px; line-height: 1.25; text-align: center; max-width: 76px; word-break: keep-all; }
+.pf-app.bump .pf-ic, .pf-app.bump .app-icon { animation: pfBump .3s; }
+@keyframes pfBump { 50% { transform: scale(.88); } }
+.pf-ic { display: grid; place-items: center; border-radius: 22%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 4px 12px rgba(0, 0, 0, .06); line-height: 1; }
+.pf-folder { width: 58px; height: 58px; border-radius: 22%; background: #f1f1f3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 7px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05); }
+.pf-folder i { border-radius: 4px; font-style: normal; font-size: 7px; display: grid; place-items: center; }
+.pf-hint { margin: 22px 0 0; text-align: center; font-size: 11.5px; color: #8e8e93; }
+.pf-dock { flex: none; display: flex; justify-content: center; gap: 22px; margin: 0 14px 24px; padding: 12px; border-radius: 26px; background: #f4f4f6; }
+.pf-folder-open { position: absolute; inset: 46px 0 0; background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 5; }
+.pf-folder-open > b { font-size: 20px; }
+.pf-folder-grid { display: grid; grid-template-columns: repeat(3, 84px); gap: 18px 8px; padding: 22px; border-radius: 28px; background: #f1f1f3; }
+
+/* made · remix — 화면을 위아래 반씩 */
+.pf-half { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 18px 14px; }
+.pf-half.remix { border-top: 1px solid #ececec; background: #fafafa; padding-bottom: 28px; }
+.pf-half h3 { margin: 0 0 12px; display: flex; align-items: baseline; gap: 5px; font-size: 15px; }
+.pf-half h3 em { font-style: normal; font-weight: 800; }
+.pf-half.remix h3 em { color: #0a84ff; }
+.pf-half h3 small { font-size: 12px; color: #8e8e93; font-weight: 500; }
+.pf-half .pf-grid { gap: 14px 6px; }

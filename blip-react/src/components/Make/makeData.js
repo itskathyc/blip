@@ -34,7 +34,7 @@ export const BG = ['#a7763d', '#8d6c48', '#c39a52', '#b9853e', '#9c7a51', '#6b5a
 
 /* 단계. 목적(plan)은 늘 첫 칸 · 뺄 수 없음. 형태는 결과 창으로, 대본은 빵 지도엔 필요 없어서 뺌. opt = 처음엔 빠져 있고 커버 +로 넣을 수 있는 단계 */
 export const STAGES = [
-  { id: 'gather', t: '재료', ag: '재료 에이전트', c: '#f2b35a', uses: '③④⑤', logs: ['사진첩에서 위치가 찍힌 빵 사진 찾는 중', '카드 결제에서 베이커리 찾는 중', '내 글 48편에서 빵집 이름 찾는 중', '같은 빵집끼리 합치는 중', '사진으로 빵 알아보는 중', '후보 12곳을 기준에 비춰 봤어요'] },
+  { id: 'gather', t: '재료', ag: '재료 에이전트', c: '#f2b35a', uses: '③④⑤', logs: ['사진첩에서 위치가 찍힌 빵 사진 찾는 중', '예약 기록에서 다녀온 빵집 찾는 중', '내 글 48편에서 빵집 이름 찾는 중', '같은 빵집끼리 합치는 중', '사진으로 빵 알아보는 중', '후보 12곳을 기준에 비춰 봤어요'] },
   { id: 'rule', t: '규칙', ag: '규칙 에이전트', c: '#7fb8f0', uses: '③④⑤', logs: ['다인의 지난 기준 읽는 중', '모은 재료에 기준 비춰 보는 중', '규칙을 정리했어요'] },
   { id: 'check', t: '결과', ag: '결과 에이전트', c: '#e79bb8', uses: '④⑤', logs: ['완성본을 장면별로 보는 중', '기준 ④⑤와 맞춰 보는 중', '확인할 것을 찾았어요'] },
   { id: 'music', t: '음악', ag: '음악 에이전트', c: '#8fd3c7', uses: '①②', opt: true, logs: ['분위기에 맞는 곡 찾는 중', '15초 길이로 다듬는 중', '후보 3곡을 골랐어요'],
@@ -111,13 +111,13 @@ for (let lat = 78; lat > -60; lat -= 3.6) for (let lon = -178; lon < 180; lon +=
 const chain = ids => ids.slice(1).map((b, i) => [ids[i], b]);
 export const SUB = {
   // 내가 다녀온 전세계 빵 지도: ① 내 기록 4곳에서 '다녀온 흔적'을 모으고 ② 같은 빵집끼리 합치고 ③ 사진으로 빵을 알아보고 ④ 기준에 비춰 정리하고 ⑤ 폐업한 곳은 뺌
-  gather: { nodes: [['photos', '사진첩 · 위치 있는 빵 사진'], ['saved', '저장 기록'], ['pay', '카드 결제 · 베이커리'], ['blog', '내 글 48편'], ['web', '웹 찾기'],
+  gather: { nodes: [['photos', '사진첩 · 위치 있는 빵 사진'], ['saved', '저장 기록'], ['resv', '예약 · 방문 기록'], ['blog', '내 글 48편'], ['web', '웹 찾기'],
       ['merge', '같은 빵집끼리 합치기'], ['recog', '사진으로 빵 알아보기'], ['match', '기준 대조'], ['list', '후보 정리'], ['closed', '폐업한 곳 제거하기']],
-    edges: [['in', 'photos'], ['in', 'saved'], ['in', 'pay'], ['in', 'blog'], ['in', 'web'], ['photos', 'merge'], ['saved', 'merge'], ['pay', 'merge'], ['blog', 'merge'], ['web', 'merge'],
+    edges: [['in', 'photos'], ['in', 'saved'], ['in', 'resv'], ['in', 'blog'], ['in', 'web'], ['photos', 'merge'], ['saved', 'merge'], ['resv', 'merge'], ['blog', 'merge'], ['web', 'merge'],
       ['merge', 'recog'], ['recog', 'match'], ['match', 'list'], ['list', 'closed'], ['closed', 'out']] },
   form: { nodes: [['read', '곳 성격 보기'], ['compare', '비슷한 콘텐츠'], ['propose', '형태 후보']], edges: chain(['in', 'read', 'compare', 'propose', 'out']) },
   script: { nodes: [['tone', '내 말투 읽기'], ['write', '곳마다 한 줄'], ['draft', '초안']], edges: chain(['in', 'tone', 'write', 'draft', 'out']) },
-  rule: { nodes: [['scope', '어디까지'], ['count', '몇 곳'], ['care', '기준 질문'], ['apply', '재료에 비춰 보기']], edges: chain(['in', 'scope', 'count', 'care', 'apply', 'out']) },
+  rule: { nodes: [['tone', '말투'], ['lang', '출력 언어'], ['per', '한 번에 보여줄 개수'], ['sort', '정렬'], ['tap', '누르면'], ['change', '데이터가 바뀔 때']], edges: chain(['in', 'tone', 'lang', 'per', 'sort', 'tap', 'change', 'out']) }, // 12-04 시스템 규칙
   check: { nodes: [['scan', '장면 보기'], ['rules', '기준 ④⑤ 대조'], ['flags', '어긋난 곳']], edges: chain(['in', 'scan', 'rules', 'flags', 'out']) },
   music: { nodes: [['mood', '분위기'], ['cut', '15초 다듬기'], ['pick3', '후보 3곡']], edges: chain(['in', 'mood', 'cut', 'pick3', 'out']) },
   thumb: { nodes: [['shots', '사진 모으기'], ['layout', '구성 3개'], ['pickc', '표지 후보']], edges: chain(['in', 'shots', 'layout', 'pickc', 'out']) },
@@ -323,20 +323,54 @@ export const TRAITS = {
 
 /* 수집 · 연결 (MCP): 다녀온 여행 일정을 다른 앱에서 읽어 옴. 연결하면 수집 흐름에 출처 노드로 들어감 · 데모라 실제 연결은 안 함 */
 export const CONNS = [
-  { id: 'gmaps', n: '구글맵', what: '타임라인 · 다녀온 장소', e: '🗺️', mcp: 'google-maps' },
-  { id: 'naver', n: '네이버지도', what: '저장한 장소 · 방문 리뷰', e: '🟢', mcp: 'naver-map' },
   { id: 'gcal', n: '캘린더', what: '여행 일정', e: '📅', mcp: 'google-calendar' },
   { id: 'insta', n: '인스타그램', what: '좋아요 누른 게시물', e: '📸', mcp: 'instagram' },
 ];
 
-/* 수집 흐름을 네 묶음으로 보여줌: 내 데이터 → 브라우징 → MCP 연결 → 비교분석. 누르면 그 아래로 일이 뻗어 나옴 */
+/* 수집 흐름을 네 묶음으로 보여줌: 내 데이터 → 추가정보 찾기 → MCP 연결 → 비교분석. 누르면 그 아래로 일이 뻗어 나옴 */
 export const GATHER_GROUPS = [
-  { id: 'mine', t: '내 데이터', e: '🗂️', of: ['photos', 'saved', 'pay', 'blog'] },
-  { id: 'browse', t: '브라우징', e: '🌐', of: ['web'] },
+  { id: 'mine', t: '내 데이터', e: '🗂️', of: ['photos', 'saved', 'resv', 'blog'] }, // 카드 결제는 뺌 · 예약을 새로 (12-04)
+  { id: 'map', t: '지도 서비스', e: '🗺️', maps: true }, // 하나 고름: 주소 · 길찾기 · 리뷰를 여기서
+  { id: 'browse', t: '추가정보 찾기', e: '✦', of: ['web'], ask: true }, // 누르면 왼쪽에 블립(LLM) 대화 · 찾은 곳을 오른쪽 '모은 것'으로 끌어 옴 (12-04)
   { id: 'mcp', t: 'MCP 연결', e: '🔌', mcp: true },
   { id: 'analyze', t: '비교분석', e: '🔍', of: ['merge', 'recog', 'match', 'list'] },
   { id: 'closed', t: '폐업한 곳 제거하기', e: '🚫', one: 'closed' }, // 일 하나짜리: 펼치지 않음
 ];
 
+/* 재료 · 지도 서비스: 하나를 고르면 결과의 주소 · 길찾기 · 리뷰가 그 지도 문법으로 */
+export const MAP_APPS = [
+  { id: 'google', n: '구글맵', e: '🗺️', what: '해외 · 대중교통 · 리뷰' },
+  { id: 'kakao', n: '카카오맵', e: '🟡', what: '국내 길찾기 · 장소 정보' },
+  { id: 'baidu', n: '바이두지도', e: '🐾', what: '중국 · 중화권 여행' },
+  { id: 'naver', n: '네이버맵', e: '🟢', what: '국내 · 방문자 리뷰 · 예약' },
+];
+
+/* 규칙 · 시스템 규칙: 누구의 데이터가 들어와도 완성본이 같은 방식으로 움직이게 */
+export const SYS = {
+  tone: { t: '말투', d: '한 줄 메모 · 설명을 어떤 말투로 쓸까요', one: true, o: [['dain', '다인 말투 · 짧게 끊기'], ['yo', '~요 존댓말'], ['guide', '여행 가이드처럼'], ['plain', '꾸밈 없이 정보만']] },
+  lang: { t: '출력 언어', d: '보는 사람 기기 언어를 따를까요', one: true, o: [['auto', '보는 사람 언어 따라'], ['ko', '한국어'], ['en', 'English'], ['ko+en', '한국어 + 영어 병기']] },
+  per: { t: '한 번에 보여줄 개수', d: '목록 · 순위에 한 번에 나오는 양', one: true, o: [[3, '3개'], [5, '5개'], [10, '10개'], [0, '전부']] },
+  sort: { t: '정렬 기준', d: '목록 · 탑 N을 무엇으로 줄 세울까요', one: true, o: [['visits', '간 횟수'], ['stars', '별점'], ['near', '지금 위치에서 가까운'], ['recent', '최근에 간']] },
+  tap: { t: '누르면', d: '보는 사람이 누를 때 일어나는 일', o: [['pinInfo', '핀 → 아래에 정보'], ['route', '주소 → 지금 내 위치에서 길찾기'], ['review', '길찾기 → 리뷰 같이'], ['rate', '평가 › → 빵 평가 장'], ['tag', '도장 → 해시태그 게시물']] },
+  change: { t: '데이터가 바뀔 때', d: '다른 사람 데이터가 들어오면', o: [['fit', '지도 범위 자동 맞춤'], ['busy', '0.3초 전환 화면'], ['empty', '빈 칸은 블립이 채울 곳 제안']] },
+};
+export const SYS_DEFAULT = { tone: 'dain', lang: 'auto', per: 3, sort: 'visits', tap: ['pinInfo', 'route', 'review', 'rate', 'tag'], change: ['fit', 'busy'] };
+
+/* 결과 · 다른 사람이 자기 데이터로 볼 때 바뀌는 칸 */
+export const SLOTS = [['place', '장소'], ['bread', '빵 이름'], ['visits', '간 횟수'], ['stars', '별점'], ['memo', '한 줄 메모'], ['addr', '주소']];
+
 /* 시뮬레이션 단계: 기본 하네스 (모든 페르소나가 통과해야 할 조건) */
 export const SIM_HARNESS = ['첫 화면에서 지도를 바로 알아봐요', '빵 평가를 30초 안에 저장해요', '공유 버튼을 스스로 찾아요'];
+
+/* 재료 · 추가정보 찾기: 블립(LLM)에게 물어 찾은 곳. 데모용 가상 목록 — 실제 입점 정보와 다를 수 있음 */
+const HYUNDAI = { n: '서울 여의도', lon: 126.928, lat: 37.526, at: '더현대 서울' };
+export const ASK_HITS = [
+  { re: /더현대|현대백화점|여의도/, say: '더현대 서울에 들어와 있는 빵집 6곳을 찾았어요. 층과 대표 빵을 같이 적었어요.', rows: [
+    { shop: '태극당', b: '모나카 아이스크림', fl: 'B1 테이스티 서울', line: '1946년부터 이어온 옛날 빵집.', emo: '🍨' },
+    { shop: '밀도', b: '담백식빵', fl: 'B1 테이스티 서울', line: '결대로 찢어지는 식빵.', emo: '🍞' },
+    { shop: '런던베이글뮤지엄', b: '포테이토 치즈 베이글', fl: 'B1 팝업', line: '오픈 전부터 줄이 길어요.', emo: '🥯' },
+    { shop: '노티드', b: '우유 생크림 도넛', fl: 'B1 테이스티 서울', line: '크림이 넘칠 만큼.', emo: '🍩' },
+    { shop: '마얘', b: '크루아상', fl: 'B1 테이스티 서울', line: '버터 향이 진한 결.', emo: '🥐' },
+    { shop: '아우어베이커리', b: '더티초코', fl: 'B1 테이스티 서울', line: '초코 가루가 손에 묻는 빵.', emo: '🍫' },
+  ].map(r => ({ ...r, ...HYUNDAI, id: 'ask-' + r.shop })) },
+];

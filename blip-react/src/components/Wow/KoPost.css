@@ -1,0 +1,25 @@
+/* 일반적인 인스타그램 게시물 */
+.ko-post { border-bottom: 1px solid #efefef; padding-bottom: 12px; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; color: #111; }
+.ko-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.ko-ava { width: 34px; height: 34px; border-radius: 50%; background: #c8102e; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #d62976; }
+.ko-ava i { font-style: normal; color: #fff; font-weight: 800; font-size: 9.5px; line-height: .95; text-align: center; }
+.ko-who { flex: 1; display: grid; line-height: 1.25; } .ko-who b { font-size: 13.5px; } .ko-who small { font-size: 11.5px; color: #555; }
+.ko-more { font-style: normal; letter-spacing: 1px; }
+.ko-media { position: relative; }
+.ko-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 4 / 5; }
+.ko-track::-webkit-scrollbar { display: none; }
+.ko-track img { flex: none; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; user-select: none; }
+.ko-count { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11.5px; border-radius: 99px; padding: 2px 8px; }
+.ko-arrow { position: absolute; top: 50%; margin-top: -13px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .85); font-size: 18px; line-height: 24px; cursor: pointer; color: #111; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.ko-arrow.l { left: 8px; } .ko-arrow.r { right: 8px; }
+.ko-acts { position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 12px 0; }
+.ko-acts button { border: 0; background: none; padding: 0; cursor: pointer; color: #111; display: grid; }
+.ko-acts button:last-child { margin-left: auto; }
+.ko-dots { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
+.ko-dots i { width: 6px; height: 6px; border-radius: 50%; background: #c7c7c7; } .ko-dots i.on { background: #0095f6; }
+.ko-likes, .ko-cm, .ko-time { margin: 6px 12px 0; font-size: 13px; }
+.ko-cap { margin: 4px 12px 0; font-size: 13px; line-height: 1.45; }
+.ko-cap button { border: 0; background: none; padding: 0; font: inherit; color: #737373; cursor: pointer; }
+.ko-full { white-space: pre-line; }
+.ko-cap em { font-style: normal; color: #00376b; }
+.ko-cm { color: #737373; } .ko-time { font-size: 11px; color: #8e8e93; }

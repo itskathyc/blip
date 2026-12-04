@@ -1,0 +1,166 @@
+/* 가구 쇼핑 글 — 쇼핑몰 모바일 화면을 본뜬 장들 */
+.fu-wrap { position: relative; }
+.fu-ava { font-size: 17px; }
+.fu-page { height: 100%; display: flex; flex-direction: column; background: #fff; color: #111; font-size: 12.5px; font-family: -apple-system, "SF Pro Text", "Apple SD Gothic Neo", system-ui, sans-serif; position: relative; }
+.fu-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.fu-scroll::-webkit-scrollbar { display: none; }
+.fu-bag { position: relative; display: grid; }
+.fu-bag i { position: absolute; right: -6px; top: -4px; min-width: 15px; height: 15px; border-radius: 99px; background: #111; color: #fff; font-style: normal; font-size: 9.5px; font-weight: 700; display: grid; place-items: center; padding: 0 3px; }
+.fu-menu { display: block; width: 20px; height: 10px; border-top: 1.8px solid #111; border-bottom: 1.8px solid #111; }
+
+/* 1 · 표지: 쇼파 5개 짜깁기 */
+.fu-cover { background: #efefed; }
+.fu-collage { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1.25fr 1fr 1fr; gap: 3px; padding: 3px; }
+.fu-collage span { background: #f2f2f2; overflow: hidden; display: grid; place-items: center; }
+.fu-collage img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+.fu-collage .c0 { grid-column: 1 / 3; }
+.fu-collage .c0 img { object-fit: contain; transform: scale(1.15); }
+.fu-cover-t { position: absolute; left: 0; right: 0; top: 0; padding: 18px 18px 40px; background: linear-gradient(#fff 30%, rgba(255, 255, 255, 0)); display: grid; gap: 2px; }
+.fu-cover-t b { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.fu-cover-t small { font-size: 12px; color: #555; }
+
+/* 2 · 알로소 */
+.fu-al-h { flex: none; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 24px; border-bottom: 1px solid #ddd; }
+.fu-al-logo { font-size: 23px; font-weight: 700; letter-spacing: -.6px; font-family: "Futura", "Century Gothic", -apple-system, sans-serif; }
+.fu-al-h > span { display: flex; align-items: center; gap: 18px; }
+.fu-al-hero { height: 260px; background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: 0 24px 26px; }
+.fu-al-hero b { color: #fff; font-size: 27px; font-weight: 700; font-family: "Futura", "Century Gothic", -apple-system, sans-serif; }
+.fu-al-bar { display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 24px 0 30px; border-bottom: 1px solid #ddd; }
+.fu-al-bar b { font-family: "Futura", -apple-system, sans-serif; font-size: 13px; }
+.fu-al-bar span { display: flex; gap: 14px; }
+.fu-al-bar i { width: 16px; height: 16px; background: #c8c8c8; cursor: pointer; }
+.fu-al-bar i.four { background: linear-gradient(90deg, transparent 45%, #fff 45% 55%, transparent 55%), linear-gradient(transparent 45%, #fff 45% 55%, transparent 55%), #c8c8c8; }
+.fu-al-bar i.on { background-color: #111; }
+.fu-al-sort { display: flex; justify-content: space-between; width: 115px; margin: 18px 24px 16px auto; padding-bottom: 8px; border-bottom: 2px solid #111; font-family: "Futura", -apple-system, sans-serif; font-weight: 600; font-size: 12px; }
+.fu-al-sort i { font-style: normal; }
+.fu-al-list { display: grid; gap: 26px; padding: 0 24px 24px; }
+.fu-al-list.two { grid-template-columns: 1fr 1fr; gap: 18px 10px; padding: 0 14px 24px; }
+.fu-al-card { cursor: pointer; display: grid; gap: 4px; }
+.fu-al-img { position: relative; background: #f2f2f2; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+.fu-al-img img { width: 100%; height: 100%; object-fit: contain; }
+.fu-al-img button, .fu-gl-img button, .fu-sheet-img button { position: absolute; top: 8px; right: 8px; border: 0; background: none; padding: 2px; cursor: pointer; color: #111; display: grid; }
+.fu-al-card b { font-size: 12.5px; font-weight: 600; margin-top: 6px; line-height: 1.35; }
+.fu-al-card span { font-family: "Futura", -apple-system, sans-serif; font-size: 12px; color: #444; }
+.fu-al-list.two .fu-al-card b { font-size: 11px; }
+
+/* 3 · 글로비안 */
+.fu-gl-h { flex: none; height: 48px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1.5px solid #555; }
+.fu-gl-l, .fu-gl-r { flex: 1; display: flex; align-items: center; gap: 12px; }
+.fu-gl-r { justify-content: flex-end; }
+.fu-gl-logo { color: #e60012; font-size: 19px; letter-spacing: .5px; display: flex; align-items: center; gap: 5px; font-family: "Futura", -apple-system, sans-serif; }
+.fu-gl-logo i { font-style: normal; width: 18px; height: 18px; border: 3px solid #e60012; border-radius: 3px; font-size: 10px; display: grid; place-items: center; }
+.fu-gl-nav { display: flex; gap: 22px; padding: 12px 16px; overflow-x: auto; white-space: nowrap; font-size: 13px; scrollbar-width: none; }
+.fu-gl-crumb { margin: 8px 16px 14px; font-size: 13px; letter-spacing: .3px; }
+.fu-gl-filter { margin: 0 16px; border: 1px solid #e6e6e6; border-radius: 12px; }
+.fu-gl-filter > div { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; display: grid; gap: 8px; }
+.fu-gl-filter > div:last-child { border-bottom: 0; }
+.fu-gl-filter b { font-size: 13px; }
+.fu-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.fu-chips button { flex: none; border: 1px solid #dcdcdc; border-radius: 8px; background: #fff; padding: 7px 11px; font: inherit; font-size: 12px; color: #555; cursor: pointer; }
+.fu-chips button.on { border-color: #111; background: #111; color: #fff; font-weight: 700; }
+.fu-gl-count { margin: 16px 16px 8px; font-size: 12.5px; color: #555; }
+.fu-gl-count b { color: #111; }
+.fu-gl-count.sub { margin-top: 4px; font-size: 11.5px; color: #8e8e93; }
+.fu-gl-empty { margin: 0 16px; padding: 18px; border-radius: 10px; background: #f6f6f6; text-align: center; color: #6e6e73; }
+.fu-gl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 0 16px 20px; }
+.fu-gl-card { display: grid; gap: 3px; cursor: pointer; }
+.fu-gl-img { position: relative; aspect-ratio: 1; background: #f4f4f4; overflow: hidden; }
+.fu-gl-img img { width: 100%; height: 100%; object-fit: cover; }
+.fu-gl-card b { font-size: 11.5px; font-weight: 600; line-height: 1.35; margin-top: 4px; }
+.fu-gl-card small { font-size: 10px; color: #8e8e93; }
+.fu-gl-card s { font-size: 10.5px; color: #aaa; }
+.fu-gl-card em { font-style: normal; font-weight: 800; font-size: 12px; }
+
+/* 4 · 좋아요 */
+.fu-lk-h { flex: none; height: 48px; display: flex; align-items: baseline; gap: 6px; padding: 14px 16px 0; border-bottom: 1px solid #efefef; }
+.fu-lk-h b { font-size: 17px; } .fu-lk-h small { color: #8e8e93; }
+.fu-lk-empty { margin: 60px 20px; text-align: center; color: #8e8e93; line-height: 1.6; }
+.fu-lk-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #f3f3f3; }
+.fu-lk-img { width: 56px; height: 56px; flex: none; border-radius: 10px; background: #f2f2f2; overflow: hidden; }
+.fu-lk-img img { width: 100%; height: 100%; object-fit: contain; }
+.fu-lk-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.fu-lk-t small { font-size: 10.5px; color: #8e8e93; } .fu-lk-t b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fu-lk-t span { font-weight: 700; }
+.fu-lk-row > button { border: 0; background: none; cursor: pointer; display: grid; padding: 0; }
+.fu-lk-foot { flex: none; padding: 10px 14px 12px; border-top: 1px solid #efefef; display: grid; gap: 8px; }
+.fu-lk-foot p { margin: 0; display: flex; justify-content: space-between; font-size: 12.5px; }
+.fu-lk-btns { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 6px; }
+.fu-lk-btns button, .fu-sheet-btns button, .fu-done button { border: 0; border-radius: 12px; background: #f2f2f7; padding: 12px 6px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; color: #111; }
+.fu-lk-btns button.pri, .fu-sheet-btns button.pri, .fu-done button.pri { background: #111; color: #fff; }
+.fu-lk-btns button:disabled { opacity: .4; cursor: default; }
+
+/* 상세 · 구매 시트 (콘텐츠 칸 안) */
+.fu-sheet-bg { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 4 / 5; background: rgba(0, 0, 0, .35); display: flex; align-items: flex-end; z-index: 8; }
+.fu-sheet { width: 100%; max-height: 92%; overflow-y: auto; background: #fff; border-radius: 18px 18px 0 0; padding: 14px 16px 16px; display: grid; gap: 6px; scrollbar-width: none; }
+.fu-sheet.small { padding-top: 18px; }
+.fu-sheet-img { position: relative; height: 170px; background: #f2f2f2; border-radius: 12px; overflow: hidden; }
+.fu-sheet-img img { width: 100%; height: 100%; object-fit: contain; }
+.fu-shop { color: #8e8e93; font-size: 11px; }
+.fu-sheet-name { font-size: 14.5px; line-height: 1.35; }
+.fu-sheet-price { display: flex; gap: 8px; align-items: baseline; } .fu-sheet-price s { color: #aaa; font-size: 12px; } .fu-sheet-price b { font-size: 16px; }
+.fu-qty { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.fu-qty span { flex: 1; color: #6e6e73; }
+.fu-qty button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #ddd; background: #fff; font-size: 16px; cursor: pointer; }
+.fu-sheet-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.fu-people { display: flex; gap: 18px; justify-content: center; padding: 8px 0 4px; }
+.fu-people button { border: 0; background: none; display: grid; justify-items: center; gap: 5px; font: inherit; font-size: 12px; cursor: pointer; }
+.fu-people span { width: 52px; height: 52px; border-radius: 50%; background: #f4f1ea; display: grid; place-items: center; font-size: 24px; }
+.fu-done { justify-items: center; text-align: center; }
+.fu-done > i { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #fff; font-style: normal; font-size: 22px; display: grid; place-items: center; }
+.fu-done small { color: #6e6e73; }
+.fu-done button { width: 100%; margin-top: 6px; }
+/* 레이어 슬라이더 썸네일도 같은 크기로 축소 · 쇼핑몰 장은 위 숫자 대신 레이어 슬라이더로 */
+.bf-layer-in > .fu-page { position: absolute; left: 0; top: 0; width: 390px; height: 488px; transform: scale(.118); transform-origin: 0 0; }
+.fu-car .bf-count { display: none; }
+
+/* 실제 페이지처럼: 메뉴 · 검색 · 필터 · 정렬 (장바구니 없음) */
+.fu-page header button { border: 0; background: none; padding: 0; cursor: pointer; color: #111; display: grid; }
+.fu-sheet-btns.one { grid-template-columns: 1fr; }
+.fu-search { flex: none; display: flex; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #eee; background: #fff; }
+.fu-search input { flex: 1; border: 0; border-bottom: 1.5px solid #111; font: inherit; font-size: 14px; padding: 6px 2px; outline: none; }
+.fu-search button { border: 0; background: none; font: inherit; color: #6e6e73; cursor: pointer; }
+.fu-al-ft { border: 0; background: none; padding: 0; font-family: "Futura", -apple-system, sans-serif; font-weight: 700; font-size: 13px; cursor: pointer; }
+.fu-al-sortw { position: relative; }
+.fu-al-sort { border: 0; background: none; cursor: pointer; color: #111; }
+.fu-al-sortlist { position: absolute; right: 24px; top: 46px; width: 115px; background: #fff; border: 1px solid #111; z-index: 3; display: grid; }
+.fu-al-sortlist button { border: 0; background: none; text-align: left; padding: 9px 10px; font-family: "Futura", -apple-system, sans-serif; font-size: 12px; cursor: pointer; }
+.fu-al-sortlist button.on { font-weight: 700; background: #f3f3f3; }
+/* 알로소 FILTER 패널 */
+.fu-al-fpanel { position: absolute; inset: 0; background: #fff; z-index: 6; display: flex; flex-direction: column; font-family: "Futura", -apple-system, sans-serif; }
+.fu-al-fpanel header { display: flex; justify-content: space-between; align-items: center; height: 54px; padding: 0 22px; border-bottom: 1px solid #ddd; }
+.fu-al-fbody { flex: 1; overflow-y: auto; padding: 6px 22px; }
+.fu-al-row, .fu-al-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 0; border-bottom: 1px solid #eee; }
+.fu-al-row { justify-content: space-between; }
+.fu-al-sec b { width: 100%; font-size: 13px; }
+.fu-al-opt { border: 1px solid #ccc; background: #fff; padding: 7px 14px; font: inherit; font-size: 12px; cursor: pointer; }
+.fu-al-opt.on { border-color: #111; background: #111; color: #fff; }
+.fu-al-sec input[type=range] { width: 100%; accent-color: #111; }
+.fu-al-sec small { color: #555; }
+.fu-al-fpanel footer { display: grid; grid-template-columns: 1fr 1.6fr; border-top: 1px solid #ddd; }
+.fu-al-fpanel footer button { border: 0; padding: 16px; font: inherit; font-weight: 700; background: #fff; cursor: pointer; }
+.fu-al-fpanel footer button.pri { background: #111; color: #fff; }
+/* 알로소 ☰ 메뉴 (회색 바탕 · 큰 영문) */
+.fu-al-menu { position: absolute; inset: 0; background: #f3f3f3; z-index: 7; display: flex; flex-direction: column; padding: 14px 24px 18px; font-family: "Futura", "Century Gothic", -apple-system, sans-serif; overflow-y: auto; scrollbar-width: none; }
+.fu-al-menu-top { display: grid; justify-items: end; gap: 18px; margin-bottom: 18px; }
+.fu-al-menu nav { display: grid; gap: 2px; }
+.fu-al-m { width: 100%; display: flex; justify-content: space-between; border: 0; background: none; padding: 12px 0; font: inherit; font-size: 19px; font-weight: 700; text-align: left; cursor: pointer; color: #111; }
+.fu-al-m i { font-style: normal; font-weight: 400; }
+.fu-al-subs { display: grid; gap: 10px; padding: 2px 0 12px 4px; }
+.fu-al-subs > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.fu-al-subs small { width: 100%; font-size: 10.5px; color: #8e8e93; letter-spacing: .5px; }
+.fu-al-subs button { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 13px; cursor: pointer; color: #333; }
+.fu-al-subs button:hover { text-decoration: underline; }
+.fu-al-foot { margin-top: auto; padding-top: 18px; display: flex; justify-content: flex-end; gap: 18px; color: #9b9b9b; font-weight: 600; font-size: 12.5px; }
+/* 글로비안 ☰ 메뉴 (아이보리 바탕) */
+.fu-gl-menu { position: absolute; inset: 0; background: #f7f6f2; z-index: 7; padding: 14px 30px 20px; overflow-y: auto; scrollbar-width: none; font-family: "Futura", -apple-system, sans-serif; }
+.fu-gl-x { position: absolute; right: 16px; top: 12px; border: 0; background: none; cursor: pointer; }
+.fu-gl-menu nav { display: grid; margin-top: 24px; }
+.fu-gl-m { width: 100%; display: flex; justify-content: space-between; border: 0; background: none; padding: 7px 0; font: inherit; font-size: 18px; text-align: left; cursor: pointer; color: #111; }
+.fu-gl-m i { font-style: normal; }
+.fu-gl-subs { display: grid; gap: 2px; padding: 2px 0 8px 8px; }
+.fu-gl-subs button { border: 0; background: none; padding: 4px 0; text-align: left; font-size: 13.5px; cursor: pointer; color: #222; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.fu-gl-menu hr { border: 0; border-top: 1px solid #ccc; margin: 18px 0; }
+.fu-gl-help { display: grid; }
+.fu-gl-help button { border: 0; background: none; padding: 4px 0; text-align: left; font-size: 13.5px; cursor: pointer; font-family: -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.fu-gl-cs { display: block; margin-top: 18px; font-family: Georgia, serif; font-weight: 400; font-size: 19px; }
+.fu-gl-l button, .fu-gl-r button { display: grid; }
+.fu-al-menu-top button { border: 0; background: none; padding: 0; cursor: pointer; color: #111; display: grid; }
