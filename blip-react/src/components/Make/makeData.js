@@ -32,18 +32,14 @@ export const CANDS = [
 ];
 export const BG = ['#a7763d', '#8d6c48', '#c39a52', '#b9853e', '#9c7a51', '#6b5a45', '#7d6a50', '#b07f45', '#8a6a3c', '#94704a', '#a5804f', '#7a5f40'];
 
-/* 단계. 목적(plan)은 늘 첫 칸 · 뺄 수 없음. 형태는 결과 창으로, 대본은 빵 지도엔 필요 없어서 뺌. opt = 처음엔 빠져 있고 커버 +로 넣을 수 있는 단계 */
+/* 단계. 목적(plan)은 늘 첫 칸 · 뺄 수 없음. 썸네일 · 저장 · 규칙 단계는 없앰 (12-07 · 규칙은 재료 · 결과 안의 기능). 형태는 결과 창으로, 대본은 빵 지도엔 필요 없어서 뺌. opt = 처음엔 빠져 있고 커버 +로 넣을 수 있는 단계 */
 export const STAGES = [
   { id: 'gather', t: '재료', ag: '재료 에이전트', c: '#f2b35a', uses: '③④⑤', logs: ['사진첩에서 위치가 찍힌 빵 사진 찾는 중', '예약 기록에서 다녀온 빵집 찾는 중', '내 글 48편에서 빵집 이름 찾는 중', '같은 빵집끼리 합치는 중', '사진으로 빵 알아보는 중', '후보 12곳을 기준에 비춰 봤어요'] },
-  { id: 'rule', t: '규칙', ag: '규칙 에이전트', c: '#7fb8f0', uses: '③④⑤', logs: ['다인의 지난 기준 읽는 중', '모은 재료에 기준 비춰 보는 중', '규칙을 정리했어요'] },
   { id: 'check', t: '결과', ag: '결과 에이전트', c: '#e79bb8', uses: '④⑤', logs: ['완성본을 장면별로 보는 중', '기준 ④⑤와 맞춰 보는 중', '확인할 것을 찾았어요'] },
   { id: 'music', t: '음악', ag: '음악 에이전트', c: '#8fd3c7', uses: '①②', opt: true, logs: ['분위기에 맞는 곡 찾는 중', '15초 길이로 다듬는 중', '후보 3곡을 골랐어요'],
     choose: { t: '배경 음악', o: ['잔잔한 피아노', '파리 아코디언', '음악 없음'], hint: '예: 비 오는 아침 같은 재즈' } },
-  { id: 'thumb', t: '썸네일', ag: '디자인 에이전트', c: '#f4a3a3', uses: '①', opt: true, logs: ['넣은 곳의 사진 모으는 중', '표지 구성 3개 만드는 중', '표지 후보를 준비했어요'],
-    choose: { t: '표지', o: ['바게트 크게', '지도 한 장', '글자만'], hint: '예: 빵 세 개를 나란히' } },
   { id: 'trans', t: '번역', ag: '번역 에이전트', c: '#b5b0e8', uses: '①', opt: true, logs: ['문장 길이 맞추는 중', '빵 이름 표기 확인 중', '번역을 준비했어요'],
     choose: { t: '언어', o: ['영어', '일본어', '번역 안 함'], hint: '예: 프랑스어도 같이' } },
-  { id: 'publish', t: '저장', ag: '저장 에이전트', c: '#c4a3f0', uses: '①②', logs: ['제목 후보 만드는 중', '표지 고르는 중', '발행 준비가 끝났어요'] },
 ];
 
 export const FORM = {
@@ -86,7 +82,6 @@ export const HIST = {
     { k: 'phrase', t: '산미 은은함', s: '내 글에 6번' },
   ],
   check: [{ k: 'memo', t: '“출처 없는 건 안 믿어”', s: '2022 메모' }],
-  publish: [{ k: 'phrase', t: '빵 때문에 비행기 탄 게 열한 번째', s: '2024 글 제목' }, { k: 'phrase', t: '여권보다 빵 사진', s: '프로필 한 줄' }],
 };
 
 /* 지도 (점 지도) */
@@ -117,12 +112,9 @@ export const SUB = {
       ['merge', 'recog'], ['recog', 'match'], ['match', 'list'], ['list', 'closed'], ['closed', 'out']] },
   form: { nodes: [['read', '곳 성격 보기'], ['compare', '비슷한 콘텐츠'], ['propose', '형태 후보']], edges: chain(['in', 'read', 'compare', 'propose', 'out']) },
   script: { nodes: [['tone', '내 말투 읽기'], ['write', '곳마다 한 줄'], ['draft', '초안']], edges: chain(['in', 'tone', 'write', 'draft', 'out']) },
-  rule: { nodes: [['tone', '말투'], ['lang', '출력 언어'], ['per', '한 번에 보여줄 개수'], ['sort', '정렬'], ['tap', '누르면'], ['change', '데이터가 바뀔 때']], edges: chain(['in', 'tone', 'lang', 'per', 'sort', 'tap', 'change', 'out']) }, // 12-04 시스템 규칙
   check: { nodes: [['scan', '장면 보기'], ['rules', '기준 ④⑤ 대조'], ['flags', '어긋난 곳']], edges: chain(['in', 'scan', 'rules', 'flags', 'out']) },
   music: { nodes: [['mood', '분위기'], ['cut', '15초 다듬기'], ['pick3', '후보 3곡']], edges: chain(['in', 'mood', 'cut', 'pick3', 'out']) },
-  thumb: { nodes: [['shots', '사진 모으기'], ['layout', '구성 3개'], ['pickc', '표지 후보']], edges: chain(['in', 'shots', 'layout', 'pickc', 'out']) },
   trans: { nodes: [['len', '문장 길이'], ['names', '빵 이름 표기'], ['done', '번역본']], edges: chain(['in', 'len', 'names', 'done', 'out']) },
-  publish: { nodes: [['titles', '제목 후보'], ['cover', '표지'], ['ready', '발행 준비']], edges: chain(['in', 'titles', 'cover', 'ready', 'out']) },
 };
 // 끊으면 실제로 결과가 달라지는 노드 (수집: 어디서 후보를 가져올지)
 export const SOURCE_OF = { photos: p => p.ate, saved: p => !p.ate && p.want, web: p => !p.ate && !p.want };
@@ -306,7 +298,7 @@ export const TGT_FINDS = [
   { id: 'size', t: '약 1,900만 명', s: '미국 20–30대 중 지난 블프에 뷰티를 $150 넘게 산 사람 (추정)', src: '블립 추정' },
   { id: 'where', t: '틱톡 #BlackFridayHaul', s: '블프 2주 전부터 하울 영상이 몰려요', src: '웹', to: { kind: 'node', node: '#BlackFridayHaul 영상 보기' } },
   { id: 'tone', t: '영어 · 짧고 솔직한 리뷰 말투', s: '"Is it worth it?"을 가장 많이 물어요', src: '웹', to: { kind: 'trans' } },
-  { id: 'when', t: '추수감사절 밤 ~ 금요일 새벽', s: '장바구니는 미리, 결제는 0시 (미국 동부)', src: '웹', to: { kind: 'edit', sid: 'publish', after: '미국 동부 금요일 0시에 맞춰 발행' } },
+  { id: 'when', t: '추수감사절 밤 ~ 금요일 새벽', s: '장바구니는 미리, 결제는 0시 (미국 동부)', src: '웹', to: { kind: 'edit', sid: 'check', after: '미국 동부 금요일 0시에 맞춰 발행' } },
   { id: 'what', t: '세트 · 기프트 박스', s: '단품보다 묶음 할인을 찾아요', src: '웹' },
   { id: 'mine', t: '내 연락처 중 2명', s: '유나 · 서연이 비슷한 조건이에요', src: '나 데이터' },
 ];
@@ -331,7 +323,8 @@ export const CONNS = [
 export const GATHER_GROUPS = [
   { id: 'mine', t: '내 데이터', e: '🗂️', of: ['photos', 'saved', 'resv', 'blog'] }, // 카드 결제는 뺌 · 예약을 새로 (12-04)
   { id: 'map', t: '지도 서비스', e: '🗺️', maps: true }, // 하나 고름: 주소 · 길찾기 · 리뷰를 여기서
-  { id: 'browse', t: '추가정보 찾기', e: '✦', of: ['web'], ask: true }, // 누르면 왼쪽에 블립(LLM) 대화 · 찾은 곳을 오른쪽 '모은 것'으로 끌어 옴 (12-04)
+  { id: 'browse', t: '웹 서핑', e: '✦', of: ['web'], ask: true },
+  { id: 'make', t: '만들기', e: '✎', make: true }, // 내가 직접 만든 재료 (12-07) // 누르면 왼쪽에 블립(LLM) 대화 · 찾은 곳을 오른쪽 '모은 것'으로 끌어 옴 (12-04)
   { id: 'mcp', t: 'MCP 연결', e: '🔌', mcp: true },
   { id: 'analyze', t: '비교분석', e: '🔍', of: ['merge', 'recog', 'match', 'list'] },
   { id: 'closed', t: '폐업한 곳 제거하기', e: '🚫', one: 'closed' }, // 일 하나짜리: 펼치지 않음
@@ -345,16 +338,12 @@ export const MAP_APPS = [
   { id: 'naver', n: '네이버맵', e: '🟢', what: '국내 · 방문자 리뷰 · 예약' },
 ];
 
-/* 규칙 · 시스템 규칙: 누구의 데이터가 들어와도 완성본이 같은 방식으로 움직이게 */
-export const SYS = {
-  tone: { t: '말투', d: '한 줄 메모 · 설명을 어떤 말투로 쓸까요', one: true, o: [['dain', '다인 말투 · 짧게 끊기'], ['yo', '~요 존댓말'], ['guide', '여행 가이드처럼'], ['plain', '꾸밈 없이 정보만']] },
-  lang: { t: '출력 언어', d: '보는 사람 기기 언어를 따를까요', one: true, o: [['auto', '보는 사람 언어 따라'], ['ko', '한국어'], ['en', 'English'], ['ko+en', '한국어 + 영어 병기']] },
-  per: { t: '한 번에 보여줄 개수', d: '목록 · 순위에 한 번에 나오는 양', one: true, o: [[3, '3개'], [5, '5개'], [10, '10개'], [0, '전부']] },
-  sort: { t: '정렬 기준', d: '목록 · 탑 N을 무엇으로 줄 세울까요', one: true, o: [['visits', '간 횟수'], ['stars', '별점'], ['near', '지금 위치에서 가까운'], ['recent', '최근에 간']] },
-  tap: { t: '누르면', d: '보는 사람이 누를 때 일어나는 일', o: [['pinInfo', '핀 → 아래에 정보'], ['route', '주소 → 지금 내 위치에서 길찾기'], ['review', '길찾기 → 리뷰 같이'], ['rate', '평가 › → 빵 평가 장'], ['tag', '도장 → 해시태그 게시물']] },
-  change: { t: '데이터가 바뀔 때', d: '다른 사람 데이터가 들어오면', o: [['fit', '지도 범위 자동 맞춤'], ['busy', '0.3초 전환 화면'], ['empty', '빈 칸은 블립이 채울 곳 제안']] },
+/* 규칙 = 단계가 아니라 기능 (12-07): 재료에서도 결과에서도 '고른 것 + 한 줄' 로 붙임.
+   재료 규칙은 거르고(제외된 건 흐리게), 결과 규칙은 고른 화면의 글을 바꿈. 데이터가 바뀌어도 다시 적용됨 */
+export const RULE_HINTS = {
+  gather: ['먹어 본 곳만', '줄 서는 곳 빼기', '아침 일찍 여는 곳', '유럽만', '출처 두 곳 이상', '사진 있는 곳만'],
+  check: ['존댓말 적용', '반말 · 짧게', '다인 말투'],
 };
-export const SYS_DEFAULT = { tone: 'dain', lang: 'auto', per: 3, sort: 'visits', tap: ['pinInfo', 'route', 'review', 'rate', 'tag'], change: ['fit', 'busy'] };
 
 /* 결과 · 다른 사람이 자기 데이터로 볼 때 바뀌는 칸 */
 export const SLOTS = [['place', '장소'], ['bread', '빵 이름'], ['visits', '간 횟수'], ['stars', '별점'], ['memo', '한 줄 메모'], ['addr', '주소']];
@@ -374,3 +363,31 @@ export const ASK_HITS = [
     { shop: '아우어베이커리', b: '더티초코', fl: 'B1 테이스티 서울', line: '초코 가루가 손에 묻는 빵.', emo: '🍫' },
   ].map(r => ({ ...r, ...HYUNDAI, id: 'ask-' + r.shop })) },
 ];
+
+/* 영어 공부 주제일 때 '저장 기록' (빵 대신) — 데모용 가상 계정 · 실제 강연 · 팟캐스트는 이름만 (12-07) */
+export const ENG_SAVED = [
+  { id: 'eng-meet', ava: '💼', by: 'english_daily_jay', kind: '릴스', title: '출근길 3분 영어 · 회의에서 바로 쓰는 표현', items: [
+    { en: 'Let’s circle back to this.', ko: '이건 나중에 다시 얘기해요.' }, { en: 'Can we take this offline?', ko: '이건 따로 얘기할까요?' }, { en: 'I’ll keep you posted.', ko: '진행되는 대로 알려 드릴게요.' }] },
+  { id: 'eng-ted', ava: '🎤', by: 'TED', kind: '영상', title: 'Simon Sinek — How great leaders inspire action', items: [
+    { en: 'People don’t buy what you do; they buy why you do it.', ko: '사람들은 당신이 하는 일을 사는 게 아니라, 그 일을 하는 이유를 산다.' }] },
+  { id: 'eng-shadow', ava: '🗣️', by: 'shadowing.30', kind: '게시물', title: '쉐도잉 30일 챌린지 · 하루 한 문장 따라 말하기', items: [
+    { en: 'Day 1 — Listen once, read once, say it three times.', ko: '1일차 — 한 번 듣고, 한 번 읽고, 세 번 말하기' }] },
+  { id: 'eng-6min', ava: '🎧', by: 'BBC Learning English', kind: '팟캐스트', title: '6 Minute English · 출퇴근 길에 듣기', items: [
+    { en: 'Six minutes, one topic, six new words.', ko: '6분, 주제 하나, 새 단어 여섯 개' }] },
+];
+
+/* 영어 공부 결과 화면 (잡스 · 스탠퍼드 졸업 연설 2005): 영상 → 대본 → 핵심 표현 (12-07) */
+export const STUDY = {
+  video: { t: 'Steve Jobs · 스탠퍼드 졸업 연설 (2005)', s: 'YouTube · 15분', at: '“Stay hungry. Stay foolish.”' },
+  lines: [
+    { t: '09:12', en: 'You can’t connect the dots looking forward; you can only connect them looking backwards.', ko: '앞을 보면서 점을 이을 수는 없다. 뒤돌아볼 때만 이을 수 있다.' },
+    { t: '11:43', en: 'If you haven’t found it yet, keep looking. Don’t settle.', ko: '아직 찾지 못했다면 계속 찾아라. 안주하지 마라.' },
+    { t: '14:40', en: 'Stay hungry. Stay foolish.', ko: '계속 갈망하라, 계속 우직하라.' },
+  ],
+  expr: [
+    { e: 'connect the dots', m: '흩어진 경험을 이어 의미를 찾다', ex: 'Looking back, I can finally connect the dots.' },
+    { e: 'keep looking', m: '포기하지 않고 계속 찾다', ex: 'We haven’t found the right person yet, so keep looking.' },
+    { e: 'don’t settle', m: '적당한 데서 멈추지 마라', ex: 'It’s a good offer, but don’t settle.' },
+    { e: 'stay hungry', m: '계속 더 원하고 배우다', ex: 'Even after the launch, the team stayed hungry.' },
+  ],
+};

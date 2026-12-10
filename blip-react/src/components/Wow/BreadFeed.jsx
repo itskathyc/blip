@@ -7,6 +7,8 @@ import { APP, CRIT, DAIN, ME, OTHERS, LENSES, critOf } from './breadData';
 import { placeOf, postsOf, tagOf } from './socialData';
 import FurniturePost from './FurniturePost';
 import KoPost from './KoPost';
+import CuratedPost from './CuratedPost';
+import { CURATED } from './curatedData';
 import './BreadFeed.css';
 
 const PAGES = ['지도', '빵 여권']; // 빵 평가는 슬라이더에 없음 — 지도에서 '평가 ›'를 눌러야 들어감
@@ -170,10 +172,21 @@ function PostTools({ id, saved, onSave, onRemix, eye }) {
   );
 }
 
+// 저장한 글 → 버전 2 만들기 흐름의 재료로 (브라우저에 기록 · 데모라 서버 없음)
+function keepSaved(id, on) {
+  const post = CURATED.find(p => p.post === id); if (!post) return;
+  try {
+    const all = JSON.parse(localStorage.getItem('blip.saved') || '[]').filter(x => x.id !== post.id);
+    if (on) all.unshift({ id: post.id, by: 'jimin_home', title: post.title, sub: post.sub, ava: post.ava, at: Date.now(),
+      quotes: post.quotes ? post.topics.flatMap(t => t.items.map(it => ({ ko: it.name, en: it.meta, src: post.src[it.src]?.n, orig: !!it.orig }))) : [] });
+    localStorage.setItem('blip.saved', JSON.stringify(all));
+  } catch { /* 저장 못 해도 됨 */ }
+}
+
 export function Feed({ onMessages, onRemix, onToast, onProfile }) {
   const [saved, setSaved] = useState([]);
   const [tag, setTag] = useState(null); // 빵 여권 도장 → 해시태그 게시물
-  const tools = { saved, onRemix, onSave: id => { const on = saved.includes(id); setSaved(s => on ? s.filter(x => x !== id) : [...s, id]); onToast?.(on ? '저장을 취소했어요' : '저장했어요'); } };
+  const tools = { saved, onRemix, onSave: id => { const on = saved.includes(id); setSaved(s => on ? s.filter(x => x !== id) : [...s, id]); keepSaved(id, !on); onToast?.(on ? '저장을 취소했어요' : '저장했어요 · 버전 2 만들기의 재료에 떠요'); } };
   return (
     <div className="bf-feed">
       {tag && <TagPage p={tag} onBack={() => setTag(null)} />}
@@ -193,6 +206,8 @@ export function Feed({ onMessages, onRemix, onToast, onProfile }) {
         <KoPost />
 
         <FurniturePost tools={tools} PostTools={PostTools} onToast={onToast} />
+
+        {CURATED.map(p => <CuratedPost key={p.id} post={p} tools={tools} PostTools={PostTools} onToast={onToast} />)}
       </div>
       <nav className="bf-nav"><Home /><Search /><Plus /><Heart /><span className="bf-me">🙂</span></nav>
     </div>

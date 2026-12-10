@@ -104,6 +104,7 @@ export default function BlankDeclare({ onSearch, demoAllowed, context, kit }) {
     const menu = e => {
       const t = e.target;
       if (t.closest?.('input, textarea, [contenteditable="true"], .gpt-panel, .pj-panel, .pj-menu')) return; // 프로젝트 폴더 = 기본 우클릭 메뉴
+      if (t.closest?.('.mk-board, .mk22-drawer')) return; // 12-07 만들기 판(목적 · 재료 · 결과)은 자기 우클릭 메뉴만 — 두 창이 겹쳐 뜨지 않게
       e.preventDefault();
       const unit = t.closest?.('[data-tear]'); // 왼쪽 원본의 컴포넌트 위라면 그 컴포넌트에 맞춘 3가지
       const subject = unit && (unit.dataset.bread || unit.innerText.trim().split(/\s+/).slice(0, 3).join(' '));

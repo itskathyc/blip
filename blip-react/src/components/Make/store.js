@@ -1,6 +1,6 @@
 // 만들기 흐름 상태 — App 밖에 두고 useMake()로 구독 (App.jsx는 시작·표시만)
 import { useSyncExternalStore } from 'react';
-import { ASK_HITS, MAP_APPS, SYS_DEFAULT, Q, WHO, WHYT, SCOPET, CANDS, BG, STAGES, FORM, REASONS, TEND, SUB, SOURCE_OF, STAGE_TPL, STAGE_DEFAULT, PHOTOS, DIGS, isReel, Q_REEL, REEL_PLAN_LOGS, STAGES_REEL, SUB_REEL, FACTS, CLIPS, REEL_LINES, PEOPLE, AUD_GUESS, FACE_BG, TGT_DICT, TGT_FINDS, TRAITS, CONNS, SIM_HARNESS } from './makeData';
+import { ASK_HITS, MAP_APPS, Q, WHO, WHYT, SCOPET, CANDS, BG, STAGES, FORM, REASONS, TEND, SUB, SOURCE_OF, STAGE_TPL, STAGE_DEFAULT, PHOTOS, DIGS, isReel, Q_REEL, REEL_PLAN_LOGS, STAGES_REEL, SUB_REEL, FACTS, CLIPS, REEL_LINES, PEOPLE, AUD_GUESS, FACE_BG, TGT_DICT, TGT_FINDS, TRAITS, CONNS, SIM_HARNESS } from './makeData';
 import { reach, topo, wouldCycle } from './wiring';
 
 let S = null;
@@ -24,7 +24,7 @@ export function startMake(topic, media = null) {
   S = {
     topic, media, kind: reel ? 'reel' : 'map', phase: 'planrun', pshown: 0, planLogs: reel ? REEL_PLAN_LOGS : PLAN_LOGS,
     pur: guess, own: Object.fromEntries(Object.keys(QX).map(k => [k, ''])), // 직접 적은 목적
-    stages: ST.filter(s => !s.opt || s.id === (reel ? 'rtrans' : 'thumb')).map(s => ({ ...s, logs: s.logs || [], on: !s.opt, status: 'wait', shown: 0, skip: false, pick: null, own: '' })),
+    stages: ST.filter(s => !s.opt || (reel && s.id === 'rtrans')).map(s => ({ ...s, logs: s.logs || [], on: !s.opt, status: 'wait', shown: 0, skip: false, pick: null, own: '' })),
     places: reel ? REEL_LINES.map(l => ({ ...l, pick: true, line0: l.line, lineSt: null, stars: 0, memo: '', reel: 1 }))
       : CANDS.map((c, i) => ({ ...c, pick: null, line0: c.line, lineSt: null, stars: 0, memo: '', bg: BG[i % BG.length] })),
     facts: FACTS.map(f => ({ ...f, pick: null })), dur: {}, speed: 1,
@@ -38,14 +38,19 @@ export function startMake(topic, media = null) {
     conns: [], nodeSize: {}, sim: {}, resNotes: [], resPos: {}, story: { lines: null, thread: [] }, // 결과 · 보는 사람 설명 // 결과 · 재료 조정 캔버스 // 연결한 앱(MCP) · 노드 크기
     lay: layDefault(), comm: commDefault(), // 결과 · 피그마식 레이아웃 (화면 · 요소 · 연결선) · 커뮤니티 (공유 · 댓글 · 리믹스 · 랭킹)
     mapApp: 'kakao', // 재료 · 지도 서비스 (구글맵 · 카카오맵 · 바이두지도 · 네이버맵) — 주소 · 길찾기 · 리뷰를 여기서 가져옴
-    sys: { ...SYS_DEFAULT }, // 규칙 · 시스템 규칙 (말투 · 한 번에 보여줄 개수 · 정렬 · 누르면 · 데이터가 바뀔 때)
+    rsel: [], // 재료에서 규칙을 붙이려고 고른 곳
+    rules: [], // 규칙 = 기능: { id, where: 'gather'|'check', text, scope: [] (비면 전체), on } — 재료에선 거르고 결과에선 글을 바꿈
     swap: { on: true, slots: ['place', 'bread', 'visits', 'stars', 'memo', 'addr'], who: null }, // 결과 · 다른 사람이 자기 데이터로 보기
     feed: { on: true, cover: 0, layers: true, eye: true, save: true, remix: true }, // 결과 · 피드에 올리기 (캐러셀 · 레이어 슬라이더)
+    brief: { title: '', intent: '', dt: topic || '', di: '', att: [], done: false, busy: false, sig: '', ver: 0 }, // 목적 · 제목과 의도 (dt · di = 적는 중, 실행 · 반영 때 title · intent로) — 실행 전엔 다른 카드가 잠김
+    gcols: ['mine', 'browse', 'make'], // 재료 묶음: 내 데이터 · 웹 서핑 · 만들기 (+ MCP 추가로 지도 등)
+    reflow: null, // 반영: 재료를 바꾸고 다시 누르면 목적 · 결과가 다시 설계됨
     tgt: null, changes: [], chat: {}, // 조건 타겟을 만드는 중 · 타겟 때문에 바뀐 것들 · 목적 대화
     whoFocus: AUD_GUESS[reel ? 'reel' : 'map'][0],
     people: PEOPLE[reel ? 'reel' : 'map'].map(p => ({ ...p, traits: (TRAITS[p.id] || []).map(t => ({ t, src: '짐작' })) })), // 한 줄 얼굴(pin) + 내 연락처
     src: null, collect: [], pf: { on: [], custom: [] }, psel: [], csel: [],
   };
+  studyStart(topic); // 12-07 '스티브잡스로 영어공부' 같은 주제: 목적 짐작 · 블립 3에서 저장한 글을 재료로
   if (!reel) Object.keys(FORM).forEach(k => { S.form[k] = formRec(k)[0]; }); // 형태 단계가 없으니 블립이 목적에 맞춰 정함 (결과 창에서 바꿈)
   S.macro = chainOf(S.stages.filter(x => x.on).map(x => x.id));
   emit();
@@ -56,6 +61,104 @@ export function startMake(topic, media = null) {
     emit();
   }, 450); } }, 750);
 }
+/* 블립 3 피드에서 저장한 글 (리믹스 재료) — BreadFeed의 keepSaved가 남김 */
+const savedPosts = () => { try { return JSON.parse(localStorage.getItem('blip.saved') || '[]'); } catch { return []; } };
+const isStudy = t => /영어|잡스|jobs/i.test(t || '');
+function studyStart(topic) {
+  if (!isStudy(topic)) return;
+  S.study = true; // 영어 공부 주제: 저장 기록은 빵 대신 영어 콘텐츠
+  S.lay = layStudy(); // 결과: 영상 · 대본 · 핵심 표현
+  S.planLogs = ['블립 3에서 저장한 글 읽는 중', '@jimin_home의 잡스 글에서 원문이 있는 문장 찾는 중', '영어 공부에 맞는 목적을 짐작하는 중', '목적에 맞춰 작업 단계를 짰어요'];
+  // 의도는 비워 둠 (직접 적음) · 저장한 글은 '내 데이터 › 저장 기록'에서 보임 (12-07)
+}
+export const savedV3 = () => savedPosts();
+
+// 목적 · 콘텐츠 제목과 의도를 적으면 → 다른 카드에 그 내용이 들어가고 색이 생기며 열림
+export function setBrief(title, intent, att = S.brief.att) {
+  const t = title.trim(), i = intent.trim(); if (!t || !i) return false;
+  const was = S.brief.done;
+  Object.assign(S.brief, { title: t, intent: i, att, done: true });
+  S.title = t; S.own.why = i;
+  rec({ pid: '_all', where: '목적', kind: 'own', q: was ? '제목 · 의도 고침' : '콘텐츠 제목 · 의도', a: `${t} — ${i}${att.length ? ` (+ ${att.map(x => x.n).join(' · ')})` : ''}`, tend: 'own-words' });
+  // 의도에 붙인 파일 · 웹은 재료 후보로도 들어감
+  att.filter(x => x.k !== 'skill' && !S.collect.some(c => c.att === x.id)).forEach(x => S.collect.push({ id: 'att-' + x.id, att: x.id, kind: x.k === 'file' ? 'saved' : 'web', title: x.n, imgs: [], from: '의도에 붙임' }));
+  emit(); return true;
+}
+// 카드에 들어가는 한 줄 (제목 · 의도에서)
+export const briefLine = (M, s) => {
+  const b = M.brief; if (!b?.done) return '';
+  const T = `‘${b.title}’`;
+  const nf = (b.att || []).filter(x => x.k !== 'skill').length, sk = (b.att || []).filter(x => x.k === 'skill');
+  if (s.id === 'gather' && nf) return `${T} 재료 · 붙인 자료 ${nf}개`;
+  if (s.id === 'check' && sk.length) return `${b.intent} · ${sk[0].n}로 다듬기`;
+  return { gather: `${T} 재료 모으기`, check: `${b.intent} · 완성본`, music: `${T} 분위기의 곡`, trans: `${T}를 다른 말로`, rule: `${b.intent} 기준으로 고르기` }[s.id] || `${T} · ${s.t}`;
+};
+// 의도 칸의 '실행': 잠깐 로딩(의도에 맞춰 아이템을 가져오고 화면을 설계) → 끝나면 다른 카드가 열림
+export function setBriefDraft(k, v) { S.brief[k] = v; emit(); }
+export const briefReady = () => !!(S?.brief?.dt?.trim() && S.brief.di?.trim());
+export function runBrief(title = S.brief.dt, intent = S.brief.di) {
+  if (!title.trim() || !intent.trim() || S.brief.busy) return false;
+  S.brief.busy = 'run'; emit();
+  const me = S;
+  setTimeout(() => { if (S !== me) return; S.brief.busy = false; setBrief(title, intent); S.brief.sig = matSig(); S.brief.snap = matSnap(); S.brief.ver = 1; emit(); }, 2200);
+  return true;
+}
+// 재료 상태의 지문 — 실행 · 반영 뒤에 바뀌었는지 (모은 것 · 넣은 곳 · 규칙 · 재료 방식 · 붙인 자료)
+const matSnap = () => ({ places: kept().length, cities: new Set(kept().map(p => p.n)).size, collect: S.collect.length, rules: S.rules.filter(r => r.on).length, nodes: S.micro.gather ? S.micro.gather.nodes.length : 0, att: S.brief.att.length });
+const matSig = () => JSON.stringify([S.brief.dt.trim(), S.brief.di.trim(), kept().map(p => p.id), S.collect.map(c => c.id), S.rules.filter(r => r.on).map(r => r.id), S.micro.gather?.nodes.map(n => n.id), S.micro.gather?.edges, S.brief.att.map(a => a.id)]);
+export const matChanged = () => !!(S?.brief?.ver && !S.brief.busy && matSig() !== S.brief.sig);
+// '반영': 바뀐 재료에 맞춰 목적과 결과 화면을 다시 설계 (잠깐 로딩 → 바뀐 점을 카드에 띄움)
+export function reflow() {
+  if (!matChanged()) return;
+  S.brief.busy = 'reflow'; emit();
+  const me = S;
+  setTimeout(() => {
+    if (S !== me) return;
+    const a = S.brief.snap || {}, b = matSnap(), d = [];
+    const cmp = (k, n, u = '') => { if (a[k] !== b[k]) d.push(`${n} ${a[k] ?? 0}→${b[k]}${u}`); };
+    cmp('places', '재료', '곳'); cmp('collect', '모은 것', '개'); cmp('rules', '규칙', '개'); cmp('nodes', '재료 방식', '개');
+    const b0 = S.brief;
+    if (b0.dt.trim() !== b0.title || b0.di.trim() !== b0.intent) { d.unshift(b0.dt.trim() !== b0.title ? '제목 바뀜' : '의도 바뀜'); setBrief(b0.dt, b0.di); }
+    const say = d.length ? d.join(' · ') : '재료 연결이 바뀌었어요';
+    // 결과 화면: 도시가 하나뿐이면 '지도'보다 목록이 앞에 · 재료가 3곳 미만이면 '탑3'를 뺌
+    const f1 = S.lay.frames.find(f => f.id === 'f1');
+    if (f1) {
+      const t3 = f1.els.find(e => e.kind === 'top3');
+      if (b.places < 3 && t3) f1.els = f1.els.filter(e => e !== t3);
+      if (b.places >= 3 && !t3 && a.places < 3) f1.els.push(E('top3'));
+    }
+    S.reflow = { at: Date.now(), fresh: true, notes: { purpose: `반영 ${S.brief.ver + 1} · ${say}`, check: `${b.places}곳 · ${b.cities}개 도시로 다시 그림` } };
+    rec({ pid: '_all', where: '실행 · 반영', kind: 'decide', q: `재료를 바꾸고 다시 반영 (${S.brief.ver + 1}번째)`, a: say, tend: 'reflow' });
+    S.brief.busy = false; S.brief.sig = matSig(); S.brief.snap = b; S.brief.ver++;
+    emit();
+  }, 2000);
+}
+// 재료 묶음 더하기 · 빼기 — MCP 추가로 지도 서비스 · 캘린더 · 인스타그램 …
+export function gcolAdd(id) {
+  if (S.gcols.includes(id)) return;
+  S.gcols = [...S.gcols, id];
+  if (id.startsWith('c:')) { const c = id.slice(2); if (!S.conns.includes(c)) toggleConn(c); }
+  rec({ pid: '_all', where: '재료', kind: 'own', q: 'MCP 추가', a: id === 'map' ? '지도 서비스' : id, tend: 'add-own' });
+  if (id === 'map') S.src = 'maps';
+  emit();
+}
+export function gcolRemove(id) {
+  S.gcols = S.gcols.filter(x => x !== id);
+  if (id.startsWith('c:')) { const c = id.slice(2); if (S.conns.includes(c)) toggleConn(c); }
+  if ((id === 'map' && S.src === 'maps') || (id === 'browse' && S.src === 'ask') || (id === 'make' && S.src === 'make')) S.src = null;
+  rec({ pid: '_all', where: '재료', kind: 'own', q: '재료 묶음 빼기', a: id, tend: 'stage-cut' });
+  emit();
+}
+// 만들기: 내가 직접 만든 재료 (이름 · 도시 · 한 줄) → 모은 것으로
+export function makeItem({ n, b, line }) {
+  const nn = (n || '').trim(), bb = (b || '').trim(); if (!nn || !bb) return false;
+  addPlace(`${nn} · ${bb}`);
+  const p = S.places[0]; if (line?.trim()) { p.line = line.trim(); p.line0 = p.line; }
+  S.collect = [...S.collect, { id: 'mk' + Date.now(), kind: 'own', title: `${nn} · ${bb}`, places: [p.id], from: '직접 만듦' }];
+  emit(); return true;
+}
+export function ackReflow() { if (S.reflow?.fresh) { S.reflow.fresh = false; emit(); } }
+export function briefAtt(x) { S.brief.att = S.brief.att.some(a => a.id === x.id) ? S.brief.att.filter(a => a.id !== x.id) : [...S.brief.att, x]; emit(); }
 export function closeMake() { clearInterval(runT); runT = null; S = null; emit(); }
 export const PLAN_LOGS = ['다인의 지난 글 48편 읽는 중', '저장한 콘텐츠 32개의 패턴 보는 중', '목적을 짐작하는 중', '목적에 맞춰 작업 단계를 짰어요'];
 
@@ -70,7 +173,7 @@ export const microOn = (sid, nid) => !S.micro[sid] || reach(S.micro[sid].edges, 
 // 수집에서 끊긴 출처의 후보는 보이지 않음
 export const visible = p => p.own || !Object.entries(SOURCE_OF).some(([nid, f]) => f(p) && !microOn('gather', nid));
 export const P = id => S.places.find(p => p.id === id);
-export const kept = () => S.places.filter(p => p.pick === true && (!S.micro || visible(p)));
+export const kept = () => S.places.filter(p => p.pick === true && (!S.micro || visible(p)) && !ruledOut(p)); // 재료 규칙에 걸린 곳은 빠짐
 export const curStage = () => onStages().find(s => s.status !== 'done');
 const label = (k, v) => QX[k].o[v] ?? v;
 export const purText = k => {
@@ -128,12 +231,9 @@ function whyMap(id) {
     gather: [`③ ${purText('scope')}에서 ④ ${count()}곳을 골라야 해서, 후보를 먼저 모으고 ⑤ 기준에 맞는지 표시해요.`, '넣을 곳 · 직접 추가 · 곳마다 메모'],
     form: [`② ${purText('why')} 콘텐츠라 어떤 모양으로 보여줄지가 중요해요.`, '보여주는 방식 · 별점 · 글 길이 · 직접 정하기'],
     script: [`① ${purText('who')}에게 말 걸듯 곳마다 한 줄씩 써요.`, '문장을 직접 고치기 · 다른 안 · 요청'],
-    rule: ['완성본이 늘 같은 방식으로 움직이도록 시스템 규칙을 정해요. 누구의 데이터가 들어와도 지켜져요.', '말투 · 한 번에 보여줄 개수 · 정렬 · 누르면 · 데이터가 바뀔 때'],
     check: [`완성본을 미리 보고, ④ ${count()}곳 · ⑤ ${purText('care')} 규칙에 어긋나는 걸 찾아요.`, '결과 보기 · 고칠지 · 그대로 둘지'],
     music: ['① 보는 사람이 머무는 시간을 늘리려고 짧은 음악을 깔아요.', '곡 고르기 · 원하는 분위기 적기'],
-    thumb: ['① 피드에서 처음 눈에 띄는 한 장을 정해요.', '표지 고르기 · 직접 구성 적기'],
     trans: ['① 다른 나라 독자도 읽게 옮겨요.', '언어 고르기 · 직접 적기'],
-    publish: [`① ${purText('who')}이(가) 처음 볼 제목을 정하고 저장해요.`, '제목 직접 쓰기 · 후보 고르기'],
   };
   if (!t[id]) { const c = S.stages.find(x => x.id === id); return [c?.choose?.why || '다인이 직접 넣은 과정이에요.', c?.choose?.t || '결과 직접 적기']; }
   return t[id];
@@ -225,8 +325,6 @@ export function untouched() {
     if (S.own[k]) return;
     if (q.multi ? (same(S.pur[k], q.guess) && !S.careOwn.length && !S.careOff.length) : S.pur[k] === q.guess) out.push({ k, t: qTitle(k), g: purText(k) });
   });
-  if (S.qOff.includes('care') && S.stages.some(x => x.id === 'rule' && x.on) && same(S.pur.care, QX.care.guess) && !S.careOwn.length && !S.careOff.length)
-    out.push({ k: 'care', t: '규칙 · 무엇을 기준으로 고를까요', g: purText('care') });
   S.extraQ.filter(q => !q.v).forEach(q => out.push({ k: q.id, t: q.t || '이름 없는 기준', g: '블립이 정해요' }));
   return out;
 }
@@ -304,9 +402,14 @@ export function resetStory() { S.story.lines = null; emit(); }
 export const ASSETS = [
   ['cell', '🥐', '빵집칸'], ['btn', '▭', '버튼'], ['map', '🗺️', '지도'], ['img', '🖼️', '사진'], ['stars', '★', '별점'], ['crit', '▤', '기준 막대'],
   ['route', '🧭', '길찾기 지도'], ['place', '📍', '장소 정보'], ['top3', '🏆', '제일 많이 간 탑3'], ['memo', '✎', '한 줄 메모'], ['stat', '#', '숫자 요약'], ['stamps', '◎', '빵 도장'], ['share', '⇪', '공유 버튼'], ['text', 'T', '텍스트'],
+  ['video', '▶️', '영상 영역'], ['script', '≡', '대본'], ['expr', '★', '핵심 표현'],
 ];
 let eid = 0;
 const E = (kind, x = {}) => ({ id: 'e' + ++eid, kind, ...x });
+// 영어 공부 주제: 결과 = 한 화면에 영상 → 아래 대본 → 핵심 표현 (12-07)
+function layStudy() {
+  return { frames: [{ id: 'f1', t: '1 · 오늘의 문장', x: 0, y: 0, h: 760, els: [E('bar', { t: '스티브잡스로 영어공부' }), E('video'), E('script'), E('expr')] }], links: [] };
+}
 function layDefault() {
   const cell = E('cell'), rate = E('btn', { t: '평가하기 ›' }), save = E('btn', { t: '평가 저장', pri: 1, wide: 1 });
   return {
@@ -350,6 +453,24 @@ export function layUnlink(id) { S.lay.links = S.lay.links.filter(l => l.from !==
 export const FRAME_W = 220, FRAME_H = 440; // 모바일 화면 한 장 · 세로 최소값
 // 아래 면을 당겨 길이 늘리기 (레이어는 최소 440 · 컴포넌트는 최소 48)
 export function layResizeFrame(fid, h) { const f = S.lay.frames.find(q => q.id === fid); if (!f) return; f.h = Math.round(Math.max(f.comp != null ? 48 : FRAME_H, h)); if (f.comp == null) f.w = FRAME_W; emit(); }
+// 요소 하나의 크기 · 위치 (피그마처럼). w = 폭(없으면 화면 폭 가득) · h = 높이 · x = 왼쪽에서 띄운 거리
+export function laySize(id, o) {
+  const h = findEl(id); if (!h) return;
+  if (o.w != null) h.el.w = Math.round(Math.max(28, o.w));
+  if (o.h != null) h.el.h = Math.round(Math.max(14, o.h));
+  if (o.x != null) h.el.x = Math.round(Math.max(0, o.x));
+  if (o.full) { delete h.el.w; delete h.el.x; delete h.el.h; }
+  emit();
+}
+// 요소를 같은 화면 안 다른 순서로 · 또는 다른 화면으로 옮김
+export function layPlace(id, fid, i) {
+  const h = findEl(id), f = S.lay.frames.find(q => q.id === fid); if (!h || !f) return;
+  h.f.els.splice(h.i, 1);
+  f.els.splice(Math.max(0, Math.min(i, f.els.length)), 0, h.el);
+  if (f.id === S.lay.links.find(l => l.from === id)?.to) S.lay.links = S.lay.links.filter(l => l.from !== id); // 자기 화면을 가리키는 화살표는 없앰
+  emit();
+}
+export const layRecEl = (what, id) => { const h = findEl(id); if (h) layRec(`${h.f.t} · ${what}`, elName(h.el)); };
 export function layMoveFrame(fid, x, y) { const f = S.lay.frames.find(q => q.id === fid); f.x = x; f.y = y; emit(); }
 // 새 화면(레이어) · 새 컴포넌트 · 아이템 하나로 시작하는 화면. o = { w, h, comp(이름), kind }
 export function layAddFrame(x, y, o = {}) {
@@ -402,7 +523,41 @@ export function setShape(v) { S.shape = v; if (S.phase === 'work') rec({ pid: '_
 export function toggleDesign() { S.design = !S.design; if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 디자인', kind: 'decide', q: '디자인', a: S.design ? '보여줌' : '필요 없음', tend: S.design ? 'stage-add' : 'stage-cut' }); emit(); }
 /* 재료 · 지도 서비스 / 규칙 · 시스템 규칙 / 결과 · 데이터 바꿔 보기 · 피드 (12-04) */
 export function setMapApp(v) { S.mapApp = v; if (S.phase === 'work') rec({ pid: '_all', where: '재료 · 지도', kind: 'decide', q: '지도 서비스', a: MAP_APPS.find(m => m.id === v)?.n || v, tend: 'add-step' }); emit(); }
-export function setSys(k, v) { S.sys = { ...S.sys, [k]: v }; if (S.phase === 'work') rec({ pid: '_all', where: '규칙 · 시스템', kind: 'decide', q: k, a: Array.isArray(v) ? v.join(' · ') : String(v), tend: 'add-step' }); emit(); }
+/* 규칙 = 기능 (12-07): 고른 것 + 한 줄. 재료 규칙은 후보를 거르고, 결과 규칙은 고른 화면의 글을 바꿈 */
+export function addRule(where, text, scope = []) {
+  const t = text.trim(); if (!t) return;
+  S.rules = [...S.rules, { id: 'r' + Date.now(), where, text: t, scope: [...scope], on: true }];
+  if (where === 'gather') S.rsel = [];
+  rec({ pid: '_all', where: where === 'gather' ? '재료 · 규칙' : '결과 · 규칙', kind: 'own', q: scope.length ? `고른 ${scope.length}개에 규칙` : '전체에 규칙', a: t, tend: 'add-step' });
+  emit();
+}
+export function toggleRsel(id) { S.rsel = S.rsel.includes(id) ? S.rsel.filter(x => x !== id) : [...S.rsel, id]; emit(); }
+export function toggleRule(id) { S.rules = S.rules.map(r => r.id === id ? { ...r, on: !r.on } : r); emit(); }
+export function removeRule(id) { S.rules = S.rules.filter(r => r.id !== id); emit(); }
+export function widenRule(id) { S.rules = S.rules.map(r => r.id === id ? { ...r, scope: [] } : r); emit(); }
+// 재료 규칙 해석 (데모: 블립이 알아듣는 말) — null = 못 알아들음
+const NEG = /빼|제외|말고|아닌|없는/;
+const TESTS = [[/먹어\s?본|가\s?본|다녀온/, p => !!p.ate], [/가\s?보고\s?싶/, p => !!p.want], [/아침/, p => !!p.morning], [/줄/, p => !!p.queue],
+  [/사진/, p => !!p.img], [/출처|두\s?곳/, p => (p.srcN || 0) >= 2], [/유럽/, p => p.lon > -12 && p.lon < 40 && p.lat > 35], [/아시아/, p => p.lon > 60]];
+export function ruleTest(r, p) {
+  const hit = TESTS.find(([re]) => re.test(r.text)); if (!hit) return null;
+  const ok = hit[1](p); return NEG.test(r.text) ? !ok : ok;
+}
+export const ruleUnknown = r => (r.where === 'gather' ? !TESTS.some(([re]) => re.test(r.text)) : !/존댓말|반말|짧게|다인/.test(r.text));
+// 이 곳을 거른 규칙 (없으면 null)
+export const ruledOut = p => S.rules.find(r => r.on && r.where === 'gather' && (!r.scope.length || r.scope.includes(p.id)) && ruleTest(r, p) === false) || null;
+// 결과 규칙: 고른 화면(fid)의 한 줄 메모 말투 바꾸기
+const FORMAL = [[/길어요\.$/, '깁니다.'], [/구워요\.$/, '굽습니다.'], [/이에요\.$/, '입니다.'], [/예요\.$/, '입니다.'], [/해요\.$/, '합니다.'], [/나요\.$/, '납니다.'], [/어요\.$/, '습니다.']];
+export function toneOf(p, fid) {
+  if (!p) return undefined;
+  const rs = S.rules.filter(r => r.on && r.where === 'check' && (!r.scope.length || r.scope.includes(fid)));
+  let t = p.line;
+  for (const r of rs) {
+    if (/존댓말/.test(r.text)) { const f = FORMAL.find(([re]) => re.test(t)); if (f) t = t.replace(f[0], f[1]); }
+    if (/반말|짧게|다인/.test(r.text)) t = p.alts?.[0] || t;
+  }
+  return t;
+}
 export function setSwap(patch) { S.swap = { ...S.swap, ...patch }; emit(); }
 export function toggleSlot(id) { const on = S.swap.slots.includes(id); S.swap = { ...S.swap, slots: on ? S.swap.slots.filter(x => x !== id) : [...S.swap.slots, id] }; emit(); }
 export function setFeed(patch) { S.feed = { ...S.feed, ...patch }; if (S.phase === 'work') rec({ pid: '_all', where: '결과 · 피드', kind: 'decide', q: '피드에 올리기', a: Object.entries(patch).map(([k, v]) => `${k} ${v}`).join(' · '), tend: 'add-step' }); emit(); }
@@ -558,8 +713,8 @@ export function toggleStage(id) {
     const pre = S.macro.filter(e => e[1] === id).map(e => e[0]), post = S.macro.filter(e => e[0] === id).map(e => e[1]);
     S.macro = S.macro.filter(e => e[0] !== id && e[1] !== id);
     pre.forEach(a => post.forEach(b => { if (!S.macro.some(e => e[0] === a && e[1] === b)) S.macro.push([a, b]); }));
-  } else { // 넣을 때: 마무리(또는 완성본) 바로 앞에 끼움
-    const tgt = S.stages.find(x => x.id === 'publish' && x.on && x.id !== id) ? 'publish' : 'out';
+  } else { // 넣을 때: 완성본 바로 앞에 끼움
+    const tgt = 'out';
     const pre = S.macro.filter(e => e[1] === tgt).map(e => e[0]);
     S.macro = S.macro.filter(e => e[1] !== tgt);
     pre.forEach(a => S.macro.push([a, id])); S.macro.push([id, tgt]);
@@ -615,12 +770,6 @@ function prepare(s) {
     if (k.length !== count()) f.push({ id: 'fc', pid: '_all', q: '', o: ['fit', '그대로'] });
     S.flags = f.map(x => ({ ...x, res: null, own: '' }));
   }
-  if (s.id === 'publish') {
-    const n = kept().length;
-    S.titles = S.pur.why === 'travel' ? [`빵 때문에 떠날 ${n}개의 아침`, '다음 비행기는 빵이 정해요', `${S.topic} · ${n}곳`] : S.pur.why === 'archive' ? ['내가 먹은 세계의 빵', `빵 일기 · ${n}개 도시`, '여권보다 빵 사진이 많아요'] : ['나라별 빵 교과서', `빵으로 보는 ${n}개 나라`, `${S.topic} · 공부 노트`];
-    if (!S.title) S.title = S.titles[0];
-    S.titleDraft = S.title;
-  }
 }
 function autoApply(s) {
   const id = s.id;
@@ -647,18 +796,16 @@ export function ready(s) {
   if (id === 'gather') { const n = kept().length, u = S.places.filter(p => p.pick === null).length; return { ok: n >= 1, need: `④ 기준 ${count()}곳 · 지금 ${n}곳 넣음${u ? ` · 정하지 않은 ${u}곳은 넣지 않아요` : ''}` }; }
   if (id === 'form') { const n = ['type', 'stars', 'len'].filter(k => !S.form[k] && !(k === 'type' && S.form.own)).length; return { ok: !n, need: n ? `${n}가지 더 정해 주세요` : '형태가 정해졌어요' }; }
   if (id === 'script') { const n = kept().filter(p => !p.lineSt).length; return { ok: true, need: n ? `아직 안 본 줄 ${n} · 승인하면 블립 초안 그대로 가요` : '모든 줄을 봤어요' }; }
-  if (id === 'rule') return { ok: true, need: `${SCOPET[S.pur.scope]} · ${count()}곳 · 기준 ${S.pur.care.length + S.careOwn.filter(c => c.on).length}개` };
   if (id === 'check') { const n = S.flags.filter(f => !f.res).length; return { ok: !n, need: !S.flags.length ? '기준에 어긋나는 게 없어요' : n ? `${n}개 더 정해 주세요` : '다 봤어요' }; }
   if (s.kind === 'sim') { const m = S.sim[id]; return { ok: m.ids.length > 0, need: m.ids.length ? `페르소나 ${m.ids.length}명${m.res ? ' · 시뮬레이션 끝' : ' · 아직 안 돌림'}` : '시뮬레이션 돌릴 페르소나를 골라 주세요' }; }
   if (s.choose) return { ok: !!s.pick, need: s.pick ? `${s.choose.t}: ${s.pick}` : `${s.choose.t}을(를) 골라 주세요` };
-  if (id === 'publish') return { ok: !!(S.title || '').trim(), need: '제목이 정해지면 완성이에요' };
 }
 export function see(id) { S.stages.find(s => s.id === id).status = 'open'; S.cell = id; emit(); }
 export function approve(id) {
   const s = S.stages.find(x => x.id === id); if (!ready(s).ok) return;
   if (id === 'script' && kept().some(p => !p.lineSt)) { kept().forEach(p => { if (!p.lineSt) p.lineSt = 'auto'; }); rec({ where: s.t, kind: 'skip', q: '안 본 줄', a: '블립 초안 그대로', auto: true }); }
   if (id === 'gather') S.places.forEach(p => { if (p.pick === null) p.pick = false; });
-  if ((id === 'publish' || id === 'render') && S.titleDraft && S.titleDraft !== S.title) pickTitle(S.titleDraft, true);
+  if (id === 'render' && S.titleDraft && S.titleDraft !== S.title) pickTitle(S.titleDraft, true);
   s.status = 'done'; S.alts = null; S.ask = null;
   dispatchEvent(new CustomEvent('blip:act', { detail: { label: `${s.t} · 승인`, kind: 'make', ctx: 'work' } }));
   next();
@@ -771,7 +918,6 @@ export function takeAsset(a) {
     if (p) editLine(p.id, p.line.replace(/\.$/, '') + ', ' + a.t + '.', '밋밋해', { kind: 'ask', req: `히스토리에서 “${a.t}” 넣기` });
     return;
   }
-  if (a.k === 'phrase' && s.id === 'publish') { setTitleDraft(a.t); return; }
 }
 
 /* ---------- 노드 다시 엮기 (Weavy처럼) ---------- */
@@ -792,6 +938,13 @@ export function cut(scope, a, b) {
   if (g) g.edges = g.edges.filter(e => !(e[0] === a && e[1] === b)); else S.macro = S.macro.filter(e => !(e[0] === a && e[1] === b));
   const nm = id => (g ? g.nodes.find(n => n.id === id)?.t || (id === 'in' ? '입구' : '출구') : NAME(id));
   rec({ pid: '_all', where: g ? `${NAME(scope)} · 연결` : '단계 연결', kind: 'wire', q: `${nm(a)} → ${nm(b)}`, a: '끊음', tend: g && SOURCE_OF[a] ? 'cut-' + a : 'rewire' });
+  emit();
+}
+// 재료 · '내 데이터' 우클릭 → 데이터 추가: 내 데이터 묶음에 새 출처 (12-07)
+export function addMineData(t) {
+  const v = t.trim(); if (!v) return;
+  addNode('gather', v);
+  const n = S.micro.gather.nodes[S.micro.gather.nodes.length - 1]; if (n) n.mine = true;
   emit();
 }
 export function addNode(sid, t) {
@@ -836,9 +989,8 @@ export function addStage(name, T0, by) {
     const post = S.macro.filter(e => e[0] === 'purpose').map(e => e[1]);
     S.macro = S.macro.filter(e => e[0] !== 'purpose'); S.macro.push(['purpose', id]); post.forEach(b => S.macro.push([id, b]));
   } else {
-    const at = S.stages.findIndex(x => x.id === 'publish');
-    S.stages.splice(at < 0 ? S.stages.length : at, 0, st);
-    const tgt = S.stages.find(x => x.id === 'publish' && x.on) ? 'publish' : 'out';
+    S.stages.push(st);
+    const tgt = 'out';
     const pre = S.macro.filter(e => e[1] === tgt).map(e => e[0]);
     S.macro = S.macro.filter(e => e[1] !== tgt); pre.forEach(a => S.macro.push([a, id])); S.macro.push([id, tgt]);
   }
@@ -934,7 +1086,8 @@ export function dropGather(raw) {
     S.psel = []; emit();
   } else if (d.kind === 'saved') {
     if (S.collect.some(c => c.key === d.key && c.kind === 'saved')) return;
-    gather({ kind: 'saved', key: d.key, title: d.title, places: DIGS.find(x => x.key === d.key)?.picks || [] });
+    const v3 = d.key?.startsWith('v3-') && savedPosts().find(x => 'v3-' + x.id === d.key); // 블립 3에서 저장한 글
+    gather(v3 ? { kind: 'saved', key: d.key, title: `${v3.title} · @${v3.by}`, quotes: v3.quotes, places: [] } : { kind: 'saved', key: d.key, title: d.title, places: DIGS.find(x => x.key === d.key)?.picks || [] });
   } else if (d.kind === 'ask') { // 추가정보 찾기에서 블립이 찾은 곳
     const sel = d.rows || []; if (!sel.length) return;
     gather({ kind: 'ask', title: sel.length === 1 ? `${sel[0].shop} · ${sel[0].at}` : `${sel[0].at} 빵집 ${sel.length}곳`,
@@ -961,7 +1114,7 @@ export function pointerDrag(getData, label) {
       e.stopPropagation(); // 화면 빈칸선언 · 텍스트 던지기로 번지지 않게
       const x0 = e.clientX, y0 = e.clientY;
       let g = null;
-      const hit = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.mk-cdig');
+      const hit = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.mk-cdig, .mk-gdrop');
       const mv = ev => {
         if (!g) {
           if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
@@ -971,13 +1124,13 @@ export function pointerDrag(getData, label) {
         }
         g.style.left = ev.clientX + 14 + 'px'; g.style.top = ev.clientY + 14 + 'px';
         const t = hit(ev);
-        document.querySelectorAll('.mk-cdig').forEach(el => el.classList.toggle('over', el === t));
+        document.querySelectorAll('.mk-cdig, .mk-gdrop').forEach(el => el.classList.toggle('over', el === t));
       };
       const up = ev => {
         removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
         if (!g) return;
         g.remove(); document.body.classList.remove('mk-dragging');
-        document.querySelectorAll('.mk-cdig.over').forEach(el => el.classList.remove('over'));
+        document.querySelectorAll('.mk-cdig.over, .mk-gdrop.over').forEach(el => el.classList.remove('over'));
         const eat = c => { c.stopPropagation(); c.preventDefault(); };
         addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 0);
         if (hit(ev)) dropGather(getData());
@@ -1029,7 +1182,6 @@ const NODE_KW = {
   read: ['성격'], compare: ['비슷한'], propose: ['모양', '형태'],
   tone: ['말투', '말 걸듯'], write: ['한 줄', '곳마다'], draft: ['초안'],
   scan: ['장면'], rules: ['기준'],
-  titles: ['제목'], cover: ['표지'], ready: ['발행'],
 };
 const kwOf = n => NODE_KW[n.id] || n.t.split(/[\s·]+/).filter(x => x.length > 1);
 export function editWhy(sid, text) {
@@ -1057,4 +1209,16 @@ export function askBlip(q) {
   askLog().push({ me: 1, t }, hit ? { me: 0, t: hit.say, rows: hit.rows } : { me: 0, t: `‘${t}’은 아직 데모에 없는 질문이에요. 예) 더현대 입점해있는 빵집 리스트` });
   if (S.phase === 'work') rec({ pid: '_all', where: '재료 · 추가정보 찾기', kind: 'own', q: '블립에게 물음', a: t, tend: 'add-step' });
   emit();
+}
+
+/* ---------- 재료 · 만들기 (12-07): 이미지 만들기 · 영상 제작 · 기능 제작 ---------- */
+export const MAKE_MODES = [['img', '🎨', '이미지 만들기'], ['vid', '🎞️', '영상 제작'], ['fn', '⚙️', '기능 제작']];
+export function setMake(m) { S.makeMode = m; S.src = 'make'; emit(); }
+// 만든 것 → 모은 것 (kind: gen · vid · fn)
+export function makeAsset({ mode, title, ...rest }) {
+  const t = (title || '').trim(); if (!t) return false;
+  const kind = { img: 'gen', vid: 'vid', fn: 'fn' }[mode];
+  gather({ kind, title: t, from: '직접 만듦', ...rest });
+  rec({ pid: '_all', where: '재료 · 만들기', kind: 'own', q: MAKE_MODES.find(x => x[0] === mode)?.[2], a: t, tend: 'add-own' });
+  emit(); return true;
 }

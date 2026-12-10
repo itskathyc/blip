@@ -1,0 +1,96 @@
+/* jimin_home 모음 콘텐츠 (크리스마스 · 판교 · 잡스) — cu- */
+.cu-page { background: #fff; }
+
+/* 표지 */
+.cu-cover { background: #f7f6f3; }
+.cu-cover-t { position: static; background: none; padding: 18px 18px 10px; }
+.cu-cover-t b { font-size: 22px; line-height: 1.2; }
+.cu-upd { justify-self: start; font-style: normal; font-size: 10.5px; font-weight: 700; color: #fff; background: #e0245e; border-radius: 99px; padding: 2px 8px; margin-bottom: 4px; }
+.cu-collage { flex: none; height: 150px; margin: 0 14px; display: grid; grid-template-columns: 1.6fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; border-radius: 14px; overflow: hidden; }
+.cu-collage span { display: grid; place-items: center; font-size: 34px; }
+.cu-collage .c0 { grid-row: 1 / 3; font-size: 64px; }
+.cu-cover.q .cu-collage span { font-family: Georgia, serif; color: #333; }
+.cu-cover.q .cu-collage .c0 { font-size: 96px; line-height: 1; padding-top: 30px; }
+.cu-toc { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px 46px; }
+.cu-toc span { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #ebe9e4; font-weight: 600; font-size: 13px; }
+.cu-toc i { width: 20px; height: 20px; border-radius: 50%; background: #111; color: #fff; font-style: normal; font-size: 10.5px; display: grid; place-items: center; }
+.cu-toc span small { margin-left: auto; color: #8e8e93; font-weight: 500; }
+.cu-toc p { margin: auto 0 0; font-size: 11px; color: #8e8e93; }
+.cu-live { font-style: normal; color: #e0245e; font-weight: 700; margin-right: 2px; }
+
+/* 주제 한 장 */
+.cu-h { flex: none; height: 48px; display: flex; align-items: baseline; gap: 8px; padding: 14px 16px 0; border-bottom: 1px solid #efefef; }
+.cu-h b { font-size: 17px; letter-spacing: -.3px; }
+.cu-h small { color: #8e8e93; font-size: 11px; }
+.cu-note { display: flex; gap: 8px; margin: 12px 14px 0; padding: 10px 12px; background: #f6f5f1; border-radius: 12px; line-height: 1.45; font-size: 12px; color: #333; }
+.cu-note b { display: block; font-size: 11px; color: #111; margin-bottom: 1px; }
+.cu-me { width: 24px; height: 24px; flex: none; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 13px; }
+.cu-srcs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 14px 0; scrollbar-width: none; }
+.cu-srcs button { flex: none; display: flex; align-items: center; gap: 5px; border: 1px solid #e2e2e2; border-radius: 99px; background: #fff; padding: 5px 10px; font: inherit; font-size: 11.5px; color: #333; cursor: pointer; }
+.cu-srcs button.on { border-color: #111; background: #111; color: #fff; }
+.cu-srcs i, .cu-src i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.cu-flt { margin: 10px 14px 0; display: grid; gap: 8px; }
+.cu-flt > small { font-size: 10.5px; color: #8e8e93; }
+.cu-flt > div { display: flex; align-items: center; gap: 10px; }
+.cu-flt > div > b { flex: none; width: 46px; font-size: 11.5px; }
+.cu-flt .fu-chips button { padding: 5px 9px; font-size: 11.5px; }
+.cu-bar { display: flex; justify-content: space-between; align-items: center; margin: 12px 14px 8px; font-size: 12px; color: #555; }
+.cu-bar span { display: flex; gap: 8px; align-items: center; }
+.cu-bar span button { border: 0; background: none; padding: 0; font: inherit; color: #0a7cff; cursor: pointer; }
+.cu-bar select { border: 0; background: none; font: inherit; font-size: 12px; color: #111; font-weight: 600; cursor: pointer; }
+
+.cu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; padding: 0 14px 20px; }
+.cu-card { display: grid; gap: 3px; cursor: pointer; align-content: start; }
+.cu-img { position: relative; aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
+.cu-img > span { font-size: 54px; }
+.cu-heart { position: absolute; top: 7px; right: 7px; border: 0; background: rgba(255, 255, 255, .8); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; color: #111; padding: 0; }
+.cu-pick { position: absolute; left: 7px; top: 7px; font-style: normal; font-size: 10px; font-weight: 700; background: #111; color: #fff; border-radius: 6px; padding: 2px 6px; }
+.cu-new { position: absolute; left: 7px; bottom: 7px; font-style: normal; font-size: 9.5px; font-weight: 800; background: #e0245e; color: #fff; border-radius: 6px; padding: 2px 6px; }
+.cu-src { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: #6e6e73; margin-top: 4px; }
+.cu-card > b { font-size: 12px; font-weight: 600; line-height: 1.35; }
+.cu-card > small { font-size: 10.5px; color: #8e8e93; line-height: 1.35; }
+.cu-price { font-weight: 800; font-size: 12.5px; }
+.cu-price i { font-style: normal; font-weight: 500; color: #8e8e93; font-size: 10.5px; }
+
+/* 잡스 · 인용 카드 */
+.cu-qs { display: grid; gap: 10px; padding: 0 14px 20px; }
+.cu-q { position: relative; border-radius: 14px; padding: 34px 16px 14px; display: grid; gap: 8px; cursor: pointer; }
+.cu-q > b { font-family: "Apple SD Gothic Neo", -apple-system, sans-serif; font-size: 15px; line-height: 1.5; letter-spacing: -.3px; padding-right: 20px; }
+.cu-q > small { font-family: Georgia, serif; font-style: italic; color: #6e6e73; font-size: 11.5px; line-height: 1.45; }
+.cu-q .cu-src { margin-top: 2px; }
+
+/* 시트 */
+.cu-sheet { gap: 7px; }
+.cu-sheet-img { display: grid; place-items: center; height: 150px; }
+.cu-sheet-img span { font-size: 70px; }
+.cu-sheet-q { border-radius: 12px; padding: 22px 18px; display: grid; gap: 10px; }
+.cu-sheet-q b { font-size: 17px; line-height: 1.5; letter-spacing: -.3px; }
+.cu-sheet-q small { font-family: Georgia, serif; font-style: italic; color: #555; font-size: 12.5px; line-height: 1.5; }
+.cu-sheet-src { display: flex; justify-content: space-between; align-items: center; }
+.cu-sheet-src > small { color: #8e8e93; font-size: 10.5px; }
+.cu-sheet-src .cu-src { margin: 0; font-size: 11.5px; color: #111; font-weight: 600; }
+.cu-sheet-meta { color: #6e6e73; font-size: 11.5px; }
+.cu-sheet .fu-sheet-price small { color: #8e8e93; }
+.cu-why { display: flex; gap: 8px; margin: 2px 0 4px; padding: 10px 12px; border-radius: 12px; background: #f6f5f1; font-size: 12px; line-height: 1.45; }
+.cu-sheet .fu-sheet-btns button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+/* 좋아요 */
+.cu-lk-sec h5 { margin: 12px 16px 2px; font-size: 11.5px; color: #8e8e93; font-weight: 600; }
+.cu-lk-sec .fu-lk-row { cursor: pointer; }
+.cu-lk-img { display: grid; place-items: center; font-size: 26px; }
+.cu-lk-btns { grid-template-columns: 1fr; }
+
+/* 잡스 · 실제 유튜브 영상 (캡처 + ▶, 누르면 재생) */
+.cu-yt { margin: 10px 14px 0; display: grid; gap: 6px; }
+.cu-yt-f { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.cu-yt-f iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cu-yt-f button { position: absolute; inset: 0; border: 0; padding: 0; cursor: pointer; background: #000 center / cover no-repeat; }
+.cu-yt-play { position: absolute; left: 50%; top: 50%; width: 54px; height: 38px; margin: -19px 0 0 -27px; border-radius: 10px; background: #ff0033; }
+.cu-yt-play::after { content: ''; position: absolute; left: 22px; top: 11px; border-left: 14px solid #fff; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+.cu-yt-f em { position: absolute; right: 8px; bottom: 8px; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.75); border-radius: 4px; padding: 1px 5px; }
+.cu-yt-t { display: flex; gap: 8px; align-items: flex-start; }
+.cu-yt-logo { flex: none; width: 22px; height: 16px; margin-top: 2px; border-radius: 4px; background: #ff0033; position: relative; }
+.cu-yt-logo::after { content: ''; position: absolute; left: 8px; top: 4px; border-left: 7px solid #fff; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.cu-yt-t span { display: grid; gap: 1px; min-width: 0; }
+.cu-yt-t b { font-size: 12px; line-height: 1.35; }
+.cu-yt-t small { font-size: 10.5px; color: #8e8e93; line-height: 1.4; }

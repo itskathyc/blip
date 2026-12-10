@@ -28,7 +28,7 @@
 
 /* 버전 전환 (오른쪽 위) */
 .ver-bar { position: fixed; top: 12px; right: 14px; z-index: 900; display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .06); }
-.ver-bar button { border: 0; background: none; width: 30px; height: 26px; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 800; color: var(--mute); cursor: pointer; }
+.ver-bar button { border: 0; background: none; min-width: 30px; padding: 0 7px; white-space: nowrap; height: 26px; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 800; color: var(--mute); cursor: pointer; }
 .ver-bar button.on { background: var(--ink); color: #fff; }
 .ver-soon { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; background: #fff; color: var(--mute); }
 .ver-soon b { color: var(--ink); font-size: 20px; }

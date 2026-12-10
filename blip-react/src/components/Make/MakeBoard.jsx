@@ -1,6 +1,6 @@
 // 오른쪽 노드 판 (Weavy처럼): 위 = 큰 단계 연결 · 아래 = 가운데 커버 단계의 칸이 길게 열림 (작은 일 노드 + 직접 조작)
 // 작업이 시작돼도 같은 판에서 노드에 불이 들어오며 진행 → 맨 아래 완성본
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Graph from './Graph';
 import Slide from '../Slide/Slide';
@@ -8,9 +8,9 @@ import {
   useMake, kept, P, brief, why, match, recs, formRec, ready, see, approve, reopen, setSkip, toggleStage, setFocus,
   setPur, setOwnPur, keep, addPlace, setMemo, setForm, setFormOwn, accept, editLine, request, pickAlt, setAlts, setReason, setStar,
   fix, fixOwn, flagQ, flagL, choose, setTitleDraft, pickTitle, touched, tendencies, coverList,
-  visible, view, connect, cut, addNode, removeNode, setOwnVal, microOn, linked, addStage, startWork, qTitle, setQTitle, removeQ, addQ, setExtra, removeExtra, qOpts, setSrc, uncollect, dropGather, DRAG_T, pasteGather, QX, pickFact, addFact, setDur, setSpeed, speedDone, people, toggleAud, pinPerson, newPerson, openTarget, focusWho, addTrait, removeTrait, pending, cards, confirmAud, confirmStage, cancelStage, chatOf, sayChat, purText, removeCareQ, addCareQ, toggleCareOwn, removeCareOwn, toggleConn, setNodeSize, untouched, linkCard, simToggle, simNew, simRate, simHarnessAdd, simHarnessToggle, simHarnessRemove, simRun,  applyStory, undoStory,  toggleDesign, setShape, ASSETS, elName, layRemove, layAdd, layLabel, layLink, layUnlink, layMoveLink, layMoveFrame, layAddFrame, layRemoveFrame, layRenameFrame, askDesign, layUndo, layResizeFrame, setComm, commPick, audName, setMapApp, setSys, setSwap, toggleSlot, setFeed,
+  visible, view, connect, cut, removeNode, setOwnVal, microOn, linked, addStage, startWork, qTitle, setQTitle, removeQ, addQ, setExtra, removeExtra, qOpts, setSrc, uncollect, ruleTest, dropGather, DRAG_T, pasteGather, QX, pickFact, addFact, setDur, setSpeed, speedDone, people, toggleAud, pinPerson, newPerson, openTarget, focusWho, addTrait, removeTrait, pending, cards, confirmAud, confirmStage, cancelStage, chatOf, sayChat, purText, removeCareQ, addCareQ, toggleCareOwn, removeCareOwn, toggleConn, setNodeSize, untouched, linkCard, simToggle, simNew, simRate, simHarnessAdd, simHarnessToggle, simHarnessRemove, simRun, MAKE_MODES, setMake,   toggleDesign, setShape, ASSETS, elName, layRemove, layAdd, layLabel, layLink, layUnlink, layMoveLink, layMoveFrame, layAddFrame, layRemoveFrame, layRenameFrame, layResizeFrame, runBrief, briefAtt, setBriefDraft, briefReady, reflow, matChanged, ackReflow, gcolAdd, gcolRemove, addMineData, laySize, layPlace, layRecEl, setComm, commPick, audName, setMapApp, setSwap, toggleRsel, addRule, toggleRule, removeRule, widenRule, ruledOut, ruleUnknown, toneOf, toggleSlot, setFeed,
 } from './store';
-import { FORM, REASONS, BREAD, DOTS, MW, MH, px, py, DIGS, CLIPS, FACES, CONNS, GATHER_GROUPS, SCOPET, MAP_APPS, SYS, SLOTS } from './makeData';
+import { FORM, REASONS, BREAD, DOTS, MW, MH, px, py, DIGS, CLIPS, FACES, CONNS, GATHER_GROUPS, SCOPET, MAP_APPS, SLOTS, RULE_HINTS, STUDY } from './makeData';
 import { AppPage } from '../Wow/BreadFeed';
 import { DAIN, ME, OTHERS } from '../Wow/breadData';
 import './Make.css';
@@ -238,6 +238,7 @@ function CareQs({ k, M, ask }) {
 const SHAPES = [['app', '📱', '앱', '화면 3개를 눌러 넘기는 모바일 앱'], ['pdf', '📄', 'PDF', '인쇄하거나 파일로 건네는 A4 문서']];
 function DesignHead({ M }) {
   const [open, setOpen] = useState(false);
+  const [pv, setPv] = useState(false); // 미리보기 창
   const cur = SHAPES.find(x => x[0] === M.shape);
   useEffect(() => { if (!open) return; const c = e => { if (!e.target.closest('.mk-shape')) setOpen(false); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [open]);
   return (
@@ -249,7 +250,33 @@ function DesignHead({ M }) {
         {open && <div className="mk-shape-m" role="menu">{SHAPES.map(([v, e, t, d]) => (
           <button key={v} role="menuitemradio" aria-checked={M.shape === v} className={M.shape === v ? 'on' : ''} onClick={() => { setShape(v); setOpen(false); }}><i>{e}</i><span><b>{t}</b><small>{d}</small></span>{M.shape === v && <em>✓</em>}</button>))}</div>}
       </div>
+      <button className="mk-shape-b mk-pv-b" onClick={() => setPv(true)}>▶ 미리보기</button>
       <button className={'mk-design-sw' + (M.design ? ' on' : '')} role="switch" aria-checked={M.design} onClick={toggleDesign} aria-label="디자인 보여주기" />
+      {pv && createPortal(<Preview M={M} onClose={() => setPv(false)} />, document.body)}
+    </div>
+  );
+}
+
+/* 미리보기 창 (12-07): 보는 사람이 볼 완성 화면. 빵 지도는 누구 데이터로 볼지 고름 · 영어 공부는 영상 · 대본 · 핵심 표현 */
+function Preview({ M, onClose }) {
+  const WHO = [[null, '다인 (원본)', DAIN], ['나', '나', ME], ...OTHERS.map(o => [o.who, o.who, o])];
+  const [who, setWho] = useState(M.swap.who);
+  const cur = WHO.find(w => w[0] === who) || WHO[0];
+  useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <div className="mk-pv-bg" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="mk-pv">
+        <header><b>미리보기</b><small>{M.study ? '보는 사람이 볼 화면' : `${cur[1]}의 데이터로 보는 화면`}</small><button onClick={onClose} aria-label="닫기">×</button></header>
+        {!M.study && M.swap.on && <div className="chips">{WHO.map(([id, t]) => <button key={t} className={who === id ? 'on' : ''} onClick={() => setWho(id)}>{t}</button>)}</div>}
+        <div className="mk-pv-ph">
+          {M.study
+            ? <div className="mk-pv-study">
+                <b className="tt">{M.title || M.topic}</b>
+                <LayEl el={{ kind: 'video' }} d={{}} M={M} /><LayEl el={{ kind: 'script' }} d={{}} M={M} /><LayEl el={{ kind: 'expr' }} d={{}} M={M} />
+              </div>
+            : <div className="in"><AppPage data={cur[2]} i={0} sel={null} /></div>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -295,6 +322,12 @@ function LayEl({ el, d, M, editing, onEdited }) {
         onBlur={e => onEdited(e.currentTarget.textContent)} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') e.currentTarget.blur(); }}>{t}</span>
     : <span className={cls}>{t}</span>);
   switch (el.kind) {
+    case 'video': return ( // 영어 공부: 영상 영역
+      <div className="mk-st-vid"><span className="pl">▶</span><b>{STUDY.video.t}</b><small>{STUDY.video.s} · {STUDY.video.at}</small><i className="bar"><i /></i></div>);
+    case 'script': return ( // 영어 공부: 대본 (영상 아래 · 시간 · 영어 · 한국어)
+      <div className="mk-st-scr"><span className="hd">대본</span>{STUDY.lines.map((l, i) => <div key={i} className={'ln' + (i === 0 ? ' on' : '')}><em>{l.t}</em><span><b>{l.en}</b><small>{l.ko}</small></span></div>)}</div>);
+    case 'expr': return ( // 영어 공부: 핵심 표현
+      <div className="mk-st-ex"><span className="hd">핵심 표현 · {STUDY.expr.length}</span>{STUDY.expr.map(x => <div key={x.e} className="x"><b>{x.e}</b><small>{x.m}</small><i>{x.ex}</i></div>)}</div>);
     case 'bar': { // 직접 고친 이름(el.t)이 있으면 그걸, 없으면 데이터 자리
       const cur = el.t || (el.v === 'title' ? M.title || M.topic : el.v === 'bread' ? p0?.b : '') || '';
       return <div className="mk-ph-bar">{el.back ? <i>‹</i> : <i />}<b>{editing || el.t ? txt('', cur) : el.v === 'title' ? <V v={cur} n="지도 제목" /> : <V v={cur} n="빵 이름" />}</b><i>{el.v === 'title' ? '⋯' : ''}</i></div>; }
@@ -338,7 +371,7 @@ function LayEl({ el, d, M, editing, onEdited }) {
     case 'meta': return <div className="mk-ph-meta"><V v={p0?.n} n="도시" /> · <V v={p0 && (p0.want ? '가 보고 싶음' : '먹어 봄')} n="방문 여부" /></div>;
     case 'stars': return <div className="mk-ph-stars">★★★★☆</div>;
     case 'crit': return <div className="mk-ph-crit">{(care.length ? care : ['기준 1', '기준 2']).slice(0, 3).map((c, i) => <div key={i}><V v={care.length ? c : ''} n={c} /><span className="mk-crit-bar"><i style={{ width: 40 + i * 18 + '%' }} /></span></div>)}</div>;
-    case 'memo': return <div className="mk-ph-memo"><V v={p0?.line} n="한 줄 메모" /></div>;
+    case 'memo': return <div className="mk-ph-memo"><V v={toneOf(p0, d.fid)} n="한 줄 메모" /></div>;
     case 'stat': { const w = k.filter(p => p.want).length; return <div className="mk-ph-stat"><div><b><V v={countries.length ? String(countries.length) : ''} n="도시 수" /></b><span>도시</span></div><div><b><V v={k.length ? String(k.length) : ''} n="빵 수" /></b><span>빵</span></div><div><b><V v={w ? String(w) : ''} n="갈 곳" /></b><span>다음에</span></div></div>; }
     case 'stamps': return k.length
       ? <div className="mk-ph-stamps">{k.slice(0, 8).map(p => <div key={p.id} className="st on"><b>{p.b.slice(0, 4)}</b><span>{p.n}</span></div>)}</div>
@@ -454,6 +487,45 @@ function LayoutCanvas({ M, sel, setSel }) {
       layMoveFrame(f.id, Math.round(fx + (ev.clientX - x0) / z), Math.round(fy + (ev.clientY - y0) / z));
     }, () => box.current?.classList.remove('moving'));
   };
+  // 고른 요소를 끌면 그 요소만 옮김: 위아래 = 순서(다른 화면으로도) · 좌우 = 폭을 줄인 요소의 가로 위치
+  const [mv, setMv] = useState(null); // { id, dx, dy, fid, idx }
+  const elDrag = (e, f, el) => {
+    if (e.button !== 0 || e.target.closest('[contenteditable="true"], input, .hd, .rz')) return;
+    e.stopPropagation(); e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, z = vr.current.z;
+    let st = null, moved = false;
+    track(ev => {
+      const dx = (ev.clientX - x0) / z, dy = (ev.clientY - y0) / z;
+      if (!moved && Math.hypot(dx * z, dy * z) < 4) return;
+      moved = true;
+      const p = toWorld(ev.clientX, ev.clientY);
+      const tf = L.frames.find(q => p.x >= q.x && p.x <= q.x + fw(q) && p.y >= q.y - 20 && p.y <= q.y + fh(q) + 20) || f;
+      const sib = tf.els.filter(q => q.id !== el.id);
+      let idx = sib.findIndex(q => geo[q.id] && p.y < geo[q.id].y + geo[q.id].h / 2); if (idx < 0) idx = sib.length;
+      st = { id: el.id, dx, dy, fid: tf.id, idx };
+      setMv(st); box.current.classList.add('moving');
+    }, () => {
+      box.current?.classList.remove('moving'); setMv(null);
+      if (!st) return;
+      if (st.fid !== f.id || st.idx !== f.els.indexOf(el)) layPlace(el.id, st.fid, st.idx);
+      if (el.w) { const inner = fw(L.frames.find(q => q.id === st.fid)) - 24; laySize(el.id, { x: Math.min(Math.max(0, (el.x || 0) + st.dx), Math.max(0, inner - el.w)) }); }
+      layRecEl('요소 옮김', el.id);
+    });
+  };
+  // 크기 조절 핸들: r = 오른쪽(폭) · b = 아래(높이) · rb = 모서리(둘 다)
+  const rzDrag = (e, f, el, side) => {
+    if (e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const g = geo[el.id]; if (!g) return;
+    const x0 = e.clientX, y0 = e.clientY, z = vr.current.z, w0 = g.w, h0 = g.h, inner = fw(f) - 24 - (el.x || 0);
+    box.current.classList.add(side === 'b' ? 'rz-ns' : side === 'r' ? 'rz-ew' : 'rz-nwse');
+    track(ev => {
+      const o = {};
+      if (side !== 'b') o.w = Math.min(inner, w0 + (ev.clientX - x0) / z);
+      if (side !== 'r') o.h = h0 + (ev.clientY - y0) / z;
+      laySize(el.id, o);
+    }, () => { box.current?.classList.remove('rz-ns', 'rz-ew', 'rz-nwse'); layRecEl('크기 조절', el.id); });
+  };
   // 화살표 직접 조작 · mode: 'new' 요소의 ＋에서 새로 · 'end' 머리를 끌어 다른 화면으로 · 'start' 꼬리를 끌어 다른 요소로
   // 머리를 빈 캔버스에 놓으면 그 화살표는 지워짐 (피그마처럼)
   const linkDrag = (e, id, mode = 'new') => {
@@ -498,7 +570,18 @@ function LayoutCanvas({ M, sel, setSel }) {
   };
   const z = view.z;
   return (
-    <div className="mk-fg" ref={box} onPointerDown={panDown} onContextMenu={e => ctx(e, null, null)}>
+    <div className="mk-fg" ref={box} onPointerDown={panDown} onContextMenu={e => ctx(e, null, null)}
+      onDragOver={e => { if (e.dataTransfer.types.includes('text/blip-mat')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
+      onDrop={e => {
+        const raw = e.dataTransfer.getData('text/blip-mat'); if (!raw) return; e.preventDefault();
+        const v = JSON.parse(raw), fid = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-frame]')?.dataset.frame, w = toWorld(e.clientX, e.clientY);
+        if (v.t === 'screen' || !fid) { const id = layAddFrame(w.x, w.y, { kind: v.kind || (v.t === 'place' ? 'cell' : v.t === 'col' ? 'img' : 'text') }); setSel({ t: 'frame', id }); return; }
+        const col = v.t === 'col' && M.collect.find(c => c.id === v.id);
+        const kind = v.t === 'kind' ? v.kind : v.t === 'place' ? 'cell' : col?.imgs?.length ? 'img' : 'text';
+        const id = layAdd(fid, kind);
+        if (kind === 'text' && col) layLabel(id, col.title);
+        setSel({ t: 'el', id });
+      }}>
       <div className="mk-fg-w" ref={world} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${z})` }}>
         <svg className="mk-fg-ln" width="1" height="1">
           <defs><marker id="mkfgar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d99ff" /></marker></defs>
@@ -536,14 +619,21 @@ function LayoutCanvas({ M, sel, setSel }) {
               {f.els.map(el => {
                 const on = sel?.t === 'el' && sel.id === el.id, lk = linkOf(el.id);
                 return (
-                  <div key={el.id} data-el={el.id} className={'mk-fg-el k-' + el.kind + (on ? ' sel' : '') + (lk ? ' lk' : '')}
-                    onPointerDown={e => frameDrag(e, f, { t: 'el', id: el.id })}
+                  <Fragment key={el.id}>
+                  {mv && mv.fid === f.id && mv.idx === f.els.filter(q => q.id !== mv.id).indexOf(el) && el.id !== mv.id && <i className="mk-fg-ins" />}
+                  <div data-el={el.id} className={'mk-fg-el k-' + el.kind + (on ? ' sel' : '') + (lk ? ' lk' : '') + (el.h ? ' sz' : '') + (mv?.id === el.id ? ' drag' : '')}
+                    style={{ width: el.w, marginLeft: el.x, height: el.h, transform: mv?.id === el.id ? `translate(${mv.dx}px, ${mv.dy}px)` : undefined }}
+                    onPointerDown={e => (on ? elDrag(e, f, el) : frameDrag(e, f, { t: 'el', id: el.id }))}
                     onDoubleClick={e => { if (TEXTY.includes(el.kind)) { e.stopPropagation(); setEdit(el.id); } }} onContextMenu={e => ctx(e, f.id, el)}>
-                    <LayEl el={el} d={d} M={M} editing={edit === el.id} onEdited={t => { layLabel(el.id, t); setEdit(null); }} />
+                    <LayEl el={el} d={{ ...d, fid: f.id }} M={M} editing={edit === el.id} onEdited={t => { layLabel(el.id, t); setEdit(null); }} />
                     {on && <span className="tag" style={{ fontSize: 11 / z }}>{elName(el)}</span>}
                     {!edit && <span className="hd" onPointerDown={e => linkDrag(e, el.id)} title="끌어서 다른 화면에 놓으면 화살표가 생겨요" style={{ transform: `translateY(-50%) scale(${1 / z})` }}>＋</span>}
-                  </div>);
+                    {on && !edit && !mv && ['r', 'b', 'rb'].map(s => <span key={s} className={'rz ' + s} style={{ '--k': 1 / z }} onPointerDown={e => rzDrag(e, f, el, s)} title={s === 'r' ? '폭' : s === 'b' ? '높이' : '크기'} />)}
+                    {on && !mv && (el.w || el.h) ? <span className="sz-t" style={{ fontSize: 10 / z }}>{Math.round(geo[el.id]?.w || 0)} × {Math.round(geo[el.id]?.h || 0)}</span> : null}
+                  </div>
+                  </Fragment>);
               })}
+              {mv && mv.fid === f.id && mv.idx === f.els.filter(q => q.id !== mv.id).length && <i className="mk-fg-ins" />}
               {!f.els.length && <span className="mk-fg-empty">우클릭 · 애셋 넣기</span>}
             </div>
             {/* 아래 면을 당기면 길어짐 (최소값 아래로는 안 줄어듦) */}
@@ -581,7 +671,7 @@ function LayoutCanvas({ M, sel, setSel }) {
           </div>}
         </>;
       })()}
-      <div className="mk-fg-hint">화면 끌기 · 옮기기 &nbsp;·&nbsp; 빈 곳 끌기 · 새 화면 &nbsp;·&nbsp; 우클릭 · 애셋 &nbsp;·&nbsp; <b>＋</b> 끌기 · 화살표</div>
+      <div className="mk-fg-hint">화면 끌기 · 옮기기 &nbsp;·&nbsp; 고른 요소 끌기 · 순서 &nbsp;·&nbsp; 모서리 · 크기 &nbsp;·&nbsp; 빈 곳 끌기 · 새 화면 &nbsp;·&nbsp; 우클릭 · 애셋 &nbsp;·&nbsp; <b>＋</b> 끌기 · 화살표</div>
       <div className="mk-fg-zoom" onPointerDown={e => e.stopPropagation()}>
         <button onClick={() => setView(v => ({ ...v, z: Math.max(0.3, v.z / 1.2) }))} aria-label="축소">−</button>
         <button className="v" onClick={fit} title="화면에 맞추기">{Math.round(z * 100)}%</button>
@@ -594,6 +684,8 @@ function LayoutCanvas({ M, sel, setSel }) {
               <span className="hd">{elName(menu.el)}</span>
               <button className="dg" onClick={() => { layRemove(menu.el.id); setSel(null); setMenu(null); }}>제거<kbd>⌫</kbd></button>
               {TEXTY.includes(menu.el.kind) && <button onClick={() => { setEdit(menu.el.id); setMenu(null); }}>글자 고치기</button>}
+              {(menu.el.w || menu.el.h) && <button onClick={() => { laySize(menu.el.id, { full: 1 }); layRecEl('크기 원래대로', menu.el.id); setMenu(null); }}>크기 원래대로</button>}
+              {menu.el.w && <button onClick={() => { const f = L.frames.find(q => q.id === menu.fid); laySize(menu.el.id, { x: (fw(f) - 24 - menu.el.w) / 2 }); setMenu(null); }}>가운데 맞추기</button>}
               <button className={menu.sub === 'link' ? 'on' : ''} onClick={() => setMenu({ ...menu, sub: menu.sub === 'link' ? null : 'link' })}>누르면 이동할 화면<i>›</i></button>
               {menu.sub === 'link' && <div className="sub">{L.frames.filter(f => f.id !== menu.fid).map(f => (
                 <button key={f.id} className={linkOf(menu.el.id)?.to === f.id ? 'on' : ''} onClick={() => { layLink(menu.el.id, f.id); setMenu(null); }}>{f.t}{linkOf(menu.el.id)?.to === f.id && <em>✓</em>}</button>))}</div>}
@@ -610,35 +702,6 @@ function LayoutCanvas({ M, sel, setSel }) {
           </>}
         </div>
       )}
-    </div>
-  );
-}
-
-/* 결과 · 디자인 아래: 블립에게 고쳐 달라고 하기. 레이아웃 요청은 바로 바꾸고(되돌리기), 설명 요청은 제안 → 적용 */
-function BlipAsk({ M, fid }) {
-  const [t, setT] = useState('');
-  const box = useRef(null);
-  const send = v => { askDesign(v, fid); setT(''); };
-  useEffect(() => { box.current?.scrollTo(0, 1e6); }, [M.story.thread.length]);
-  return (
-    <div className="mk-ask2">
-      {M.story.thread.length > 0 && (
-        <div className="mk-story-th" ref={box}>{M.story.thread.map((m, i) => m.me
-          ? <div key={i} className="b me"><p>{m.t}</p></div>
-          : <div key={i} className="b bl"><p>{m.t}</p>
-              {m.prop && <div className="prop">{m.prop.map((l, j) => <span key={j}>{l}</span>)}</div>}
-              {m.lay ? <div className="acts"><em>{m.done === 'ok' ? '✓ 바꿨어요' : '되돌렸어요'}</em>{m.done === 'ok' && <button onClick={() => layUndo(i)}>되돌리기</button>}</div>
-                : !m.done ? <div className="acts"><button className="ok" onClick={() => applyStory(i)}>적용</button></div>
-                : <div className="acts"><em>{m.done === 'ok' ? '✓ 적용했어요' : '되돌렸어요'}</em>{m.done === 'ok' && <button onClick={() => undoStory(i)}>되돌리기</button>}</div>}
-            </div>)}</div>
-      )}
-      <div className="mk-story-in">
-        <div className="row">
-          <textarea value={t} rows={1} placeholder="블립에게 고쳐 달라고 하기 · 예) 내 여행기록 불러오기 빼 줘 · 여권 화면에 별점 넣어 줘" spellCheck="false" aria-label="블립에게 고쳐 달라고 하기"
-            onChange={e => setT(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(t); } }} />
-          <button className="send" disabled={!t.trim()} onClick={() => send(t)} aria-label="보내기">↑</button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -672,11 +735,62 @@ function Community({ M }) {
   );
 }
 
+/* 규칙 = 기능 (12-07): 고른 것 + 한 줄. 재료에선 후보를 거르고(빠진 곳은 흐리게), 결과에선 고른 화면의 글을 바꿈.
+   아래 '규칙 목록'엔 재료 · 결과 규칙이 다 모여 켜고 끄고 지울 수 있음 */
+/* 규칙 한 줄 넣기 — 따로 드러나지 않고, '＋ 규칙 추가' · 우클릭 · 빈칸선언에서 열림 */
+function RuleAsk({ where, M, scope, onDone }) {
+  const [t, setT] = useState('');
+  const sc = scope || (where === 'gather' ? M.rsel : []);
+  const go = v => { if (!v.trim()) return; addRule(where, v, sc); setT(''); onDone?.(); };
+  return (
+    <div className="mk-rask" onPointerDown={e => e.stopPropagation()}>
+      <span className="hd">규칙 · {where === 'gather' ? (sc.length ? `고른 ${sc.length}곳에` : '모은 것 전체에') : sc.length ? '이 화면에' : '모든 화면에'}</span>
+      <input autoFocus value={t} onChange={e => setT(e.target.value)} placeholder={where === 'gather' ? '예: 먹어 본 곳만 · Enter' : '예: 존댓말 적용 · Enter'} spellCheck="false" aria-label="규칙 한 줄"
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(t); if (e.key === 'Escape') onDone?.(); }} />
+      <div className="hints">{RULE_HINTS[where].map(h => <button key={h} onClick={() => go(h)}>{h}</button>)}</div>
+    </div>
+  );
+}
+
+function RuleBar({ where, M }) {
+  const [t, setT] = useState('');
+  const [fs, setFs] = useState([]); // 결과: 고른 화면
+  const frames = M.lay.frames;
+  const scope = where === 'gather' ? M.rsel : fs;
+  const go = v => { addRule(where, v, scope); setT(''); };
+  const count = where === 'gather' ? M.places.filter(p => p.pick !== false && ruledOut(p)).length : null;
+  const nameOf = r => (r.where === 'gather' ? `재료 · ${r.scope.length ? `고른 ${r.scope.length}곳` : '모은 것 전체'}` : `결과 · ${r.scope.length ? r.scope.map(id => frames.find(f => f.id === id)?.t?.replace(/^\d+ · /, '') || '?').join(', ') : '모든 화면'}`);
+  return (
+    <div className="mk-rbar" onPointerDown={e => e.stopPropagation()}>
+      <div className="mk-rbar-h"><b>규칙</b><small>{where === 'gather' ? (M.rsel.length ? `고른 ${M.rsel.length}곳에` : '모은 것 전체에') : (fs.length ? `고른 ${fs.length}개 화면에` : '모든 화면에')} 한 줄로 붙여요</small>
+        {count > 0 && <em>규칙으로 {count}곳 빠짐</em>}</div>
+      {where === 'check' && <div className="mk-rbar-scope">{frames.map(f => { const on = fs.includes(f.id); return <button key={f.id} className={on ? 'on' : ''} onClick={() => setFs(x => on ? x.filter(y => y !== f.id) : [...x, f.id])}>{f.t}</button>; })}</div>}
+      <div className="mk-rbar-in">
+        <input value={t} onChange={e => setT(e.target.value)} placeholder={where === 'gather' ? '예: 먹어 본 곳만 · 줄 서는 곳 빼기' : '예: 존댓말 적용'} spellCheck="false" aria-label="규칙 한 줄"
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(t); }} />
+        <button disabled={!t.trim()} onClick={() => go(t)}>붙이기</button>
+      </div>
+      <div className="mk-rbar-hints">{RULE_HINTS[where].map(h => <button key={h} onClick={() => go(h)}>{h}</button>)}</div>
+      {M.rules.length > 0 && (
+        <div className="mk-rlist">
+          <span className="mk-k">규칙 목록 · {M.rules.length}</span>
+          {M.rules.map(r => (
+            <div key={r.id} className={'mk-rl' + (r.on ? '' : ' off') + (r.where === where ? ' here' : '')}>
+              <button className={'mk-design-sw sm' + (r.on ? ' on' : '')} role="switch" aria-checked={r.on} aria-label={r.text + ' 켜기'} onClick={() => toggleRule(r.id)} />
+              <span className="tx"><b>{r.text}</b><small>{nameOf(r)}{ruleUnknown(r) && ' · 블립이 아직 못 알아들어요'}</small></span>
+              {r.scope.length > 0 && <button className="wide" onClick={() => widenRule(r.id)}>전체에 적용</button>}
+              <button className="x" onClick={() => removeRule(r.id)} aria-label={r.text + ' 지우기'}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* 결과 · 다른 사람이 자기 데이터로 보기 (12-04): 허용 · 바뀌는 칸 · 누구 데이터로 미리보기 (블립 3 피드의 👁 · '내 데이터로 보기') */
 function SwapPreview({ M }) {
   const sw = M.swap;
-  const WHO = [[null, '다인 (원본)', DAIN], ['나', '나', ME], ...OTHERS.map(o => [o.who, o.who, o])];
-  const cur = WHO.find(w => w[0] === sw.who) || WHO[0];
   return (
     <div className="mk-swap">
       <div className="top">
@@ -687,10 +801,7 @@ function SwapPreview({ M }) {
         <div className="row"><span className="lb">바뀌는 칸</span>
           <div className="chips">{SLOTS.map(([id, t]) => <button key={id} className={sw.slots.includes(id) ? 'on' : ''} onClick={() => toggleSlot(id)}>{t}</button>)}</div>
         </div>
-        <div className="row"><span className="lb">미리보기</span>
-          <div className="chips">{WHO.map(([id, t]) => <button key={t} className={sw.who === id ? 'on' : ''} onClick={() => setSwap({ who: id })}>{t}</button>)}</div>
-        </div>
-        <div className="mk-swap-ph"><div className="in"><AppPage data={cur[2]} i={0} sel={null} /></div><small>{cur[1]}의 데이터 · 핀 {cur[2].places.length}개</small></div>
+        <small className="mk-swap-tip">누구 데이터로 보이는지는 위 ‘▶ 미리보기’에서 봐요</small>
       </>}
     </div>
   );
@@ -722,17 +833,16 @@ function FeedPost({ M }) {
   );
 }
 
-/* 결과 칸 전체: 디자인(맨 위) → 블립에게 고쳐 달라고 하기 → 커뮤니티 (흐름 요약 · '…은 이런 걸 보게 돼요' 설명은 뺌, 12-04) */
+/* 결과 칸 전체: 디자인(맨 위) → 다른 데이터로 보기 → 피드 ('블립에게 고쳐 달라고 하기'는 뺌, 12-07) (흐름 요약 · '…은 이런 걸 보게 돼요' 설명은 뺌, 12-04) */
 function ResultBody({ M }) {
   const [sel, setSel] = useState(null);
-  const fid = sel?.t === 'frame' ? sel.id : sel?.t === 'el' ? M.lay.frames.find(f => f.els.some(e => e.id === sel.id))?.id : null;
   return (
     <div className="mk-res">
       <DesignHead M={M} />
       {M.design && (M.shape === 'pdf' ? <ResultPdf M={M} /> : <LayoutCanvas M={M} sel={sel} setSel={setSel} />)}
-      <BlipAsk M={M} fid={fid} />
-      <Community M={M} />
-      <SwapPreview M={M} />
+      {/* 규칙은 따로 드러내지 않음 — 캔버스 우클릭 · 빈칸선언으로 (12-07) */}
+      {/* <Community M={M} /> — 커뮤니티는 잠시 주석 (12-07) */}
+      {!M.study && <SwapPreview M={M} />}{/* 영어 공부 주제엔 빵 앱 미리보기가 맞지 않아 뺌 */}
       <FeedPost M={M} />
     </div>
   );
@@ -796,26 +906,6 @@ function SimBody({ s, M }) {
   );
 }
 
-/* 규칙 단계 (12-04): 무엇을 고를지가 아니라 완성본이 늘 어떻게 움직일지 — 시스템 규칙.
-   누구의 데이터가 들어와도 지켜짐 (말투 · 출력 언어 · 한 번에 보여줄 개수 · 정렬 · 누르면 · 데이터가 바뀔 때) */
-function RuleBody({ M }) {
-  const v = M.sys;
-  return (
-    <div className="mk-rule mk-sys">
-      {Object.entries(SYS).map(([k, q]) => (
-        <section key={k}>
-          <span className="mk-k">{q.t}</span><small className="mk-sub">{q.d}</small>
-          <div className="mk-sys-o">{q.o.map(([id, t]) => {
-            const on = q.one ? v[k] === id : v[k].includes(id);
-            return <button key={id} className={on ? 'on' : ''} aria-pressed={on}
-              onClick={() => setSys(k, q.one ? id : on ? v[k].filter(x => x !== id) : [...v[k], id])}>{t}</button>;
-          })}</div>
-        </section>
-      ))}
-      <p className="mk-sys-sum">→ {SYS.tone.o.find(o => o[0] === v.tone)[1]} · {SYS.per.o.find(o => o[0] === v.per)[1]}씩 · {SYS.sort.o.find(o => o[0] === v.sort)[1]} 순</p>
-    </div>
-  );
-}
 function Panel({ n, title, sum, open, toggle, onDel, children, titleEdit }) {
   return (
     <div className={'mk-pn' + (open ? ' open' : '')}>
@@ -828,6 +918,62 @@ function Panel({ n, title, sum, open, toggle, onDel, children, titleEdit }) {
         <i className="chev">⌃</i>
       </div>
       {open && <div className="mk-pn-b">{children}</div>}
+    </div>
+  );
+}
+
+/* 목적 맨 위: 콘텐츠 제목과 의도. 의도 칸은 보통 LLM 입력창처럼 파일 · 웹 · 스킬을 같이 붙임
+   둘 다 적기 전엔 다른 카드(재료 · 결과 …)가 회색으로 잠겨 있음 */
+const SKILLS = [['sk-blog', '내 블로그 말투', '지난 글 48편에서'], ['sk-map', '지도 앱 만들기', '핀 · 길찾기'], ['sk-spell', '맞춤법 · 표기 확인', '빵 이름 표기'], ['sk-trans', '번역', '영어 · 일본어']];
+const ATT_IC = { file: '📄', web: '🔗', skill: '✦', post: '🔖' };
+function PurposeBrief({ M }) {
+  const b = M.brief;
+  const [menu, setMenu] = useState(null); // null | 'root' | 'web' | 'skill'
+  const [url, setUrl] = useState('');
+  const file = useRef(null);
+  useEffect(() => { if (!menu) return; const c = e => { if (!e.target.closest('.mk-pb-menu, .mk-pb-plus')) setMenu(null); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [menu]);
+  const addFiles = fs => [...fs].forEach(f => briefAtt({ id: 'f-' + f.name + f.size, k: 'file', n: f.name }));
+  if (b.busy === 'run') return (
+    <div className="mk-pb-load" role="status">
+      <span className="mk-pb-spin" />
+      <b>의도에 맞춰 아이템을 가져오고 화면을 설계합니다</b>
+      <small>{b.dt} · {b.di}</small>
+      <span className="mk-pb-prog"><i /></span>
+    </div>
+  );
+  return (
+    <div className="mk-pb2">
+      {/* 콘텐츠 제목 — 밑줄 한 줄 */}
+      <label className="mk-pb-title"><span>콘텐츠 제목</span>
+        <input value={b.dt} onChange={e => setBriefDraft('dt', e.target.value)} placeholder="예: 전세계 빵지도" spellCheck="false" aria-label="콘텐츠 제목" /></label>
+      {/* 의도 — 넓은 입력칸 (LLM 입력창처럼 파일 · 웹 · 스킬 붙이기) */}
+      <div className="mk-pb-intent"><span>의도</span>
+        <div className="mk-pb-box" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+          {b.att.length > 0 && <div className="mk-pb-atts">{b.att.map(x => <span key={x.id} className={'at ' + x.k}><i>{ATT_IC[x.k]}</i>{x.n}<button onClick={() => briefAtt(x)} aria-label={`${x.n} 빼기`}>×</button></span>)}</div>}
+          <textarea value={b.di} onChange={e => setBriefDraft('di', e.target.value)} rows={5} spellCheck="false" aria-label="의도"
+            placeholder="무엇을 위한 콘텐츠인가요? 예: 다음 유럽 여행 때 친구들이 내 빵 기록을 보고 동선을 짤 수 있게" />
+          <div className="bar">
+            <button className="mk-pb-plus" onClick={() => setMenu(m => (m === 'root' ? null : 'root'))} aria-label="파일 · 웹 · 스킬 붙이기" title="파일 · 웹 · 스킬 붙이기">＋</button>
+            <span className="hint">파일 · 웹 · 스킬을 같이 붙일 수 있어요 · 파일은 끌어 놓아도 돼요</span>
+          </div>
+          {menu && (
+            <div className="mk-pb-menu">
+              {menu === 'root' && <>
+                <button onClick={() => { setMenu(null); file.current?.click(); }}><i>📄</i>파일 올리기<small>사진 · PDF · 문서</small></button>
+                <button onClick={() => setMenu('web')}><i>🔗</i>웹 링크 붙이기<small>참고할 페이지</small></button>
+                <button onClick={() => setMenu('skill')}><i>✦</i>스킬 쓰기<small>{SKILLS.length}개</small></button>
+              </>}
+              {menu === 'web' && <div className="web">
+                <input autoFocus value={url} onChange={e => setUrl(e.target.value)} placeholder="https://" spellCheck="false" aria-label="웹 링크"
+                  onKeyDown={e => { if (e.key === 'Enter' && url.trim()) { const u = url.trim(); briefAtt({ id: 'w-' + u, k: 'web', n: u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40) }); setUrl(''); setMenu(null); } if (e.key === 'Escape') setMenu(null); }} />
+                <small>Enter로 붙여요</small></div>}
+              {menu === 'skill' && SKILLS.map(([id, n, d]) => { const on = b.att.some(x => x.id === id); return (
+                <button key={id} className={on ? 'on' : ''} onClick={() => briefAtt({ id, k: 'skill', n })}><i>✦</i>{n}<small>{on ? '✓ 붙임' : d}</small></button>); })}
+            </div>
+          )}
+          <input ref={file} type="file" multiple hidden onChange={e => { addFiles(e.target.files); e.target.value = ''; }} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -851,8 +997,11 @@ function PurposeEdit({ M }) {
   };
   return (
     <div className="mk-qs rows" ref={wrap} onPointerDown={down}>
-      <WhoPicker M={M} open={op('who')} toggle={() => tg('who')} />
-      {Object.entries(QX).filter(([k]) => k !== 'who' && !M.qOff.includes(k)).map(([k, q]) => {
+      <PurposeBrief M={M} />
+      {/* 12-07 타겟 오디언스(누구를 위해)는 잠시 꺼 둠
+      <WhoPicker M={M} open={op('who')} toggle={() => tg('who')} /> */}
+      {/* '무엇을 위한'(why)은 위 의도 칸이 대신함 */}
+      {M.brief?.done && Object.entries(QX).filter(([k]) => k !== 'who' && k !== 'why' && !M.qOff.includes(k)).map(([k, q]) => {
         const w = widgetOf(k);
         return (
           <Panel key={k} n={q.n} title={qTitle(k)} sum={k === 'why' ? M.own.why : purText(k)} open={op(k)} toggle={() => tg(k)} onDel={() => setDel({ t: qTitle(k), go: () => removeQ(k) })}
@@ -902,7 +1051,6 @@ function Ghost({ id }) {
   if (id === 'form') return <div className="mk-ghost form"><i /><i /><i /></div>;
   if (id === 'script') return <div className="mk-ghost lines">{[90, 70, 84, 60].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div>;
   if (id === 'check') return <div className="mk-ghost lines check">{[60, 46].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div>;
-  if (id === 'publish') return <div className="mk-ghost title"><i /><i /></div>;
   return <div className="mk-ghost lines">{[50].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div>;
 }
 
@@ -916,9 +1064,7 @@ function reviewText(s, M) {
     gather: `후보 ${M.places.length}곳을 찾았어요. 기준 ③⑤에 모두 맞는 곳은 ${r.rec.length + r.over.length}곳이에요.${r.rec.length < n ? ` ④ ${n}곳에 ${n - r.rec.length}곳 모자라요 — 기준 밖에서 더 넣거나, 직접 추가하거나, 기준을 넓혀 주세요.` : r.over.length ? ` ④ ${n}곳을 넘는 ${r.over.length}곳은 뒤로 뺐어요.` : ''}`,
     form: '② 목적에 맞춰 형태를 추천했어요. 이유를 보고 고르거나 직접 정해 주세요.',
     script: `① 말 걸듯 ${kept().length}곳의 한 줄을 썼어요. 문장을 눌러 바로 고칠 수 있어요.`,
-    rule: '대화와 지난 기록으로 규칙을 채워 뒀어요. 바꾸거나 기준을 더해 주세요.',
     check: M.flags.length ? `완성본을 미리 봤어요. 규칙과 다른 곳 ${M.flags.length}개를 찾았어요.` : '완성본을 미리 봤어요. 규칙에 어긋나는 게 없어요.',
-    publish: '② 목적에 맞춰 제목을 지어 봤어요. 그대로 쓰거나 고쳐 주세요.',
     research: `블립 공식 소개에서 사실 ${M.facts.length}개를 찾았어요. 출처가 없는 건 빨갛게 표시했어요.`,
     source: '실제 블립 화면 8개를 장면 후보로 준비했어요. 위 노드를 눌러 왼쪽에서 끌어다 모아 주세요.',
     rscript: `③ ${M.own.len || M.pur.len}초 대본 ${kept().length}줄이에요. 문장을 눌러 바로 고칠 수 있어요.`,
@@ -930,7 +1076,7 @@ function reviewText(s, M) {
 
 /* ---------- 단계 안의 직접 조작 ---------- */
 function Work({ s, M }) {
-  if (s.id === 'rule' || s.kind === 'sim') return null; // 규칙 · 시뮬레이션은 전용 화면이 늘 보여줌
+  if (s.kind === 'sim') return null; // 시뮬레이션은 전용 화면이 늘 보여줌
   if (s.id === 'research') return (
     <div className="mk-items">
       {M.facts.map(f => (
@@ -951,10 +1097,10 @@ function Work({ s, M }) {
       <div className="mk-items">
         <input className="mk-own wide" placeholder="직접 넣기 · 도시 · 빵 (예: 교토 · 앙팡) 하고 Enter" onKeyDown={commit(v => addPlace(v))} spellCheck="false" aria-label="직접 넣기" />
         {list.map(p => {
-          const m = match(p), isRec = r.rec.includes(p.id), over = r.over.includes(p.id);
+          const m = match(p), isRec = r.rec.includes(p.id), over = r.over.includes(p.id), out = ruledOut(p), picked = M.rsel.includes(p.id);
           return (
-            <div key={p.id} className={'mk-row' + (p.pick === true ? ' on' : p.pick === false ? ' off' : '')}>
-              <span className="t">{p.n} · {p.b} {isRec && <span className="mk-tag rec">추천</span>}{p.own && <span className="mk-tag me">직접</span>}</span>
+            <div key={p.id} className={'mk-row' + (p.pick === true ? ' on' : p.pick === false ? ' off' : '') + (out ? ' ruled' : '') + (picked ? ' rsel' : '')}>
+              <span className="t"><button className={'mk-rsel' + (picked ? ' on' : '')} onClick={() => toggleRsel(p.id)} aria-pressed={picked} title="골라서 규칙 붙이기">{picked ? '✓' : ''}</button>{p.n} · {p.b} {isRec && <span className="mk-tag rec">추천</span>}{p.own && <span className="mk-tag me">직접</span>}{out && <span className="mk-rchip" title="이 규칙 때문에 빠졌어요">규칙 · {out.text}</span>}</span>
               <span className="acts">
                 <button className={'mk-ch' + (p.pick === true ? ' on' : '')} onClick={() => keep(p.id, true)}>넣기</button>
                 <button className={'mk-ch no' + (p.pick === false ? ' on' : '')} onClick={() => keep(p.id, false)}>안 넣기</button>
@@ -1044,7 +1190,7 @@ function Work({ s, M }) {
       </div>
     );
   }
-  if (s.id === 'publish' || s.id === 'render') {
+  if (s.id === 'render') {
     return (
       <div className="mk-items">
         <div className="mk-row col on">
@@ -1065,9 +1211,8 @@ function Done({ s, M }) {
     gather: k.map(p => p.n + (p.memo ? ' ✎' : '')),
     form: [M.form.own ? `직접: ${M.form.own}` : FORM.type.o.find(o => o[0] === M.form.type)?.[1], `별점 ${M.form.stars === 'yes' ? '넣기' : '빼기'}`, M.form.len === '3' ? '세 줄' : '한 줄'],
     script: [`고침 ${k.filter(p => p.lineSt === 'mine').length}`, `좋아요 ${k.filter(p => p.lineSt === 'ok').length}`, `초안 그대로 ${k.filter(p => p.lineSt === 'auto').length}`],
-    rule: [SCOPET[M.pur.scope], `${M.own.count || M.pur.count}곳`, ...M.pur.care.map(c => QX.care.o[c]), ...M.careOwn.filter(c => c.on).map(c => c.t)],
     check: M.flags.length ? M.flags.map(f => `${f.pid === '_all' ? '곳 수' : P(f.pid)?.n} · ${f.res}`) : ['어긋남 없음'],
-    publish: [M.title], render: [M.title],
+    render: [M.title],
     research: [`쓸 사실 ${M.facts.filter(f => f.pick).length}`], source: M.collect.map(c => c.title),
     rscript: [`고침 ${k.filter(p => p.lineSt === 'mine').length}`, `좋아요 ${k.filter(p => p.lineSt === 'ok').length}`, `초안 그대로 ${k.filter(p => p.lineSt === 'auto').length}`],
     scenes: [`장면 ${k.length}`, `총 ${k.reduce((a, p) => a + (M.dur[p.id] || 4), 0)}초`],
@@ -1196,10 +1341,10 @@ const toast = text => dispatchEvent(new CustomEvent('blip:toast', { detail: { te
 const WIRE_MSG = { cycle: '되돌아가는 연결은 만들 수 없어요', dup: '이미 이어져 있어요', bad: '그 방향으로는 이을 수 없어요' };
 
 /* 수집 칸 · 모은 것: 처음엔 비어 있고, 왼쪽에서 직접 디깅해 고른 것만 쌓임 */
-const SRC_NAME = { photo: '내 사진첩', saved: '저장 기록', web: '웹' };
+const SRC_NAME = { photo: '내 사진첩', saved: '저장 기록', web: '웹', own: '직접 만듦' };
 /* 수집 흐름: 입구·출구 없이 네 묶음이 이어지고(내 데이터 → 브라우징 → MCP 연결 → 비교분석), 누르면 그 아래로 일이 뻗어 나옴.
    실제 실행 순서·연결은 그대로(store의 micro 그래프) · 여기선 보여주는 방식만 다름. Ctrl(⌘)+휠로 확대·축소 */
-const groupOf = n => (n.conn ? 'mcp' : n.by ? 'browse' : GATHER_GROUPS.find(gr => gr.of?.includes(n.id) || gr.one === n.id)?.id || 'analyze');
+const groupOf = n => (n.mine ? 'mine' : n.conn ? 'mcp' : n.by ? 'browse' : GATHER_GROUPS.find(gr => gr.of?.includes(n.id) || gr.one === n.id)?.id || 'analyze');
 function GatherTree({ M, g, st, editable }) {
   const [open, setOpen] = useState([]);
   const [z, setZ] = useState(1);
@@ -1211,28 +1356,46 @@ function GatherTree({ M, g, st, editable }) {
     return () => el.removeEventListener('wheel', wh);
   }, []);
   const tg = id => setOpen(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
+  const [pop, setPop] = useState(null); // 'mcp' | 'rule'
+  useEffect(() => { if (!pop) return; const c = e => { if (!e.target.closest('.mk-gt-addw')) setPop(null); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [pop]);
   const [askCard, setAskCard] = useState(false); // 카드 결제: 연결 전이면 먼저 연결을 물음
+  const [dmenu, setDmenu] = useState(null); // '내 데이터' 우클릭 메뉴 { x, y, adding }
+  useEffect(() => { if (!dmenu) return; const c = e => { if (!e.target.closest('.mk-dmenu')) setDmenu(null); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [dmenu]);
   const pick = id => { if (id === 'pay' && !M.cardLinked) { setAskCard(true); return; } if (['photos', 'saved', 'resv', 'web'].includes(id)) setSrc(id); };
   const stOf = ids => (ids.some(i => st[i] === 'run') ? 'run' : ids.length && ids.every(i => st[i] === 'done') ? 'done' : 'idle');
   return (
     <div className="mk-gt-frame" onPointerDown={e => e.stopPropagation()}>
     <div className="mk-gt-wrap" ref={wrap}>
+      {dmenu && (
+        <div className="mk-dmenu" style={{ left: dmenu.x, top: dmenu.y }} onContextMenu={e => { e.preventDefault(); e.stopPropagation(); }}>
+          {dmenu.adding
+            ? <input autoFocus placeholder="데이터 이름 · 예: 캐치테이블 방문 기록 · Enter" spellCheck="false" aria-label="데이터 추가"
+                onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) { addMineData(e.currentTarget.value); setOpen(o => (o.includes('mine') ? o : [...o, 'mine'])); setDmenu(null); } if (e.key === 'Escape') setDmenu(null); }} />
+            : <button onClick={() => setDmenu(d => ({ ...d, adding: true }))}>＋ 데이터 추가<small>내 데이터에 새 출처를 더해요</small></button>}
+        </div>
+      )}
       <div className="mk-gt" style={{ zoom: z }}>
-        {GATHER_GROUPS.map((gr, i) => {
+        {M.gcols.map(id => (id.startsWith('c:') ? { id, t: CONNS.find(c => 'c:' + c.id === id)?.n, e: CONNS.find(c => 'c:' + c.id === id)?.e, conn: id.slice(2) } : GATHER_GROUPS.find(g => g.id === id))).filter(Boolean).map((gr, i, cols) => {
           const kids = g.nodes.filter(n => groupOf(n) === gr.id), on = open.includes(gr.id), gs = stOf(kids.map(n => n.id));
-          const conns = gr.mcp ? CONNS : null;
+          const conns = null;
           return (
             <div key={gr.id} className="mk-gt-col">
               <div className="mk-gt-top">
-                <button className={'mk-gt-g ' + gs + (on && !gr.one ? ' on' : '') + (gr.one ? ' one' : '') + (gr.one && !kids.length ? ' gone' : '')} onClick={() => { const L = gr.maps ? 'maps' : gr.ask ? 'ask' : null; if (L) setSrc(M.src === L ? null : L); else if (!gr.one) tg(gr.id); }} aria-expanded={gr.one || gr.maps || gr.ask ? undefined : on}>
-                  <i>{gr.e}</i><b>{gr.t}</b>{!gr.one && <em>{gr.mcp ? `${M.conns.length}/${CONNS.length}` : gr.maps ? MAP_APPS.find(m => m.id === M.mapApp)?.n : gr.ask ? '블립' : kids.length}</em>}
+                <button className={'mk-gt-g ' + gs + (on && !gr.one ? ' on' : '') + (gr.one ? ' one' : '') + (gr.one && !kids.length ? ' gone' : '')} onClick={() => { const L = gr.maps ? 'maps' : gr.ask ? 'web' : null; if (L) setSrc(M.src === L ? null : L); else if (!gr.one && !gr.conn) tg(gr.id); }}
+                  onContextMenu={gr.id === 'mine' ? e => { e.preventDefault(); e.stopPropagation(); const r = wrap.current.getBoundingClientRect(); setDmenu({ x: e.clientX - r.left, y: e.clientY - r.top + 8, adding: false }); } : undefined} aria-expanded={gr.one || gr.maps || gr.ask || gr.conn ? undefined : on}>
+                  <i>{gr.e}</i><b>{gr.t}</b>{!gr.one && <em>{gr.conn ? '연결됨' : gr.maps ? MAP_APPS.find(m => m.id === M.mapApp)?.n : gr.ask ? '웹' : gr.make ? M.collect.filter(c => ['gen', 'vid', 'fn'].includes(c.kind)).length : kids.length}</em>}
+                  {editable && !gr.one && <span className="cx" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); gcolRemove(gr.id); }} aria-label={gr.t + ' 묶음 빼기'} title="이 묶음 빼기">×</span>}
                   {gr.one && kids.length > 0 && editable && <span className="x" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); removeNode('gather', gr.one); }} aria-label={gr.t + ' 빼기'} title="빼기">−</span>}
                   {gs === 'run' && <span className="mk-spin" />}{gs === 'done' && <span className="ok">✓</span>}
                 </button>
-                {i < GATHER_GROUPS.length - 1 && <span className="mk-gt-arrow" aria-hidden="true" />}
+                {i < cols.length - 1 && <span className="mk-gt-arrow" aria-hidden="true" />}
               </div>
-              {on && !gr.one && !gr.maps && !gr.ask && <div className="mk-gt-kids">
-                {gr.maps ? MAP_APPS.map(m => (
+              {on && !gr.one && !gr.maps && !gr.ask && !gr.conn && <div className="mk-gt-kids">
+                {gr.make ? MAKE_MODES.map(([k, e, t]) => (
+                  <div key={k} className={'mk-gt-k mk' + (M.src === 'make' && M.makeMode === k ? ' sel' : '')} onClick={() => (M.src === 'make' && M.makeMode === k ? setSrc(null) : setMake(k))} role="button" tabIndex={0}>
+                    <i>{e}</i><span><b>{t}</b></span><em>{M.collect.filter(c => c.kind === { img: 'gen', vid: 'vid', fn: 'fn' }[k]).length || '＋'}</em>
+                  </div>))
+                : gr.maps ? MAP_APPS.map(m => (
                   <div key={m.id} className={'mk-gt-k conn' + (M.mapApp === m.id ? ' on done' : ' off')} onClick={() => setMapApp(m.id)} role="radio" aria-checked={M.mapApp === m.id} tabIndex={0}>
                     <i>{m.e}</i><span><b>{m.n}</b><small>{m.what}</small></span><em>{M.mapApp === m.id ? '선택됨' : '고르기'}</em>
                   </div>))
@@ -1247,11 +1410,32 @@ function GatherTree({ M, g, st, editable }) {
                     {st[n.id] === 'done' && <span className="ok">✓</span>}{st[n.id] === 'run' && <span className="mk-spin" />}
                     {editable && <button className="x" onClick={e => { e.stopPropagation(); removeNode('gather', n.id); }} aria-label={n.t + ' 빼기'} title="빼기">−</button>}
                   </div>))}
-                {!conns && !gr.maps && !kids.length && <span className="mk-gt-none">비어 있어요</span>}
+                {!conns && !gr.maps && !gr.make && !kids.length && <span className="mk-gt-none">비어 있어요</span>}
               </div>}
             </div>
           );
         })}
+        {/* 사용자가 눌러서 더하는 것: MCP 추가 (지도 등) · 규칙 추가 */}
+        <div className="mk-gt-col adds">
+          <div className="mk-gt-addw">
+            <button className={'mk-gt-add' + (pop === 'mcp' ? ' on' : '')} onClick={() => setPop(p => (p === 'mcp' ? null : 'mcp'))}><i>🔌</i>＋ MCP 추가</button>
+            {pop === 'mcp' && <div className="mk-gt-pop">
+              <span className="hd">재료로 연결할 서비스</span>
+              {[['map', '🗺️', '지도 서비스', '주소 · 길찾기 · 리뷰'], ...CONNS.map(c => ['c:' + c.id, c.e, c.n, c.what])].map(([id, e, n, w]) => { const has = M.gcols.includes(id); return (
+                <button key={id} className={has ? 'on' : ''} onClick={() => { if (has) gcolRemove(id); else gcolAdd(id); setPop(null); }}><i>{e}</i><span><b>{n}</b><small>{w}</small></span><em>{has ? '연결됨' : '추가'}</em></button>); })}
+            </div>}
+          </div>
+          <div className="mk-gt-addw">
+            <button className={'mk-gt-add rule' + (pop === 'rule' ? ' on' : '')} onClick={() => setPop(p => (p === 'rule' ? null : 'rule'))}><i>📏</i>＋ 규칙 추가</button>
+            {pop === 'rule' && <div className="mk-gt-pop"><RuleAsk where="gather" M={M} onDone={() => setPop(null)} /></div>}
+          </div>
+          {M.rules.filter(r => r.where === 'gather').map(r => (
+            <div key={r.id} className={'mk-gt-rule' + (r.on ? '' : ' off')}>
+              <button className={'mk-design-sw sm' + (r.on ? ' on' : '')} role="switch" aria-checked={r.on} aria-label={r.text + ' 켜기'} onClick={() => toggleRule(r.id)} />
+              <span><b>{r.text}</b><small>{r.scope.length ? `고른 ${r.scope.length}곳` : '모은 것 전체'}{ruleUnknown(r) ? ' · 아직 못 알아들어요' : ''}</small></span>
+              <button className="x" onClick={() => removeRule(r.id)} aria-label={r.text + ' 지우기'}>×</button>
+            </div>))}
+        </div>
       </div>
     </div>
       <div className="gp-zoom" onPointerDown={e => e.stopPropagation()}>
@@ -1274,46 +1458,85 @@ function GatherTree({ M, g, st, editable }) {
   );
 }
 
-function Collected({ M, contents }) {
-  const [over, setOver] = useState(false);
-  useEffect(() => { // ⌘V = 왼쪽에서 복사한 것 붙여넣기
+// 재료 슬롯 전체가 받는 곳: 왼쪽에서 끌어 놓기 · ⌘V 붙여넣기 ('모은 것' 칸은 없앰, 12-07)
+// 재료 아래 1/3 · 콘텐츠 애셋: 고른 것 · 만든 것이 모이는 곳 (12-07)
+const CA_KIND = { photo: ['🖼️', '내 사진첩'], saved: ['🔖', '저장 기록'], web: ['🔗', '웹'], ask: ['✦', '웹 서핑'], resv: ['🗓️', '예약 · 방문'], own: ['✎', '직접 만듦'], clip: ['🎬', '영상'], gen: ['🎨', '만든 이미지'], vid: ['🎞️', '만든 영상'], fn: ['⚙️', '만든 기능'] };
+// 애셋이 품은 곳들 중 규칙에 걸리는 곳 (규칙 = 필터 칩: 눌러야 걸림)
+const caPids = c => (c.places || []).map(x => (typeof x === 'object' ? x.id : x));
+const caOut = (c, rs) => caPids(c).filter(id => { const p = P(id); return p && rs.some(r => (!r.scope.length || r.scope.includes(id)) && ruleTest(r, p) === false); });
+function ContentAssets({ M, contents }) {
+  const [on, setOn] = useState([]); // 걸어 둔 필터(규칙 id)
+  const rules = M.rules.filter(r => r.where === 'gather'), act = rules.filter(r => on.includes(r.id));
+  const tg = id => setOn(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]));
+  const rows = M.collect.map(c => { const all = caPids(c), out = act.length ? caOut(c, act) : []; return { c, gone: all.length > 0 && out.length === all.length, cut: out.length }; });
+  const shown = rows.filter(x => !x.gone), gone = rows.length - shown.length;
+  return (
+    <div className="mk-ca">
+      <div className="mk-ca-h"><b>콘텐츠 애셋</b><small>{act.length ? `${shown.length} / ${M.collect.length}개` : `${M.collect.length}개`} · 위에서 고르거나 끌어 놓으면 여기 모여요</small></div>
+      {rules.length > 0 && <div className="mk-ca-flt">
+        <span>필터</span>
+        {rules.map(r => { const n = M.collect.filter(c => { const a = caPids(c); return a.length && caOut(c, [r]).length === a.length; }).length; return (
+          <button key={r.id} className={on.includes(r.id) ? 'on' : ''} onClick={() => tg(r.id)} aria-pressed={on.includes(r.id)}>{on.includes(r.id) ? '✓ ' : ''}{r.text}{n > 0 && <em>−{n}</em>}</button>); })}
+        {act.length > 0 && gone > 0 && <small>{gone}개 빠짐</small>}
+      </div>}
+      {!M.collect.length ? <div className="mk-ca-none">아직 고른 게 없어요</div>
+        : !shown.length ? <div className="mk-ca-none">필터에 모두 걸렸어요 · 필터를 눌러 풀 수 있어요</div>
+        : <div className="mk-ca-row">{shown.map(({ c, cut }) => {
+          const tile = c.key && contents?.find(t => t.key === c.key), [e, k] = CA_KIND[c.kind] || ['◻︎', c.kind];
+          return (
+            <div key={c.id} className="mk-ca-card">
+              <div className="th" style={c.gen ? { background: c.gen.bg } : undefined}>
+                {c.gen ? (c.gen.img ? <img className="gi" src={c.gen.img} alt="" style={{ filter: c.gen.f }} /> : <span className="emo">{c.gen.emo}</span>)
+                  : c.imgs?.length ? <span className="imgs">{c.imgs.slice(0, 4).map((x, i) => <i key={i} style={{ background: x.bg }}>{x.video ? <video src={x.video} autoPlay muted loop playsInline /> : <img src={x.img} alt="" />}</i>)}</span>
+                  : tile ? <span className="sc"><Slide layer={tile.cover} /></span>
+                  : <span className="emo">{e}</span>}
+                {c.kind === 'vid' && <em>▶</em>}
+              </div>
+              <button className="x" onClick={() => uncollect(c.id)} aria-label={c.title + ' 빼기'} title="빼기">×</button>
+              <small>{k}{cut > 0 && <i className="cut"> · {cut}곳 빠짐</i>}</small><b>{c.title}</b>
+            </div>);
+        })}</div>}
+    </div>
+  );
+}
+function PasteKeys() {
+  useEffect(() => {
     const k = e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && !e.target.closest?.('input, textarea') && pasteGather()) e.preventDefault(); };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
-  return (
-    <div className={'mk-cdig' + (over ? ' over' : '')}
-      onDragOver={e => { if (!e.dataTransfer.types.includes(DRAG_T)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true); }}
-      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
-      onDrop={e => { const d = e.dataTransfer.getData(DRAG_T); setOver(false); if (d) { e.preventDefault(); dropGather(d); } }}>
-      <span className="mk-k">모은 것 · 직접 디깅해서 고른 것</span>
-      {!M.collect.length
-        ? <div className="mk-col-empty"><span>여기에 끌어다 놓아요. 위 노드를 눌러 왼쪽에서 직접 고르세요.</span></div>
-        : <div className="mk-cdig-row">{M.collect.map(c => {
-            const tile = c.key && contents?.find(t => t.key === c.key);
-            return (
-              <div key={c.id} className="mk-cd">
-                <div className="mk-cd-thumb as">
-                  {c.imgs ? <span className="mk-cd-imgs">{c.imgs.slice(0, 4).map((x, i) => <i key={i} style={{ background: x.bg }}>{x.video ? <video src={x.video} autoPlay muted loop playsInline /> : <img src={x.img} alt="" />}</i>)}</span>
-                    : tile ? <span className="mk-cd-scale"><Slide layer={tile.cover} /></span> : null}
-                </div>
-                <button className="mk-cd-x" onClick={() => uncollect(c.id)} aria-label="빼기" title="빼기">×</button>
-                <span className="mk-tag src">{SRC_NAME[c.kind]}</span><b>{c.title}</b>
-              </div>
-            );
-          })}</div>}
-    </div>
-  );
+  return null;
 }
+const gdrop = {
+  onDragOver: e => { if (!e.dataTransfer.types.includes(DRAG_T)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; e.currentTarget.classList.add('over'); },
+  onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('over'); },
+  onDrop: e => { const d = e.dataTransfer.getData(DRAG_T); e.currentTarget.classList.remove('over'); if (d) { e.preventDefault(); dropGather(d); } },
+};
 
-export default function MakeBoard({ contents }) {
+/* 2-2 · 왼쪽 '재료' 패널: 재료(모은 애셋) · 도구(재료에선 모으는 도구 / 결과에선 화면 템플릿 · 컴포넌트)
+   애셋 · 컴포넌트는 결과 캔버스로 끌어다 놓으면 그 화면에 들어감 */
+const MAT_DT = 'text/blip-mat';
+
+export default function MakeBoard({ contents, nav }) {
+  const [hist, setHist] = useState(false); // 2-2 · HISTORY
   const M = useMake();
   const ref = useRef(null);
   const [ctx, setCtx] = useState(null);
   const [bv, setBv] = useState(null);
+  // 빈칸선언: 재료 · 결과 칸의 빈 곳을 끌어 사각형을 그리면 → 그 자리에서 규칙 한 줄
+  const [blank, setBlank] = useState(null); // { x, y, w, h, open, where }
+  useEffect(() => { if (!blank?.open) return; const c = e => { if (!e.target.closest('.mk-blank-pop')) setBlank(null); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [blank?.open]);
+  const blankDown = (e, where) => {
+    if (e.button !== 0 || e.target !== e.currentTarget) return;
+    const r = ref.current.getBoundingClientRect(), st = ref.current.scrollTop, o = { x: e.clientX - r.left, y: e.clientY - r.top + st };
+    const mv = ev => { const x = ev.clientX - r.left, y = ev.clientY - r.top + st; setBlank({ x: Math.min(o.x, x), y: Math.min(o.y, y), w: Math.abs(x - o.x), h: Math.abs(y - o.y), where }); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); setBlank(b => (b && b.w > 24 && b.h > 18 ? { ...b, open: true } : null)); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  };
   const [sctx, setSctx] = useState(null); // 단계 우클릭 메뉴 (블립에게 실행 맡기기)
   const [askRun, setAskRun] = useState(false); // 무엇을 위한 건지 아무것도 안 적고 실행하면 먼저 물음
-  const run = () => { const u = untouched(); if (u.length) setAskRun(u); else startWork(); };
+  // 예전 단계별 실행(작업 흐름) — 지금은 머리의 '실행 · 반영'으로 대신함 (12-07)
+  const _startRun = () => { const u = untouched(); if (u.length) setAskRun(u); else startWork(); };
   const plan = M && (M.phase === 'plan' || M.phase === 'planrun');
   const covers = M ? coverList(M) : [];
   const selId = !M ? null : plan ? covers[Math.min(M.focus, covers.length - 1)].id : (M.cell || 'out');
@@ -1354,7 +1577,6 @@ export default function MakeBoard({ contents }) {
   const slot = () => {
     if (selId === 'purpose') return (
       <section className="mk-slot" style={{ '--c': '#2b2a27' }}>
-        <header><b>목적</b><span className="mk-sub">블립의 짐작 · 고르거나 직접 적기</span></header>
         {M.phase === 'planrun' ? <div className="mk-ghost lines">{[80, 64].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div> : <PurposeEdit M={M} />}
       </section>
     );
@@ -1387,7 +1609,7 @@ export default function MakeBoard({ contents }) {
     const own = g.nodes.filter(n => n.own);
     const r = !plan && s.status === 'open' ? ready(s) : null;
     return (
-      <section className={'mk-slot ' + (plan ? 'plan' : s.status) + (s.id === 'gather' || s.id === 'source' ? ' fill' : '')} style={{ '--c': s.c }} onContextMenu={e => { if (e.target.closest('input, textarea, [data-item]') || s.status === 'done') return; e.preventDefault(); const r = ref.current.getBoundingClientRect(); setSctx({ id: s.id, x: e.clientX - r.left, y: e.clientY - r.top + ref.current.scrollTop }); }}>
+      <section className={'mk-slot ' + (plan ? 'plan' : s.status) + (s.id === 'gather' || s.id === 'source' ? ' fill mk-gdrop' : '')} style={{ '--c': s.c }} {...((s.id === 'gather' || s.id === 'source') ? gdrop : {})} onPointerDown={e => (s.id === 'gather' || s.id === 'check') && blankDown(e, s.id)} onContextMenu={e => { if (e.target.closest('input, textarea, [data-item]') || s.status === 'done') return; e.preventDefault(); const r = ref.current.getBoundingClientRect(); setSctx({ id: s.id, x: e.clientX - r.left, y: e.clientY - r.top + ref.current.scrollTop }); }}>
         <header>
           <b>{s.t}</b>{s.id !== 'check' && <span className="mk-sub" title={why(s.id)[0]}>{s.ag} ⓘ</span>}
           <span className="sp" />
@@ -1397,20 +1619,20 @@ export default function MakeBoard({ contents }) {
           onPick={id => { if (s.id === 'gather' && ['photos', 'saved', 'resv', 'web'].includes(id)) setSrc(id); if (s.id === 'source' && ['record', 'shots', 'democlip'].includes(id)) setSrc('clips'); }}
           onConnect={editable ? (a, b) => wire(s.id, a, b) : undefined} onCut={editable ? (a, b) => cut(s.id, a, b) : undefined}
           onRemove={editable ? id => removeNode(s.id, id) : undefined} />}
-        {s.id === 'rule' && s.status !== 'done' && <RuleBody M={M} />}
         {s.id === 'check' && <ResultBody M={M} />}
         {s.kind === 'sim' && s.status !== 'done' && <SimBody s={s} M={M} />}
-        {editable && s.id !== 'check' && <input className="mk-own add" placeholder="＋ 일 끼워 넣기 (예: 친구 추천 받기) · Enter" onKeyDown={commit(v => addNode(s.id, v))} spellCheck="false" aria-label="일 끼워 넣기" />}
+        {/* '일 끼워 넣기' 입력창은 뺌 (12-07)
+        {editable && s.id !== 'check' && <input className="mk-own add" placeholder="＋ 일 끼워 넣기 (예: 친구 추천 받기) · Enter" onKeyDown={commit(v => addNode(s.id, v))} spellCheck="false" aria-label="일 끼워 넣기" />} */}
         {own.length > 0 && !plan && (
           <div className="mk-ownvals">{own.map(n => (
             <label key={n.id}><span>✎ {n.t}</span><input className={'mk-own' + (M.ownVals[n.id] ? ' on' : '')} defaultValue={M.ownVals[n.id] || ''} key={n.id + (M.ownVals[n.id] || '')}
               placeholder={s.id === 'gather' ? '결과를 직접 적기 (예: 교토 · 앙팡)' : '결과를 직접 적기'} onKeyDown={commit(v => setOwnVal(s.id, n.id, v))} spellCheck="false" /></label>))}</div>
         )}
-        {(s.id === 'gather' || s.id === 'source') && <Collected M={M} contents={contents} />}
+        {(s.id === 'gather' || s.id === 'source') && <><PasteKeys /><ContentAssets M={M} contents={contents} /></>}
         {!plan && s.status === 'review' && <div className="mk-foot"><span>{reviewText(s, M)}</span><button className="mk-btn" onClick={() => see(s.id)}>결과 확인</button></div>}
         {!plan && s.status === 'open' && (<>
           <Work s={s} M={M} />
-          <div className="mk-foot"><span>{r.need}</span><button className="mk-btn" disabled={!r.ok} onClick={() => approve(s.id)}>{s.id === 'publish' ? '저장' : '✓ 승인'}</button></div>
+          <div className="mk-foot"><span>{r.need}</span><button className="mk-btn" disabled={!r.ok} onClick={() => approve(s.id)}>✓ 승인</button></div>
         </>)}
         {!plan && s.status === 'done' && <><Done s={s} M={M} /><button className="mk-ch" style={{ justifySelf: 'start' }} onClick={() => reopen(s.id)}>다시 열기</button></>}
       </section>
@@ -1418,12 +1640,32 @@ export default function MakeBoard({ contents }) {
   };
 
   return (
-    <div className="mk-board" ref={ref}>
+    <div className={'mk-board' + (nav && !hist && selId === 'check' ? ' full' : '')} ref={ref}>
       <div className="mk-board-h">
+        {plan && nav && (
+          /* 2-2 · 위 네비바: 목적 – 재료 – 결과 · HISTORY (실행 전엔 회색 기운 · 눌러 볼 수는 있음) */
+          <span className="mk22-brand"><i>B</i>{(M.brief?.title || M.brief?.dt || M.topic || '').toUpperCase()}</span>
+        )}
+        {plan && nav && (
+          <nav className={'mk22-nav' + (M.brief?.done ? '' : ' gray') + (M.brief?.busy ? ' busy' : '')}>
+            {covers.filter(c => c.id === 'purpose' || c.on).map((c, i) => {
+              const idx = covers.findIndex(x => x.id === c.id), on = !hist && selId === c.id;
+              return <Fragment key={c.id}>
+                {i > 0 && <i className="sep" />}
+                <button className={on ? 'on' : ''} style={{ '--c': c.c }} onClick={() => { setHist(false); setFocus(idx); }} aria-current={on ? 'page' : undefined}>{c.t}</button>
+              </Fragment>;
+            })}
+            <i className="sep" />
+            <button className={'hist' + (hist ? ' on' : '')} onClick={() => setHist(h => !h)} aria-pressed={hist}>HISTORY</button>
+          </nav>
+        )}
         {plan ? (() => { const on = M.stages.filter(x => x.on); return (<>
-          <span className="mk-runsum">{on.length}단계</span>
+          {!nav && <span className="mk-runsum">{on.length}단계</span>}
           <span className="sp" />
-          <button className="mk-btn run" disabled={M.phase !== 'plan'} onClick={run}>{selId === 'publish' ? '저장' : '▶ 실행'}</button>
+          {/* 목적에서 '실행'한 뒤엔 '반영': 재료를 바꾸면 눌러서 목적 · 결과 화면을 다시 설계 */}
+          {M.brief?.ver
+            ? <button className={'mk-btn run' + (matChanged() ? ' dirty' : '')} disabled={!matChanged()} onClick={reflow} title={matChanged() ? '바뀐 재료에 맞춰 목적과 결과 화면을 다시 설계해요' : '재료가 바뀌면 누를 수 있어요'}>↻ 반영{M.brief.ver > 1 && <small>{M.brief.ver - 1}</small>}</button>
+            : <button className={'mk-btn run' + (briefReady() ? ' dirty' : '')} disabled={!briefReady() || !!M.brief?.busy} onClick={() => runBrief()} title={briefReady() ? '의도에 맞춰 아이템을 가져오고 화면을 설계해요' : '콘텐츠 제목과 의도를 적으면 눌러요'}>▶ 실행</button>}
         </>); })() : <span className="mk-k">{M.phase === 'done' ? '완성' : '작업 중'}</span>}
       </div>
       {!plan && <section className="mk-macro">
@@ -1431,7 +1673,23 @@ export default function MakeBoard({ contents }) {
           onConnect={(a, b) => wire('macro', a, b)} onCut={(a, b) => cut('macro', a, b)} W={68} H={34} G={20} />
         {Object.values(macroState).includes('skip') && <span className="mk-sub">흐린 단계는 목적에서 이어지지 않아 건너뛰어요. 점을 끌어 다시 이어 주세요.</span>}
       </section>}
-      {slot()}
+      {nav && hist && (
+        <section className="mk22-hist">
+          <header><b>HISTORY</b><small>내가 정한 것 · 고친 것 · 반영한 것 — 최근 순 {M.log.length}개</small></header>
+          {M.log.length ? M.log.slice().reverse().map(l => <LogRow key={l.id} l={l} />) : <p className="mk-sub">아직 기록이 없어요. 목적을 적고 실행하면 여기에 쌓여요.</p>}
+        </section>
+      )}
+      {M.brief?.busy === 'reflow' && <div className="mk-reflow" role="status"><span className="mk-pb-spin" /><b>바뀐 재료에 맞춰 목적과 결과 화면을 다시 설계합니다</b><span className="mk-pb-prog"><i /></span></div>}
+      {M.reflow?.fresh && selId !== 'purpose' && <div className="mk-reflow-note" onClick={ackReflow}>✓ 반영했어요 · {M.reflow.notes.purpose.replace(/^반영 \d+ · /, '')} · {M.reflow.notes.check}</div>}
+      {blank && <div className="mk-blank" style={{ left: blank.x, top: blank.y, width: blank.w, height: blank.h }}>
+        {blank.open && <div className="mk-blank-pop" onPointerDown={e => e.stopPropagation()}><RuleAsk where={blank.where} M={M} onDone={() => setBlank(null)} /></div>}
+      </div>}
+      {(() => {
+        const body = nav && hist ? null : plan && selId !== 'purpose' && !M.brief?.done
+          ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '목적에서 제목과 의도를 적고 실행하면 열려요'}</span></div>
+          : slot();
+        return body; // 2-2: 재료/도구 패널은 뺌 — 재료에선 오른쪽 반이 디깅 화면 (App)
+      })()}
       {!plan && (
         <section className={'mk-cell final' + (selId === 'out' ? ' focus' : '')}>
           <Out M={M} onCtx={onCtx} />
@@ -1453,7 +1711,10 @@ export default function MakeBoard({ contents }) {
       )}
       {sctx && (() => { const st = M.stages.find(x => x.id === sctx.id); return (
         <div className="mk-ctx" style={{ left: sctx.x, top: sctx.y }} role="menu">
-          <button onClick={() => { setSkip(st.id, !st.skip); setSctx(null); }}>{st.skip ? '맡김 취소 · 직접 하기' : '블립에게 실행 맡기기'}<small>{st.t} · {st.skip ? '블립이 멈추면 다시 직접 정해요' : '블립이 기준대로 정하고 넘어가요'}</small></button>
+          {(st.id === 'gather' || st.id === 'check') && (sctx.rule
+            ? <RuleAsk where={st.id} M={M} onDone={() => setSctx(null)} />
+            : <button onClick={() => setSctx({ ...sctx, rule: 1 })}>＋ 규칙 붙이기<small>{st.id === 'gather' ? '모은 것을 한 줄로 거르기' : '결과 글을 한 줄로 바꾸기'}</small></button>)}
+          {!sctx.rule && <button onClick={() => { setSkip(st.id, !st.skip); setSctx(null); }}>{st.skip ? '맡김 취소 · 직접 하기' : '블립에게 실행 맡기기'}<small>{st.t} · {st.skip ? '블립이 멈추면 다시 직접 정해요' : '블립이 기준대로 정하고 넘어가요'}</small></button>}
         </div>); })()}
       {ctx && (
         <div className="mk-ctx" style={{ left: ctx.x, top: ctx.y }} role="menu">

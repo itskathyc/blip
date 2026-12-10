@@ -75,7 +75,7 @@ export default function Home() {
   };
   const declare = t => {
     const v = t.trim() || '전세계 빵지도';
-    dispatchEvent(new CustomEvent('blip:act', { detail: { label: '앱만들기 · ' + v, kind: 'make', ctx: 'work' } }));
+    dispatchEvent(new CustomEvent('blip:act', { detail: { label: '콘텐츠만들기 · ' + v, kind: 'make', ctx: 'work' } }));
     startMake(v);
   };
 
@@ -107,9 +107,8 @@ export default function Home() {
         <div className="hm-box" style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
           {step === 'menu' && (
             <div className="hm-chips">
-              <button className="on" onClick={() => setStep('intent')}>앱만들기</button>
+              <button className="on" onClick={() => setStep('intent')}>콘텐츠만들기</button>
               <button onClick={() => fileRef.current?.click()}>파일올리기</button>
-              <button disabled title="버전 1에서 해요">검색</button>
             </div>
           )}
           {img && <img className="hm-img" src={img} alt="넣은 이미지" />}

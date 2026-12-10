@@ -30,7 +30,7 @@ import { suggestNext } from './data/suggest';
 import { RELATED, NEXT_OF } from './data/related';
 import MakeLeft from './components/Make/MakeLeft';
 import MakeBoard from './components/Make/MakeBoard';
-import { useMake, startMake } from './components/Make/store';
+import { useMake, startMake, coverList } from './components/Make/store';
 import { FOUND, FOUND_NEXT, SEED_TURNS, START_TURN, ctxOf } from './data/found';
 import FlowStrip from './components/FlowStrip/FlowStrip';
 import Slide, { Piece } from './components/Slide/Slide';
@@ -794,7 +794,10 @@ export default function App({ variant, handMode = false, flipbook = false, versi
   const [askMake, setAskMake] = useState(false);
   const [askIntent, setAskIntent] = useState(null); // 첫 장을 만들기 전: '프로젝트 의도'를 묻는 모달 ({ at } = 선언한 자리)
   const mkAll = useMake(); // 만들기 흐름 (2026-12-01): 선언 → 작업 계획(왼쪽 커버 · 오른쪽 세로판) → 작업 진행
-  const mk = version === 2 ? mkAll : null; // 버전 2에서만 (버전 1 = 기존 디깅/생산 그대로)
+  const v22 = version === 22; // 버전 2-2: 왼쪽 레이어 슬라이더 대신 위 네비바 · 오른쪽이 화면 전체
+  const mk = version === 2 || v22 ? mkAll : null; // 버전 2에서만 (버전 1 = 기존 디깅/생산 그대로)
+  // 2-2: 재료에선 반반 — 왼쪽 작업 화면 · 오른쪽 디깅 화면 (버전 2의 왼쪽에서 뜨던 그 화면)
+  const v22Split = !!(mk && v22 && mk.phase !== 'planrun' && mk.brief?.done && (mk.src || coverList(mk)[mk.focus]?.id === 'gather'));
   const startWithIntent = t => {
     updateProject(a => ({ ...a, title: t })); // 의도가 곧 이 판의 이름
     const at = askIntent?.at;
@@ -805,7 +808,7 @@ export default function App({ variant, handMode = false, flipbook = false, versi
       canvasBorn.current.add(starter.id);
     } else addFrame(at);
     requestAnimationFrame(() => workActRef.current?.('프로젝트 의도 · 선언'));
-    if (version === 2) startMake(t); // 선언 다음 = 블립이 목적을 짐작해 작업 계획부터 보여줌 (버전 2)
+    if (version === 2 || v22) startMake(t); // 선언 다음 = 블립이 목적을 짐작해 작업 계획부터 보여줌 (버전 2)
     setAskIntent(null);
   };
   // 물은 답으로 만들기: 아직 이름 없는 판이면 그 답이 판의 이름이 되고, 새 장을 만들어 블립 제안 콘텐츠로 채움
@@ -1683,7 +1686,7 @@ export default function App({ variant, handMode = false, flipbook = false, versi
           post={postFns} batch={batch} perCol={PER_COL} onImport={() => setImporting(true)} />}
       {wins.map(w => <MiniWin key={w.id} win={w} peel={peel} onMove={(id, x, y) => setWins(ws => ws.map(o => (o.id === id ? { ...o, x: clampWin(x, !!o.exp), y } : o)))} onClose={id => setWins(ws => ws.filter(o => o.id !== id))} />)}
       {A && history && <BlipHistory turns={turns} tileByKey={tileByKey} onRecall={recallA} onRecallMany={recallMany} onClose={() => setHistory(false)} />}
-      <main className={'work' + (A ? ' a-work' : '') + (digOpen ? '' : ' dig-closed') + (resizing ? ' resizing' : '')} style={workStyle} ref={workRef}>
+      <main className={'work' + (A ? ' a-work' : '') + (digOpen ? '' : ' dig-closed') + (resizing ? ' resizing' : '') + (mk && v22 ? ' v22' : '') + (v22Split ? ' v22-split' : '')} style={mk && v22 ? { gridTemplateColumns: '1fr' } : workStyle} ref={workRef}>
         {/* 가운데 선의 영역 조절은 꺼 둠 (2026-11-23 사용자 요청: 선 위를 스치기만 해도 파란 선이 생겨 불편). 다시 켜려면 아래 주석을 풀기
         {A && !(handMode && hand) && (
           / * 가운데 선: 잡고 옆으로 끌면 왼쪽·오른쪽 비율이 그만큼 바뀜. 두 번 누르면 반반 * /
@@ -1889,7 +1892,9 @@ export default function App({ variant, handMode = false, flipbook = false, versi
                 단, 왼쪽에서 뜯어 온 것을 놓으면 그 자리에서 판이 생김 */}
             {/* 생산 영역 = 캔버스 하나, 처음부터 떠 있음 (선언 전엔 빈 캔버스 — 빈칸선언이 시작점).
                 첫 장을 만들려는 순간 '프로젝트 의도'를 묻고, 의도가 곧 이 판의 이름이 된다 (2026-11-30) */}
-            {mk ? <MakeBoard contents={tiles} onOpen={k => { const t = tileByKey(k); if (t) openTile(t); }} /> : <Canvas layers={!showBoard ? [] : (peek ? peek.snap.layers : project.layers)} pos={peek ? peek.snap.pos : canvasPos} setPos={setCanvasPos} focus={canvasFocus}
+            {v22Split && <div className="mk22-drawer">{mk.src ? <MakeLeft onSearch={q => (A ? askA(q) : search(q))} contents={tiles} />
+              : <div className="mk22-empty"><b>디깅 화면</b><span>왼쪽 재료에서 항목을 누르면 여기서 열려요.<br />고른 것은 왼쪽 재료 칸으로 끌어 놓거나 ⌘C → ⌘V.</span></div>}</div>}
+            {mk ? <MakeBoard nav={v22} contents={tiles} onOpen={k => { const t = tileByKey(k); if (t) openTile(t); }} /> : <Canvas layers={!showBoard ? [] : (peek ? peek.snap.layers : project.layers)} pos={peek ? peek.snap.pos : canvasPos} setPos={setCanvasPos} focus={canvasFocus}
               onSelectIndex={id => { const i = project.layers.findIndex(l => l.id === id); if (i >= 0) setIndex(i); }}
               onDup={dupLayer} onAdd={at => { if (locked && !showBoard) { setAskIntent({ at }); return null; } return addFrame(at); }}
               onPub={pubAt} onAct={workAct} onRemove={id => { removeLayer(id); workAct('장 · 삭제'); }} onDeclare={q => askA(q, {}, undefined)} edit={edit} editSel={sel} pieceWiggle={pieceWiggle} onPick={pick}

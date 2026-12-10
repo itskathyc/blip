@@ -1,8 +1,8 @@
 // 왼쪽: 계획 중엔 '앨범 커버처럼 넘어가는 단계 슬라이더', 작업 중엔 '작업에 필요한 것 같이 찾기'(히스토리 · 인터넷)
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMake, coverList, setFocus, toggleStage, setSkip, why, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, editWhy, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh, setMapApp, askLog, askBlip } from './store';
-import { MAP_APPS, DOTS, MW, MH, px, py, HIST, PHOTO_FILTERS, PHOTOS, DIGS, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
+import { useMake, savedV3, makeAsset, setMake, MAKE_MODES, ackReflow, briefLine, coverList, setFocus, toggleStage, setSkip, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh, setMapApp, askLog, askBlip } from './store';
+import { MAP_APPS, DOTS, MW, MH, px, py, HIST, PHOTO_FILTERS, PHOTOS, DIGS, ENG_SAVED, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
 import Slide from '../Slide/Slide';
 import { DAIN } from '../Wow/breadData';
 import './Make.css';
@@ -16,12 +16,9 @@ function Mini({ id }) {
     gather: <g fill={g}>{[[20, 22], [40, 34], [62, 20], [78, 40], [30, 48], [54, 50]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5" />)}</g>,
     form: <g fill="none" stroke={g} strokeWidth="3"><rect x="14" y="14" width="30" height="40" rx="4" /><rect x="52" y="14" width="34" height="18" rx="4" /><rect x="52" y="36" width="34" height="18" rx="4" /></g>,
     script: <g fill={g}><rect x="14" y="16" width="70" height="5" rx="2.5" /><rect x="14" y="28" width="52" height="5" rx="2.5" /><rect x="14" y="40" width="64" height="5" rx="2.5" /><rect x="14" y="52" width="40" height="5" rx="2.5" /></g>,
-    rule: <g fill="none" stroke={g} strokeWidth="3" strokeLinecap="round"><path d="M16 20h68M16 34h68M16 48h68" /><circle cx="36" cy="20" r="5" fill={g} /><circle cx="62" cy="34" r="5" fill={g} /><circle cx="28" cy="48" r="5" fill={g} /></g>,
     check: <g fill="none" stroke={g} strokeWidth="3" strokeLinecap="round"><path d="M16 22l5 5 9-10M16 44l5 5 9-10" /><path d="M40 22h44M40 44h34" /></g>,
     music: <g fill={g}>{[10, 22, 16, 30, 12, 26, 18, 8, 24].map((h, i) => <rect key={i} x={14 + i * 8} y={38 - h / 2} width="4" height={h} rx="2" />)}</g>,
-    thumb: <g><rect x="22" y="10" width="56" height="48" rx="5" fill="none" stroke={g} strokeWidth="3" /><circle cx="50" cy="34" r="10" fill={g} /></g>,
     trans: <text x="50" y="44" textAnchor="middle" fontSize="26" fontWeight="800" fill={g}>Aa あ</text>,
-    publish: <g fill={g}><rect x="14" y="18" width="72" height="12" rx="4" /><rect x="14" y="38" width="40" height="6" rx="3" /></g>,
     __add: <g fill="none" stroke="#bdbab1" strokeWidth="4" strokeLinecap="round"><path d="M50 18v32M34 34h32" /></g>,
   };
   if (!m[id]) return <svg viewBox="0 0 100 68" className="mk-mini" aria-hidden="true"><g fill={g}><circle cx="50" cy="34" r="14" /></g></svg>;
@@ -112,17 +109,15 @@ function Covers({ M }) {
     addEventListener('pointermove', mv); addEventListener('pointerup', up);
   };
   const planning = M.phase === 'planrun';
-  const fresh = id => M.changes.some(c => c.sid === id && c.fresh);
+  const rf = id => (M.reflow?.fresh && M.reflow.notes[id]) || null; // '반영' 뒤 바뀐 점
+  const fresh = id => M.changes.some(c => c.sid === id && c.fresh) || !!rf(id);
   const anyFresh = M.changes.some(c => c.fresh);
   useEffect(() => { if (anyFresh) { const t = setTimeout(ackFresh, 4200); return () => clearTimeout(t); } }, [anyFresh]);
+  useEffect(() => { if (M.reflow?.fresh) { const t = setTimeout(ackReflow, 6000); return () => clearTimeout(t); } }, [M.reflow?.fresh, M.reflow?.at]);
   const on = list.filter(s => s.id === 'purpose' || s.on);
-  const w = cur.id === 'purpose' ? ['블립이 다인의 기록으로 짐작한 목적이에요. 모든 단계가 이 기준으로 움직여요.', '누구에게 · 무엇을 위해 · 어디까지 · 몇 곳 · 기준'] : why(cur.id);
-  const mode = modeOf(cur), mi = MODE[mode];
   const add = v => { if (v.trim()) { addStage(v); setAdding(false); } };
   const [cm, setCm] = useState(null); // 커버 우클릭 메뉴
-  const [ew, setEw] = useState(false); // 설명 고치는 중
   const [drop, setDrop] = useState(null); // 단계 빼기 전에 묻기
-  useEffect(() => setEw(false), [cur.id]);
   useEffect(() => { const c = () => setCm(null); addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, []);
   return (
     <div className="mk-left">
@@ -134,6 +129,7 @@ function Covers({ M }) {
           <button className={'mk-addbtn' + (adding ? ' on' : '')} onClick={() => setAdding(a => !a)}>＋ 추가할 단계</button>
           {adding && (
             <div className="mk-addpop">
+              <button className="mk-addpop-x" onClick={() => setAdding(false)} aria-label="닫기" title="닫기">×</button>
               <input autoFocus placeholder="과정 이름 · Enter" spellCheck="false" aria-label="추가할 단계"
                 onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) add(e.currentTarget.value); if (e.key === 'Escape') setAdding(false); }} />
               <div className="mk-addex">{EXAMPLES.map(x => <button key={x} onClick={() => add(x)}>{x}</button>)}</div>
@@ -148,24 +144,35 @@ function Covers({ M }) {
           const d = i - f, ad = Math.abs(d);
           const dealt = !planning || i <= M.pshown * 2;
           const md = modeOf(s), b = MODE[md];
+          const lock = s.id !== 'purpose' && !M.brief?.done; // 제목 · 의도를 적기 전엔 회색으로 잠김
           const style = {
             transform: `translateX(${d === 0 ? 0 : Math.sign(d) * (110 + (ad - 1) * 50)}px) translateZ(${d === 0 ? 0 : -150}px) rotateY(${d === 0 ? 0 : -Math.sign(d) * 52}deg)`,
             zIndex: 50 - ad, opacity: dealt ? (ad > 4 ? 0 : 1) : 0,
           };
           return (
-            <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '')} style={{ ...style, '--c': s.c }}
-              onClick={() => (d === 0 ? null : setFocus(i))} onPointerDown={d === 0 ? grab : undefined} onContextMenu={e => { if (s.id === 'purpose' || !s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
+            <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '') + (lock ? ' lock' : '') + (lock && M.brief?.busy ? ' busy' : '') + (M.brief?.done && s.id !== 'purpose' ? ' lit' : '')} style={{ ...style, '--c': s.c }}
+              onClick={() => (d === 0 ? null : setFocus(i))} onPointerDown={d === 0 && !lock ? grab : undefined}
+              title={lock ? '목적에서 제목과 의도를 적고 실행해 주세요' : undefined} onContextMenu={e => { if (s.id === 'purpose' || !s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
               <span className="mk-cv-n">{s.id === 'purpose' ? '00' : s.on ? String(on.findIndex(x => x.id === s.id)).padStart(2, '0') : '—'}</span>
               <span className="mk-cv-t">{s.t}</span>
               <Mini id={s.id} />
-              {fresh(s.id) ? <span className="mk-cv-msg">{M.changes.filter(c => c.sid === s.id && c.fresh).map(c => c.did).join(' · ')}</span>
-                : <span className="mk-cv-a">{s.was && <s>{s.was}</s>}{s.ag}</span>}
+              {fresh(s.id) ? <span className="mk-cv-msg">{[...M.changes.filter(c => c.sid === s.id && c.fresh).map(c => c.did), rf(s.id)].filter(Boolean).join(' · ')}</span>
+                : <span className="mk-cv-a">{s.was && <s>{s.was}</s>}{briefLine(M, s) && <em className="mk-cv-d">{briefLine(M, s)}</em>}{s.ag}</span>}
               {s.by && <Cause M={M} s={s} />}
               {b && <span className={'mk-cv-b ' + md} title={b.d}>{b.i} {b.t}</span>}
               {s.skip && s.on && <span className="mk-cv-b auto" title="우클릭으로 바꿀 수 있어요">블립에게 맡김</span>}
             </button>
           );
         })}
+        {/* 가운데 카드 위: 빼기 · 넣기 (아래 설명 칸 대신) */}
+        {!planning && cur.id !== 'purpose' && M.brief?.done && (
+          <div className="mk-cv-acts" onPointerDown={e => e.stopPropagation()}>
+            {cur.on
+              ? <button className="mk-ch no" disabled={cur.status !== 'wait'} onClick={() => setDrop(cur)} title={cur.status === 'wait' ? '이 단계 빼기' : '이미 시작한 단계는 뺄 수 없어요'}>− 빼기</button>
+              : <><button className="mk-ch on" onClick={() => toggleStage(cur.id)}>＋ 넣기</button>
+                  <button className="mk-ch no" onClick={() => setDrop(cur)} title="이 제안 빼기">− 빼기</button></>}
+          </div>
+        )}
       </div>
       {cm && (() => { const st = M.stages.find(x => x.id === cm.id); return (
         <div className="mk-ctx fixed" style={{ left: cm.x, top: cm.y }} onPointerDown={e => e.stopPropagation()}>
@@ -182,34 +189,13 @@ function Covers({ M }) {
       {!planning && (
         <div className="mk-legend"><em>커버를 좌우로 끌면 순서가 바뀌어요</em></div>
       )}
-      {!planning && (
-        <div className="mk-ctl">
-          <div className="mk-ctl-r1">
-            <span className="mk-ctl-dot" style={{ background: cur.c }} />
-            <b>{cur.t}</b>
-            {mi && <span className={'mk-ctl-badge ' + mode} title={mi.d}>{mi.i} {mi.t}</span>}
-            <span className="sp" />
-            {cur.id !== 'purpose' && (cur.on
-              ? <button className="mk-ch no" disabled={cur.status !== 'wait'} onClick={() => setDrop(cur)} title={cur.status === 'wait' ? '이 단계 빼기' : '이미 시작한 단계는 뺄 수 없어요'}>− 빼기</button>
-              : <><button className="mk-ch on" onClick={() => toggleStage(cur.id)}>＋ 넣기</button>
-                  <button className="mk-ch no" onClick={() => setDrop(cur)} title="이 제안 빼기">− 빼기</button></>)}
-          </div>
-          {ew && cur.id !== 'purpose'
-            ? <textarea className="mk-ctl-why edit" autoFocus defaultValue={w[0]} spellCheck="false" aria-label="설명 고치기"
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') setEw(false); }}
-                onBlur={e => { const r = editWhy(cur.id, e.currentTarget.value); setEw(false);
-                  if (r && (r.gone.length || r.added.length)) dispatchEvent(new CustomEvent('blip:toast', { detail: { text: [r.gone.length && `노드 빼기: ${r.gone.join(' · ')}`, r.added.length && `노드 추가: ${r.added.join(' · ')}`].filter(Boolean).join(' / ') } })); }} />
-            : <p className="mk-ctl-why" onDoubleClick={() => cur.id !== 'purpose' && cur.on && setEw(true)} title={cur.id !== 'purpose' ? '더블클릭해서 고치기 · 지운 말의 노드는 빠지고, 새로 쓴 말은 노드로 들어가요' : undefined}>{w[0]}</p>}
-          <span className="mk-dec">{cur.id === 'purpose' ? '오른쪽 카드에서 고르거나 직접 적어요' : mode === 'sug' ? MODE.sug.d : `다인이 정할 것 · ${w[1]}`}</span>
-        </div>
-      )}
     </div>
   );
 }
 
 function Dig({ M, onSearch }) {
   const s = curStage();
-  const hist = (s && HIST[s.id]) || [];
+  const hist = (s && !M.study && HIST[s.id]) || []; // 영어 공부 주제면 빵 히스토리는 안 꺼냄
   return (
     <div className="mk-dig">
       <div className="mk-dig-h">
@@ -240,7 +226,7 @@ function Dig({ M, onSearch }) {
 }
 
 /* ---------- 수집 · 직접 디깅: 왼쪽 가운데가 소스 화면으로 바뀌고, 단계 슬라이더는 위로 ---------- */
-const SRC_T = { photos: '내 사진첩', saved: '저장 기록', resv: '예약 · 방문 기록', web: '웹 찾기', ask: '추가정보 찾기', maps: '지도 서비스' };
+const SRC_T = { photos: '내 사진첩', saved: '저장 기록', resv: '예약 · 방문 기록', web: '웹 서핑', ask: '블립에게 묻기', make: '만들기', maps: '지도 서비스' };
 const SRC_REEL = { clips: '영상 · 블립 화면' };
 const LABEL = d => (d.kind === 'ask' ? (d.rows.length === 1 ? d.rows[0].shop : `빵집 ${d.rows.length}곳`) : d.kind === 'resv' ? `예약 · 방문 ${d.rows.length}건` : d.kind === 'photo' ? `사진 ${d.ids.length}장` : d.kind === 'clip' ? `블립 화면 ${d.ids.length}개` : d.title);
 const drag = data => pointerDrag(() => data, () => LABEL(data));
@@ -324,16 +310,34 @@ function SavedCard({ d, on, took, pick }) {
     </div>
   );
 }
+/* 블립 3 피드에서 저장한 글 — 저장 기록 맨 앞 (리믹스 재료) */
+function SavedPost({ d, on, took, pick }) {
+  return (
+    <div className={'mk-svg-it v3' + (on ? ' on' : '')} onClick={pick}>
+      <div className="mk-sv-card v3" {...drag({ kind: 'saved', key: d.key, title: d.title })} title="끌어서 오른쪽 ‘모은 것’에 놓기">
+        <span className="mk-sv-saved">{took ? '✓ 모았어요' : d.kind ? `✓ 저장됨 · ${d.kind}` : '✓ 저장됨 · 블립 3'}</span>
+        <div className="mk-v3p">
+          <div className="h"><span className="av">{d.ava}</span><span><b>{d.title}</b><small>@{d.by} · {d.kind ? d.kind : `문장 ${d.quotes.length}개`}</small></span></div>
+          {d.quotes.map((q, i) => <div key={i} className="q"><b>{q.en}</b><small>{q.ko}</small><em>{q.src}{q.orig ? ' · 📄 원문' : ''}</em></div>)}
+        </div>
+      </div>
+    </div>
+  );
+}
 function Saved({ M, contents }) {
-  const list = DIGS.map(d => ({ ...d, tile: contents?.find(t => t.key === d.key) })).filter(d => d.tile);
+  const v3 = savedV3().map(x => ({ ...x, key: 'v3-' + x.id, v3: true }));
+  // 영어 공부 주제면 빵 저장 기록은 빼고 영어 콘텐츠로 (12-07)
+  const rest = M.study ? ENG_SAVED.map(x => ({ ...x, key: x.id, v3: true, quotes: x.items.map(q => ({ ...q, src: x.kind })) }))
+    : DIGS.map(d => ({ ...d, tile: contents?.find(t => t.key === d.key) })).filter(d => d.tile);
+  const list = [...v3, ...rest];
   const [i, setI] = useState(0);
   const d = list[Math.min(i, list.length - 1)];
-  useCopy(() => (d ? { kind: 'saved', key: d.key, title: d.tile.title } : null));
+  useCopy(() => (d ? { kind: 'saved', key: d.key, title: d.v3 ? d.title : d.tile.title } : null));
   if (!d) return <div className="mk-src-body"><span className="mk-sub">저장한 콘텐츠가 없어요</span></div>;
   return (
     <div className="mk-src-body saved">
       <div className="mk-svg">
-        {list.map((x, j) => <SavedCard key={x.key} d={x} on={j === i} took={M.collect.some(c => c.key === x.key)} pick={() => setI(j)} />)}
+        {list.map((x, j) => x.v3 ? <SavedPost key={x.key} d={x} on={j === i} took={M.collect.some(c => c.key === x.key)} pick={() => setI(j)} /> : <SavedCard key={x.key} d={x} on={j === i} took={M.collect.some(c => c.key === x.key)} pick={() => setI(j)} />)}
       </div>
       <div className="mk-drag-hint">카드를 끌어 오른쪽 ‘모은 것’에 놓아요 · 눌러 고르고 ⌘C도 돼요 →</div>
     </div>
@@ -343,9 +347,12 @@ function Saved({ M, contents }) {
 /* ---------- 예약 · 방문 기록: 네이버 예약 '예약·방문 내역'처럼. 버전3 빵지도(DAIN)와 같은 곳 · 같은 방문 횟수 (데모용 가상 기록) ---------- */
 const DOW = '일월화수목금토';
 const fmt = d => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${DOW[d.getDay()]}) ${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+// 예약 서비스: 네이버 예약 · 캐치테이블 · 피클 (12-07) — 기록을 서비스마다 나눠 담음 (데모용)
+const SVC = { naver: { n: '네이버 예약', lg: 'N', c: '#03c75a' }, catch: { n: '캐치테이블', lg: 'C', c: '#ff4d1f' }, pickle: { n: '피클', lg: 'P', c: '#5bb318' } };
+const SVC_IDS = ['naver', 'catch', 'pickle'];
 const RESV = (() => {
   const shop = x => (x.addr.includes(' · ') ? x.addr.split(' · ')[0] : `${x.n} ${x.b}`), where = x => (x.addr.includes(' · ') ? x.addr.split(' · ').slice(1).join(' · ') : x.addr);
-  const row = (x, i, done, d) => ({ id: 'rv' + i, n: x.n, b: x.b, lon: x.lon, lat: x.lat, line: x.line, emo: x.emo, shop: shop(x), addr: where(x), v: x.v, s: x.s, done, when: fmt(d), ppl: 1 + (i % 3 === 0) });
+  const row = (x, i, done, d) => ({ svc: SVC_IDS[i % 3], id: 'rv' + i, n: x.n, b: x.b, lon: x.lon, lat: x.lat, line: x.line, emo: x.emo, shop: shop(x), addr: where(x), v: x.v, s: x.s, done, when: fmt(d), ppl: 1 + (i % 3 === 0) });
   const up = DAIN.places.filter(x => x.want).map((x, i) => row(x, 100 + i, false, new Date(2027, i * 2 + 1, 6 + i * 5, 8 + (i % 3), i % 2 ? 30 : 0)));
   const past = DAIN.places.filter(x => !x.want).map((x, i) => row(x, i, true, new Date(2026, 10 - i * 2, 22 - (i * 7) % 20, 7 + (i % 4), (i * 15) % 60)));
   return [...up, ...past];
@@ -353,9 +360,12 @@ const RESV = (() => {
 const PER = 9;
 function Resv() {
   const [tab, setTab] = useState('all');
+  const [svc, setSvc] = useState('all'); // 서비스: 전체 · 네이버 예약 · 캐치테이블 · 피클
   const [pg, setPg] = useState(0);
   const [sel, setSel] = useState([]);
-  const list = RESV.filter(r => tab === 'all' || (tab === 'done') === r.done);
+  const pool = RESV.filter(r => svc === 'all' || r.svc === svc);
+  const list = pool.filter(r => tab === 'all' || (tab === 'done') === r.done);
+  const S1 = SVC[svc];
   const pages = Math.max(1, Math.ceil(list.length / PER)), page = list.slice(pg * PER, pg * PER + PER);
   const rows = RESV.filter(r => sel.includes(r.id));
   useCopy(() => (rows.length ? { kind: 'resv', rows } : null));
@@ -363,14 +373,17 @@ function Resv() {
   return (
     <div className="mk-src-body nv">
       <div className="mk-nv">
-        <div className="mk-nv-top"><span className="lg">N</span><b>예약</b><span className="sp" /><span className="me">dain_bread 님</span></div>
+        <div className="mk-nv-svc">{[['all', '전체'], ...SVC_IDS.map(k => [k, SVC[k].n])].map(([k, t]) => (
+          <button key={k} className={svc === k ? 'on' : ''} onClick={() => { setSvc(k); setPg(0); }} style={k !== 'all' ? { '--sc': SVC[k].c } : undefined}>
+            {k !== 'all' && <i>{SVC[k].lg}</i>}{t} <em>{RESV.filter(r => k === 'all' || r.svc === k).length}</em></button>))}</div>
+        <div className="mk-nv-top"><span className="lg" style={S1 ? { background: S1.c } : undefined}>{S1 ? S1.lg : '✓'}</span><b>{S1 ? S1.n : '예약 전체'}</b><span className="sp" /><span className="me">dain_bread 님</span></div>
         <div className="mk-nv-h"><h4>예약 · 방문 내역</h4><span className="mk-sub">버전3 빵지도와 같은 곳들이에요 · 가상 기록</span></div>
-        <div className="mk-nv-tabs">{[['all', '전체', RESV.length], ['up', '예약', RESV.filter(r => !r.done).length], ['done', '방문 완료', RESV.filter(r => r.done).length]].map(([k, t, n]) => (
+        <div className="mk-nv-tabs">{[['all', '전체', pool.length], ['up', '예약', pool.filter(r => !r.done).length], ['done', '방문 완료', pool.filter(r => r.done).length]].map(([k, t, n]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setPg(0); }}>{t} <em>{n}</em></button>))}</div>
         <div className="mk-nv-list">
           {page.map(r => (
             <div key={r.id} className={'mk-nv-it' + (sel.includes(r.id) ? ' on' : '')} onClick={() => tg(r.id)} {...drag({ kind: 'resv', rows: sel.includes(r.id) ? rows : [r] })}>
-              <span className="nv-th">{r.emo}</span>
+              <span className="nv-th">{r.emo}<i className="nv-svc" style={{ background: SVC[r.svc].c }} title={SVC[r.svc].n}>{SVC[r.svc].lg}</i></span>
               <div className="nv-bd">
                 <span className={'nv-st ' + (r.done ? 'done' : 'up')}>{r.done ? '이용완료' : '예약확정'}</span>
                 <b>{r.shop}</b>
@@ -477,6 +490,8 @@ function AskBlip({ M }) {
   );
 }
 
+// 웹 서핑 필터 (자리 · 아직 동작 없음, 12-09)
+const WEB_FLT = [['기간', ['기간 · 전체', '최근 1년', '최근 1개월']], ['출처', ['출처 · 전체', '블로그', '뉴스', '지도 · 리뷰']], ['지역', ['지역 · 전 세계', '유럽', '아시아', '한국']]];
 function Web({ M, contents }) {
   const [q, setQ] = useState('');
   const [doc, setDoc] = useState(null);
@@ -488,10 +503,10 @@ function Web({ M, contents }) {
     <div className="mk-src-body web">
       <div className="mk-br">
         <div className="mk-br-bar">
-          <i /><i /><i />
           {doc && <button className="mk-br-back" onClick={() => setDoc(null)} aria-label="뒤로">‹</button>}
           <input placeholder="검색하거나 주소 입력" defaultValue={q} spellCheck="false" aria-label="웹 검색"
             onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { setQ(e.currentTarget.value.trim()); setDoc(null); } }} />
+          <div className="mk-br-flt">{WEB_FLT.map(([k, opts]) => <select key={k} aria-label={k} defaultValue={opts[0]}>{opts.map(o => <option key={o}>{o}</option>)}</select>)}</div>
         </div>
         <div className="mk-br-page">
           {!q && <div className="mk-br-empty">찾고 싶은 걸 위에 적어 보세요</div>}
@@ -512,7 +527,7 @@ function Web({ M, contents }) {
           )}
         </div>
       </div>
-      {q && <div className="mk-drag-hint">{took ? '✓ 모았어요' : '결과나 페이지를 끌어 오른쪽 ‘모은 것’에 놓아요 →'}</div>}
+      {q && <div className="mk-drag-hint">{took ? '✓ 모았어요' : '결과나 페이지를 끌어 ‘콘텐츠 애셋’에 놓아요'}</div>}
     </div>
   );
 }
@@ -540,6 +555,126 @@ function Clips({ M }) {
   );
 }
 
+/* 재료 · 만들기 (12-07): 이미지 만들기 · 영상 제작 · 기능 제작 → 만든 것은 재료로 */
+// 이미지 만들기 · 쓸 툴 (AI 브라우저에서 에이전트 고르듯) · 화풍 (보고 고름)
+const GEN_TOOLS = [
+  { id: 'nano', n: '나노바나나', by: 'Google', d: '내 사진을 그대로 살려 고치기 · 같은 빵을 여러 장면에', c: '#f6c344' },
+  { id: 'gpt', n: 'GPT Image', by: 'OpenAI', d: '긴 지시도 잘 따르고 글자를 정확히 넣어요', c: '#10a37f' },
+  { id: 'mj', n: 'Midjourney', by: 'Midjourney', d: '분위기 · 화풍이 풍부한 그림', c: '#5b5bd6' },
+  { id: 'flux', n: 'Flux', by: 'Black Forest Labs', d: '사진처럼 사실적인 장면', c: '#222' },
+  { id: 'ideo', n: 'Ideogram', by: 'Ideogram', d: '포스터 · 타이포 레이아웃', c: '#e5484d' },
+];
+const GEN_STYLES = [
+  { id: 'mine', n: '내 블로그 톤', d: '지난 글 48편에서', bg: '#f3ead8', f: 'sepia(.25) saturate(1.1)' },
+  { id: 'film', n: '필름 사진', bg: '#d9c7a8', f: 'sepia(.45) contrast(1.1)' },
+  { id: 'water', n: '수채화', bg: 'linear-gradient(135deg,#e0f0ff,#fde8f0)', f: 'saturate(.7) brightness(1.1) blur(.4px)' },
+  { id: 'pen', n: '펜 드로잉', bg: '#fbfaf7', f: 'grayscale(1) contrast(1.8)' },
+  { id: 'clay', n: '3D 클레이', bg: 'linear-gradient(135deg,#ffd6a5,#ffadad)', f: 'saturate(1.5) contrast(1.05)' },
+  { id: 'poster', n: '빈티지 포스터', bg: '#e8d5b5', f: 'sepia(.6) hue-rotate(-12deg) contrast(1.25)' },
+  { id: 'pastel', n: '파스텔', bg: '#fde2f3', f: 'saturate(.55) brightness(1.15)' },
+  { id: 'mono', n: '흑백 매거진', bg: '#2a2a2a', f: 'grayscale(1) contrast(1.2) brightness(1.1)' },
+];
+function ToolPick({ tool, setTool }) {
+  const [open, setOpen] = useState(false), t = GEN_TOOLS.find(x => x.id === tool);
+  return (
+    <div className="mk-tp">
+      <small>사용할 툴</small>
+      <button className={'mk-tp-cur' + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <i style={{ background: t.c }}>{t.n[0]}</i><span><b>{t.n}</b><small>{t.by} · {t.d}</small></span><em>⌄</em>
+      </button>
+      {open && <div className="mk-tp-ls" role="listbox">{GEN_TOOLS.map(x => (
+        <button key={x.id} role="option" aria-selected={x.id === tool} className={x.id === tool ? 'on' : ''} onClick={() => { setTool(x.id); setOpen(false); }}>
+          <i style={{ background: x.c }}>{x.n[0]}</i><span><b>{x.n}</b><small>{x.by} · {x.d}</small></span>{x.id === tool && <em>✓</em>}
+        </button>))}</div>}
+    </div>
+  );
+}
+/* 만들기 · 업로드 영역 (12-07): 끌어 놓거나 눌러서 고름. 이미지는 참고 · 영상은 바로 재료 · 기능은 쓸 데이터/코드 */
+function Upload({ accept, title, hint, files, onAdd, onRemove }) {
+  const ref = useRef(null);
+  const [over, setOver] = useState(false);
+  const take = list => { const fs = [...list].filter(f => !accept || accept.split(',').some(a => a.trim().endsWith('/*') ? f.type.startsWith(a.trim().slice(0, -1)) : f.name.toLowerCase().endsWith(a.trim()))); if (fs.length) onAdd(fs.map(f => ({ id: f.name + f.size + Date.now(), n: f.name, type: f.type, url: URL.createObjectURL(f) }))); };
+  return (
+    <div className={'mk-up' + (over ? ' over' : '')} onClick={() => ref.current?.click()} role="button" tabIndex={0}
+      onDragOver={e => { e.preventDefault(); e.stopPropagation(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={e => { e.preventDefault(); e.stopPropagation(); setOver(false); take(e.dataTransfer.files); }}>
+      <input ref={ref} type="file" multiple hidden accept={accept} onChange={e => { take(e.target.files); e.target.value = ''; }} />
+      {!files.length
+        ? <span className="mk-up-e"><i>⤒</i><b>{title}</b><small>{hint}</small></span>
+        : <div className="mk-up-ls" onClick={e => e.stopPropagation()}>
+            {files.map(f => (
+              <span key={f.id} className="mk-up-f">
+                {f.type.startsWith('image/') ? <img src={f.url} alt="" /> : f.type.startsWith('video/') ? <video src={f.url} muted /> : <i>📄</i>}
+                <small>{f.n}</small>
+                <button onClick={() => onRemove(f.id)} aria-label={f.n + ' 빼기'}>×</button>
+              </span>))}
+            <button className="mk-up-more" onClick={() => ref.current?.click()}>＋</button>
+          </div>}
+    </div>
+  );
+}
+
+const FN_IO = [['지금 열린 곳만', '영업시간 → 지도 표시'], ['빵 고르기 퀴즈', '취향 질문 3개 → 추천'], ['동선 짜기', '고른 곳 → 걷는 순서']];
+function MakeOwn({ M }) {
+  const mode = M.makeMode || 'img';
+  const [q, setQ] = useState(''), [opt, setOpt] = useState(0), [busy, setBusy] = useState(false), [out, setOut] = useState(null), [pick, setPick] = useState([]);
+  const [tool, setTool] = useState('nano'), [sty, setSty] = useState('mine'), [cnt, setCnt] = useState(4);
+  const st = GEN_STYLES.find(x => x.id === sty), tl = GEN_TOOLS.find(x => x.id === tool);
+  const [ups, setUps] = useState([]); // 이 탭에 올린 파일
+  const addUps = fs => setUps(u => [...u, ...fs]), rmUp = id => setUps(u => u.filter(f => f.id !== id));
+  useEffect(() => { setQ(''); setOpt(0); setOut(null); setPick([]); setBusy(false); setUps([]); }, [mode]);
+  const run = () => { setBusy(true); setOut(null); setTimeout(() => { setBusy(false); setOut(q.trim()); }, 1100); };
+  const take = (title, rest) => { if (makeAsset({ mode, title, ...rest })) { setOut(null); setQ(''); setPick([]); } };
+  const photos = PHOTOS.slice(0, 12);
+  const made = M.collect.filter(c => c.kind === { img: 'gen', vid: 'vid', fn: 'fn' }[mode]);
+  const enter = e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && q.trim()) { e.preventDefault(); run(); } };
+  return (
+    <div className="mk-src-body mk-mo">
+      <div className="mk-mo-tabs">{MAKE_MODES.map(([k, e, t]) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMake(k)}><i>{e}</i>{t}</button>)}</div>
+      {mode === 'img' && <>
+        <ToolPick tool={tool} setTool={setTool} />
+        <Upload accept="image/*" title="참고 이미지 업로드" hint="끌어 놓거나 눌러서 고르기 · 이 느낌으로 만들어요" files={ups} onAdd={addUps} onRemove={rmUp} />
+        {ups.length > 0 && <div className="mk-up-take">{ups.map(f => <button key={f.id} onClick={() => take(f.n, { gen: { bg: '#f2f2f2', img: f.url, f: 'none', tool: '업로드' } })}>{f.n.slice(0, 14)} · 재료로 ＋</button>)}</div>}
+        <label><small>어떤 이미지?</small><textarea rows={3} value={q} onChange={e => setQ(e.target.value)} onKeyDown={enter} placeholder="예: 아침 햇살 속 파리 빵집 진열대, 크루아상이 가득" spellCheck="false" /></label>
+        <small className="mk-mo-hd">화풍 · 마음에 드는 걸 골라요</small>
+        <div className="mk-sty">{GEN_STYLES.map(x => (
+          <button key={x.id} className={sty === x.id ? 'on' : ''} onClick={() => setSty(x.id)} aria-pressed={sty === x.id}>
+            <span className="pv" style={{ background: x.bg }}><img src={PHOTOS[1].img} alt="" style={{ filter: x.f }} /></span>
+            <b>{x.n}</b>{x.d && <small>{x.d}</small>}
+          </button>))}</div>
+        <div className="mk-cnt"><span><b>다른 버전</b><small>같은 명령으로 몇 장 만들지</small></span>
+          <button onClick={() => setCnt(n => Math.max(1, n - 1))} disabled={cnt <= 1} aria-label="하나 줄이기">−</button><output>{cnt}</output><button onClick={() => setCnt(n => Math.min(8, n + 1))} disabled={cnt >= 8} aria-label="하나 늘리기">＋</button></div>
+        <button className="mk-btn" disabled={!q.trim() || busy} onClick={run}>{busy ? `${tl.n}로 만드는 중…` : `✦ ${tl.n}로 만들기${ups.length ? ` · 참고 ${ups.length}장` : ''}`}</button>
+        {out && <><small className="mk-mo-hd">{tl.n} · {st.n} · {cnt}장 — 마음에 드는 걸 눌러 재료로</small><div className="mk-mo-gen">{Array.from({ length: cnt }, (_, i) => PHOTOS[(i * 3 + 1) % PHOTOS.length]).map((ph, i) => (
+          <button key={i} style={{ background: st.bg }} onClick={() => take(`${out} · ${st.n}`, { gen: { bg: st.bg, img: ph.img, f: st.f, tool: tl.n } })}><img src={ph.img} alt="" style={{ filter: st.f }} /><em>재료로 ＋</em></button>))}</div></>}
+      </>}
+      {mode === 'vid' && <>
+        <Upload accept="image/*,video/*" title="사진 · 영상 업로드" hint="내 사진이나 찍어 둔 영상을 끌어 놓아요" files={ups} onAdd={fs => { addUps(fs); setPick(x => [...x, ...fs.filter(f => f.type.startsWith('image/')).map(f => f.id)]); }} onRemove={rmUp} />
+        {ups.some(f => f.type.startsWith('video/')) && <div className="mk-up-take">{ups.filter(f => f.type.startsWith('video/')).map(f => <button key={f.id} onClick={() => take(`올린 영상 · ${f.n}`, { imgs: [], video: f.url })}>🎞️ {f.n.slice(0, 14)} · 재료로 ＋</button>)}</div>}
+        <small className="mk-mo-hd">영상에 넣을 사진 · {pick.length}장 골랐어요</small>
+        <div className="mk-mo-ph">{[...ups.filter(f => f.type.startsWith('image/')).map(f => ({ id: f.id, img: f.url, bg: '#f2f2f2' })), ...photos].map(p => <button key={p.id} className={pick.includes(p.id) ? 'on' : ''} onClick={() => setPick(x => (x.includes(p.id) ? x.filter(y => y !== p.id) : [...x, p.id]))} style={{ background: p.bg }}><img src={p.img} alt="" />{pick.includes(p.id) && <i>{pick.indexOf(p.id) + 1}</i>}</button>)}</div>
+        <div className="mk-mo-chips">{['15초', '30초', '60초'].map((t, i) => <button key={t} className={opt === i ? 'on' : ''} onClick={() => setOpt(i)}>{t}</button>)}</div>
+        <label><small>어떤 느낌? (선택)</small><input value={q} onChange={e => setQ(e.target.value)} placeholder="예: 빵 굽는 소리로 시작, 잔잔하게" spellCheck="false" /></label>
+        <button className="mk-btn" disabled={!pick.length} onClick={() => { const sel = [...ups.filter(f => f.type.startsWith('image/')).map(f => ({ id: f.id, img: f.url, bg: '#f2f2f2' })), ...photos].filter(p => pick.includes(p.id)); take(`${sel.length}장 · ${['15초', '30초', '60초'][opt]} 영상${q.trim() ? ' · ' + q.trim() : ''}`, { imgs: sel.map(p => ({ img: p.img, bg: p.bg })) }); }}>🎞️ 영상으로 엮기</button>
+      </>}
+      {mode === 'fn' && <>
+        <label><small>어떤 기능?</small><textarea rows={3} value={q} onChange={e => setQ(e.target.value)} onKeyDown={enter} placeholder="예: 보는 사람 위치에서 지금 열린 빵집만 지도에 보여줘" spellCheck="false" /></label>
+        <Upload accept=".csv,.json,.js,.ts,.py,.txt,.xlsx,.pdf" title="데이터 · 코드 업로드" hint="CSV · JSON · 코드 파일 — 기능이 이걸 읽어요" files={ups} onAdd={addUps} onRemove={rmUp} />
+        <div className="mk-mo-chips">{FN_IO.map(([t], i) => <button key={t} onClick={() => setQ(FN_IO[i][0] + ' — ' + FN_IO[i][1])}>{t}</button>)}</div>
+        <button className="mk-btn" disabled={!q.trim() || busy} onClick={run}>{busy ? '설계하는 중…' : '✦ 기능 설계'}</button>
+        {out && <div className="mk-mo-fn">
+          <b>⚙️ {out}</b>
+          <span><small>받는 것</small>모은 곳 · 보는 사람 위치{ups.length ? ` · 올린 파일 ${ups.map(f => f.n).join(', ')}` : ''}</span>
+          <span><small>하는 일</small>{out}</span>
+          <span><small>보여주는 것</small>결과 화면의 한 칸 (지도 · 목록)</span>
+          <button className="mk-btn" onClick={() => take(out, { fn: { does: out } })}>재료로 넣기</button>
+        </div>}
+      </>}
+      {made.length > 0 && <div className="mk-mo-ls"><span className="mk-k">만든 재료 · {made.length}</span>{made.map(c => <span key={c.id}>{{ gen: '🎨', vid: '🎞️', fn: '⚙️' }[c.kind]} {c.title}</span>)}</div>}
+    </div>
+  );
+}
+
 function Source({ M, contents }) {
   const list = coverList(M);
   return (
@@ -549,16 +684,17 @@ function Source({ M, contents }) {
           <button key={s.id} className={'mk-mc' + (s.id === 'gather' || s.id === 'source' ? ' on' : '')} style={{ '--c': s.c }} onClick={() => { setSrc(null); setFocus(list.findIndex(x => x.id === s.id)); }}>{s.t}</button>
         ))}
       </div>
-      <div className="mk-src-h">
+      {M.src !== 'web' && <div className="mk-src-h">
         <b>재료 · {(M.kind === 'reel' ? SRC_REEL : SRC_T)[M.src]}</b>
         <span className="mk-seg sm">{Object.entries(M.kind === 'reel' ? SRC_REEL : SRC_T).map(([k, t]) => <button key={k} className={M.src === k ? 'on' : ''} onClick={() => setSrc(k)}>{t}</button>)}</span>
         <button className="mk-src-x" onClick={() => setSrc(null)} aria-label="닫기" title="슬라이더로 돌아가기">×</button>
-      </div>
+      </div>}
       {M.src === 'photos' && <Photos M={M} />}
       {M.src === 'saved' && <Saved M={M} contents={contents} />}
       {M.src === 'resv' && <Resv />}
       {M.src === 'maps' && <MapPick M={M} />}
       {M.src === 'ask' && <AskBlip M={M} />}
+      {M.src === 'make' && <MakeOwn M={M} />}
       {M.src === 'web' && <Web M={M} contents={contents} />}
       {M.src === 'clips' && <Clips M={M} />}
     </div>
