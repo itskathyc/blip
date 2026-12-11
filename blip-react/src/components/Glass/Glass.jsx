@@ -38,7 +38,7 @@ const BRANDS = [
   [/엑스박스|윈도우/, '마이크로소프트', 'MSFT'],
 ];
 
-export default function Glass({ onExit }) {
+export default function Glass({ onExit, exitLabel }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null); // 빈칸 사각형
@@ -139,6 +139,8 @@ export default function Glass({ onExit }) {
     if (page === 'shop') setUrl('bread-market.com/product/바게트-키트');
     if (page === 'comp') setUrl('blip://컴포넌트');
   }, [page, yt, gg]);
+  // 밖(홈 A′ 웹 패널 등)이 지금 보는 화면을 알도록 — '⤵ 이 자리에 넣기'의 재료가 됨
+  useEffect(() => { dispatchEvent(new CustomEvent('blip:g4nav', { detail: { page } })); }, [page]);
 
   /* 하프반 알고리즘 슬롯: 검색 결과 첫 자리 (회사 추론 성공 · 폴백) */
   const stockSlot = q => {
@@ -202,7 +204,7 @@ export default function Glass({ onExit }) {
   return (
     <div className={'g4 win' + (page === 'gg' ? ' dark' : '')} ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="g4-bar">
-        {onExit && <button className="g4-exit" onClick={onExit} title="만들기 흐름으로 돌아가기">✕ 만들기로</button>}
+        {onExit && <button className="g4-exit" onClick={onExit} title="돌아가기">{exitLabel || '✕ 만들기로'}</button>}
         <button className="g4-nav" aria-label="뒤로" disabled={!page} onClick={back}><svg viewBox="0 0 16 16" width="15"><path d="M10.5 3 5.5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         <button className="g4-nav" aria-label="앞으로" disabled><svg viewBox="0 0 16 16" width="15"><path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         <button className={'g4-nav' + (spin ? ' spin' : '')} aria-label="새로고침" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }}>

@@ -155,9 +155,6 @@ const Mark = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" s
 /* 사파리 주소창 아이콘 — Wow.jsx의 것과 같은 모양 (순환 import를 피하려고 여기 둠) */
 const UrlLock = () => <svg viewBox="0 0 12 14" width="11" height="13" fill="currentColor"><path d="M3 6V4.3a3 3 0 0 1 6 0V6h.6c.8 0 1.4.6 1.4 1.4v5.2c0 .8-.6 1.4-1.4 1.4H2.4C1.6 14 1 13.4 1 12.6V7.4C1 6.6 1.6 6 2.4 6zm1.4 0h3.2V4.3a1.6 1.6 0 0 0-3.2 0z" /></svg>;
 const UrlReload = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95" /><path d="M19 4v4h-4" /></svg>;
-const Home = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M12 3 3 10v11h6v-6h6v6h6V10z" /></svg>;
-const Search = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
-const Plus = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></svg>;
 
 // 글 오른쪽 위: ⋯ 대신 저장 · 리믹스 (콘텐츠의 끝은 레이어 슬라이더)
 const Eye = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
@@ -183,7 +180,7 @@ function keepSaved(id, on) {
   } catch { /* 저장 못 해도 됨 */ }
 }
 
-export function Feed({ onRemix, onToast, onProfile }) {
+export function Feed({ onRemix, onToast, onProfile, onWeb }) {
   const [saved, setSaved] = useState([]);
   const [tag, setTag] = useState(null); // 빵 여권 도장 → 해시태그 게시물
   const tools = { saved, onRemix, onSave: id => { const on = saved.includes(id); setSaved(s => on ? s.filter(x => x !== id) : [...s, id]); keepSaved(id, !on); onToast?.(on ? '저장을 취소했어요' : '저장했어요 · 버전 2 만들기의 재료에 떠요'); } };
@@ -205,7 +202,14 @@ export function Feed({ onRemix, onToast, onProfile }) {
 
         {CURATED.map(p => <CuratedPost key={p.id} post={p} tools={tools} PostTools={PostTools} onToast={onToast} />)}
       </div>
-      <nav className="bf-nav"><Home /><Search /><Plus /><Heart /><span className="bf-me">🙂</span></nav>
+      {/* 하단 메뉴 = B · 브라우저(지구본) · MY 셋뿐 (12-11) */}
+      <nav className="bf-nav bf-nav3">
+        <button className="bf-tab on" aria-label="Blip 피드" aria-current="page"><i className="bf-bic">B</i></button>
+        <button className="bf-tab" onClick={onWeb} aria-label="브라우저 — 레거시 웹" title="레거시 웹">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z" /></svg>
+        </button>
+        <button className="bf-tab" onClick={onProfile} aria-label="MY"><b className="bf-my">MY</b></button>
+      </nav>
     </div>
   );
 }

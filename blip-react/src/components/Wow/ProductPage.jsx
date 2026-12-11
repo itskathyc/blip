@@ -12,7 +12,7 @@ export default function ProductPage({ a, onBack }) {
   return (
     <aside className="wow-found wow-pp">
       <header className="wow-pp-bar">
-        <button onClick={onBack} aria-label="대화로">‹ 대화</button>
+        <button onClick={onBack} aria-label="뒤로">‹ 뒤로</button>
         <span className="wow-pp-url">🔒 {p.host}{p.path}</span>
       </header>
       <div className="wow-pp-body">

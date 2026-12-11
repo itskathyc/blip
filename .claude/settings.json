@@ -5,7 +5,12 @@
       "Bash(sort -t: -k3)",
       "Bash(grep -n \"mk-slot b\\\\|mk-slot .*b {\\\\|mk-slot a, \\\\|mk-slot button\" src/components/Make/Make.css)",
       "Bash(grep -rn \"^\\\\.on \\\\|^\\\\.on{\\\\|^\\\\.on,\\\\| \\\\.on \\\\?{\" src/ --include=\"*.css\")",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(perl -pi -e \"s/\\\\{!onSource && tab === '\\(hist|web|make\\)'/{tab === '\\\\$1'/\" src/components/Home/StepView.jsx)",
+      "Bash(perl -pi -e \"s/오른쪽에서 고른 것이 이 자리에 들어와요 →/고른 것이 이 자리에 들어와요/\" Home/StepView.jsx)",
+      "Bash(perl -pi -e \"s/오른쪽에서 고른/고른/\" v4j.cjs)",
+      "Bash(perl -pi -e \"s/mk-webov/mk-webin/g\" probe-prod.cjs)",
+      "Bash(perl -0pi -e \"s|const Home = \\\\\\(\\\\\\) => <svg[^;]+;\\\\n||; s|const Search = \\\\\\(\\\\\\) => <svg[^;]+;\\\\n||; s|const Plus = \\\\\\(\\\\\\) => <svg[^;]+;\\\\n||;\" BreadFeed.jsx)"
     ]
   }
 }

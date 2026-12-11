@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맥락 ＋ 소스 레이아웃 — A안 · B안 스케치 (시연)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #eceae4; color: #1d1d1f; font-family: -apple-system, 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; padding: 44px 20px 80px; }
+  .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 46px; }
+  h1 { font-size: 21px; }
+  .sub { color: #8a8782; font-size: 12.5px; margin-top: 6px; }
+  h2 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  h2 .tag { flex: none; font-size: 11px; font-weight: 800; background: #1d1d1f; color: #fff; border-radius: 99px; padding: 4px 10px; }
+  h2 .tag.b { background: #fff; color: #1d1d1f; box-shadow: inset 0 0 0 1.5px #1d1d1f; }
+  h2 em { font-style: normal; font-size: 11px; font-weight: 700; color: #2e7d4f; }
+  section { display: grid; gap: 12px; }
+
+  /* 앱 프레임 */
+  .frame { position: relative; background: #f6f4f0; border-radius: 18px; box-shadow: 0 0 0 1.5px #1d1d1f, 0 24px 60px rgba(0,0,0,.14); overflow: hidden; height: 560px; display: flex; }
+  .chrome { position: absolute; top: 12px; right: 14px; display: flex; gap: 2px; background: #fff; border-radius: 99px; padding: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.1); font-size: 10.5px; font-weight: 800; z-index: 9; }
+  .chrome i { font-style: normal; border-radius: 99px; padding: 4px 9px; }
+  .chrome i.on { background: #1d1d1f; color: #fff; }
+  .home { position: absolute; top: 12px; left: 14px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.1); display: grid; place-items: center; font-size: 12px; z-index: 9; }
+
+  /* 공용: 타임라인 */
+  .tl { display: grid; gap: 0; }
+  .st { display: grid; grid-template-columns: 18px 1fr; gap: 9px; padding: 6px 0; align-items: start; }
+  .st b { font-size: 12px; line-height: 1.35; font-weight: 700; }
+  .st small { display: block; font-size: 10.5px; color: #8a8782; margin-top: 1px; }
+  .mk { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; color: #fff; font-size: 9px; font-weight: 800; }
+  .ig { background: linear-gradient(135deg,#f58529,#dd2a7b,#8134af); }
+  .yt { background: #ff0033; } .yt::before { content: '▶'; font-size: 7px; }
+  .nv { background: #03c75a; } .nv::before { content: 'N'; }
+  .gap { display: flex; align-items: center; gap: 7px; margin-left: 27px; height: 16px; opacity: .5; }
+  .gap::before, .gap::after { content: ''; height: 1px; background: #e8e4dc; flex: 1; }
+  .gap i { font-style: normal; width: 16px; height: 16px; border: 1px solid #ddd2bd; border-radius: 99px; background: #fff; color: #b48a4a; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+  .gap.on { opacity: 1; }
+  .gap.on i { background: #b48a4a; border-color: #b48a4a; color: #fff; }
+  .gap.on em { font-style: normal; flex: none; font-size: 10px; font-weight: 800; color: #b48a4a; }
+
+  /* A안: 왼쪽 타임라인 + 오른쪽 분할 */
+  .a-left { flex: 0 0 38%; padding: 48px 26px 20px; border-right: 1.5px solid #1d1d1f; overflow: hidden; }
+  .a-left .rt { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; }
+  .a-left .rt i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); display: grid; place-items: center; font-size: 11px; }
+  .a-left .rt em { font-style: normal; font-size: 10px; font-weight: 700; color: #b0aca4; margin-left: auto; }
+  .a-right { flex: 1; display: flex; flex-direction: column; background: #fff; }
+  .a-top { display: flex; align-items: center; gap: 6px; padding: 12px 54px 10px 16px; border-bottom: 1px solid #eee9e1; }
+  .seg { display: flex; gap: 5px; }
+  .seg i { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 5px 11px; background: #fff; color: #8a8782; box-shadow: inset 0 0 0 1px rgba(0,0,0,.09); }
+  .seg i.on { background: #1d1d1f; color: #fff; box-shadow: none; }
+  .a-top .x { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.05); display: grid; place-items: center; font-size: 11px; color: #8a8782; }
+  .url { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; background: #f1efe9; border-radius: 10px; padding: 8px 12px; font-size: 11.5px; color: #5a564e; }
+  .url b { font-weight: 700; color: #1d1d1f; }
+  .page { flex: 1; margin: 12px 16px; border: 1px solid #eee9e1; border-radius: 12px; overflow: hidden; position: relative; }
+  .page .tag { position: absolute; top: 8px; right: 8px; font-size: 9px; font-weight: 800; color: #8a8580; background: rgba(255,255,255,.93); border: 1px solid #e3ded6; border-radius: 99px; padding: 2px 7px; }
+  .ph { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #f0ece4; }
+  .ph .lg { width: 26px; height: 26px; border-radius: 8px; background: #2b2a27; color: #fff; display: grid; place-items: center; font-size: 12px; }
+  .ph b { font-size: 13.5px; } .ph span { font-size: 10.5px; color: #8a8782; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #f6f3ec; font-size: 12px; }
+  .row em { font-style: normal; margin-left: auto; font-size: 10.5px; color: #8a8782; }
+  .row.hit { background: #faf7ef; }
+  .row.hit b { color: #1d1d1f; }
+  .a-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid #eee9e1; }
+  .a-bar span { font-size: 11px; color: #8a8782; }
+  .put { margin-left: auto; background: #1d1d1f; color: #fff; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 10px 16px; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+
+  /* B안: 전체 화면 + 구석 미니 */
+  .b-full { flex: 1; display: flex; flex-direction: column; background: #fff; }
+  .mini { position: absolute; top: 46px; left: 16px; width: 118px; height: 86px; z-index: 8; }
+  .mini .c { position: absolute; top: 8px; width: 54px; height: 68px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 8px 18px rgba(0,0,0,.14); }
+  .mini .c1 { left: 0; transform: rotateY(40deg) scale(.9); background: #efe9df; }
+  .mini .c2 { left: 30px; top: 2px; width: 60px; height: 76px; z-index: 2; box-shadow: 0 0 0 1.5px #1d1d1f, 0 10px 22px rgba(0,0,0,.18); background: linear-gradient(160deg,#ece4f6,#d8cef0); display: grid; place-items: center; font-size: 20px; }
+  .mini .c3 { left: 66px; transform: rotateY(-40deg) scale(.9); background: #f3e3cf; }
+  .mini figcaption { position: absolute; bottom: -14px; left: 0; width: 100%; text-align: center; font-size: 9px; font-weight: 700; color: #b0aca4; }
+  .float-put { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1d1d1f; color: #fff; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 11px 18px; box-shadow: 0 14px 30px rgba(0,0,0,.25); z-index: 8; }
+  .float-put small { font-weight: 600; color: #b9b5ad; margin-left: 6px; font-size: 10px; }
+
+  /* 주석 */
+  .notes { display: grid; gap: 5px; font-size: 12px; color: #4a473f; padding-left: 2px; list-style: none; }
+  .notes li::before { content: '·'; margin-right: 7px; color: #b0aca4; }
+  .notes li.w::before { content: '⚠'; color: #d03a2b; font-size: 10.5px; }
+  .notes li.w { color: #a03326; }
+
+  /* A안 보조: 재료 생성일 때 오른쪽만 교체 */
+  .half { height: 330px; width: 62%; margin-left: 38%; border-radius: 0 18px 18px 0; }
+  .gen { flex: 1; display: grid; grid-template-rows: auto 1fr auto; }
+  .prompt { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; background: #f1efe9; border-radius: 12px; padding: 10px 13px; font-size: 12px; }
+  .prompt i { font-style: normal; }
+  .prompt em { font-style: normal; margin-left: auto; font-size: 10px; font-weight: 800; color: #8a8580; border: 1px solid #e3ded6; border-radius: 99px; padding: 2px 7px; background: #fff; }
+  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 16px; }
+  .th { border-radius: 10px; display: grid; place-items: center; font-size: 26px; position: relative; }
+  .th.on { box-shadow: 0 0 0 2px #1d1d1f; }
+  .th.on::after { content: '✓'; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 9px; display: grid; place-items: center; }
+  .cap { font-size: 11px; color: #8a8782; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>맥락 ＋에서 [웹에서 찾기 · 재료 생성]을 열 때 — 레이아웃 스케치</h1>
+    <p class="sub">2026-12-11 · 한정선 루트 기준 · 전부 시연용 재구성</p>
+  </header>
+
+  <!-- ================= A안 ================= -->
+  <section>
+    <h2><span class="tag">A안</span> 타임라인이 왼쪽으로 슬라이드 + 오른쪽 분할 <em>추천</em></h2>
+    <div class="frame">
+      <span class="home">⌂</span>
+      <span class="chrome"><i class="on">생산자</i><i>소비자</i></span>
+      <div class="a-left">
+        <div class="rt"><i>‹</i>한정선 · 판교 현대백화점 루트<em>슬라이더 접힘</em></div>
+        <div class="tl">
+          <div class="gap"><i>＋</i></div>
+          <div class="st"><span class="mk ig"></span><span><b>강민경 인스타그램 — 스케줄 중에 먹고 있는 거</b><small>어제 · 뭘 먹는 거지?</small></span></div>
+          <div class="gap on"><i>＋</i><em>넣을 자리</em></div>
+          <div class="st"><span class="mk yt"></span><span><b>한정선 판교 현대백화점 웨이팅 영상</b><small>어제 · 줄이 얼마나 길길래</small></span></div>
+          <div class="gap"><i>＋</i></div>
+          <div class="st"><span class="mk yt"></span><span><b>한정선 블루베리 요거트 먹방</b><small>어제</small></span></div>
+          <div class="gap"><i>＋</i></div>
+          <div class="st"><span class="mk nv"></span><span><b>집에서 현대백화점 판교점까지 거리 확인</b><small>어제 · 갈 만한 거리인가</small></span></div>
+          <div class="gap"><i>＋</i></div>
+          <div class="st"><span class="mk nv"></span><span><b>네이버 지도 — 한정선 후기</b><small>어제</small></span></div>
+          <div class="gap"><i>＋</i></div>
+        </div>
+      </div>
+      <div class="a-right">
+        <div class="a-top"><span class="seg"><i class="on">웹에서 찾기</i><i>재료 생성</i></span><span class="x">✕</span></div>
+        <div class="url">🔒 <b>hanjungsun.co.kr</b>/stores — 레거시 웹 (Glass)</div>
+        <div class="page">
+          <span class="tag">시연용 재구성</span>
+          <div class="ph"><span class="lg">🍧</span><span><b>한정선 — 매장 안내</b><br><span>매일 한정 수량 · 품절 시 마감</span></span></div>
+          <div class="row hit"><b>판교 현대백화점점</b><em>10:30–20:00 · 지하 1층</em></div>
+          <div class="row">성수 플래그십<em>11:00–20:00</em></div>
+          <div class="row">잠실 롯데월드몰점<em>10:30–20:30</em></div>
+        </div>
+        <div class="a-bar"><span>고른 것: 판교 현대백화점점 안내</span><span class="put">⤵ 이 자리에 넣기</span></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>넣을 자리(켜진 ＋)가 계속 보임 — "찾는다 → 그 자리에 놓는다"가 한 호흡</li>
+      <li>재료 단계의 웹 문법 그대로: 소스는 오른쪽, 대상은 왼쪽 · 문법 하나만 남음</li>
+      <li>주 행동 하나(이 자리에 넣기) → 분할 닫히고 타임라인 원래 폭으로 복귀 · Esc/✕ 동일</li>
+      <li>홈의 레이어 슬라이더는 이때 접힘 — 루트 이름이 머리에 남아 맥락 유지</li>
+    </ul>
+
+    <div class="frame half">
+      <div class="a-right" style="border-radius:0 18px 18px 0;">
+        <div class="a-top"><span class="seg"><i>웹에서 찾기</i><i class="on">재료 생성</i></span><span class="x">✕</span></div>
+        <div class="gen">
+          <div class="prompt"><i>✦</i>한정선 메뉴 비교표 만들어 줘 — 블루베리 · 쑥 · 흑임자<em>Canva · LLM 시연</em></div>
+          <div class="thumbs">
+            <div class="th on" style="background:linear-gradient(160deg,#eef3ec,#dbe7d8)">📊</div>
+            <div class="th" style="background:linear-gradient(160deg,#f3ece2,#e7dccb)">🗂️</div>
+            <div class="th" style="background:linear-gradient(160deg,#ece4f6,#d8cef0)">🧾</div>
+            <div class="th" style="background:linear-gradient(160deg,#f6dfe3,#e3b7c0)">🪧</div>
+          </div>
+          <div class="a-bar"><span class="cap">4안 중 1안 고름</span><span class="put">⤵ 이 자리에 넣기</span></div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes"><li>같은 자리에서 탭만 바뀜: [재료 생성]이면 오른쪽이 Canva/LLM 캔버스 — 레이아웃은 동일</li></ul>
+  </section>
+
+  <!-- ================= B안 ================= -->
+  <section>
+    <h2><span class="tag b">B안</span> 화면 전체를 소스에 주고, 레이어 슬라이더는 구석에 미니로</h2>
+    <div class="frame">
+      <span class="home">⌂</span>
+      <span class="chrome"><i class="on">생산자</i><i>소비자</i></span>
+      <figure class="mini">
+        <span class="c c1"></span><span class="c c2">🥣</span><span class="c c3"></span>
+        <figcaption>미니 레이어 슬라이더</figcaption>
+      </figure>
+      <div class="b-full">
+        <div class="url" style="margin-top:46px;">🔒 <b>hanjungsun.co.kr</b>/stores — 레거시 웹 (Glass) · 전체 폭</div>
+        <div class="page">
+          <span class="tag">시연용 재구성</span>
+          <div class="ph"><span class="lg">🍧</span><span><b>한정선 — 매장 안내</b><br><span>매일 한정 수량 · 품절 시 마감</span></span></div>
+          <div class="row hit"><b>판교 현대백화점점</b><em>10:30–20:00 · 지하 1층</em></div>
+          <div class="row">성수 플래그십<em>11:00–20:00</em></div>
+          <div class="row">잠실 롯데월드몰점<em>10:30–20:30</em></div>
+          <div class="row">오프라인 팝업 일정<em>12월 말 공지</em></div>
+        </div>
+      </div>
+      <span class="float-put">⤵ 이 자리에 넣기 <small>…어느 자리더라?</small></span>
+    </div>
+    <ul class="notes">
+      <li>브라우징 · 생성 면적은 최대 (유일한 장점)</li>
+      <li class="w">넣을 자리가 안 보임 — 어디로 들어가는지 기억에 의존, 넣은 뒤에야 확인됨</li>
+      <li class="w">미니 슬라이더 = 삽입 중엔 필요 없는 '루트 전환' · 잘못 누르면 편집하던 타임라인이 날아감</li>
+      <li class="w">"이건 눌러도 되는 건가?" 하는 장식성 UI가 하나 늘어남 (군더더기)</li>
+      <li>우상단 변형은 생산자|소비자 바와 자리가 겹침 → 좌상단만 가능</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>

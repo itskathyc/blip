@@ -1,7 +1,7 @@
 // 왼쪽: 계획 중엔 '앨범 커버처럼 넘어가는 단계 슬라이더', 작업 중엔 '작업에 필요한 것 같이 찾기'(히스토리 · 인터넷)
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMake, savedV3, makeAsset, setMake, MAKE_MODES, ackReflow, briefLine, coverList, setFocus, toggleStage, setSkip, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh, setMapApp, askLog, askBlip } from './store';
+import { useMake, savedV3, makeAsset, setMake, MAKE_MODES, ackReflow, briefLine, coverList, setFocus, toggleStage, setSkip, setDig, webSearch, takeAsset, curStage, addStage, moveStage, setSrc, toggleFilter, addFilter, togglePhoto, P, pointerDrag, copyGather, toggleClip, dropStage, closeTarget, setTgtText, setTgtCond, toggleFind, makeTarget, ackFresh, setMapApp, askLog, askBlip, setBriefDraft, runBrief, purBullets, purSet, purAdd, purDel } from './store';
 import { MAP_APPS, DOTS, MW, MH, px, py, HIST, PHOTO_FILTERS, PHOTOS, DIGS, ENG_SAVED, WEB_HITS, CLIPS, TGT_KEYS, TGT_EXAMPLE, TGT_FINDS } from './makeData';
 import Slide from '../Slide/Slide';
 import { DAIN } from '../Wow/breadData';
@@ -31,7 +31,7 @@ const MODE = {
   sug: { i: '✦', t: '블립 제안', d: '블립이 더하면 좋겠다고 고른 단계예요. ＋ 넣기를 누르면 들어가요' },
   own: { i: '✎', t: '내 과정', d: '다인이 직접 넣은 단계' },
 };
-const modeOf = s => (s.id !== 'purpose' && !s.on ? 'sug' : s.custom ? 'own' : null);
+const modeOf = s => (!s.on ? 'sug' : s.custom ? 'own' : null);
 const EXAMPLES = ['친구들 페르소나로 앱 시뮬레이션', '타겟 오디언스 설정', '빵집에 전화해서 확인', '사진 촬영'];
 
 /* 누구를 위해가 확정돼서 바뀐 단계: 처음 한 번은 커버가 붉게 바뀌며 무엇이 바뀌었는지 말하고, 그 뒤엔 모서리에 작은 표시만 남음 */
@@ -79,6 +79,33 @@ function TargetDig({ M }) {
   );
 }
 
+/* 목적 상세 = 불릿 목록 (12-11): 더블클릭하면 그 자리에서 다시 타이핑 · 오른쪽 ×로 빼기 · 아래 ＋로 추가 */
+function PurBullets() {
+  const [edit, setEdit] = useState(null); // 편집 중 불릿 id
+  const items = purBullets();
+  const save = (id, v) => { purSet(id, v); setEdit(null); };
+  return (
+    <div className="mk-purlist">
+      {items.map(x => (
+        <div key={x.id} className="mk-purli">
+          <i>•</i>
+          {edit === x.id
+            ? <input autoFocus defaultValue={x.t} spellCheck="false" aria-label="목적 항목"
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) save(x.id, e.currentTarget.value);
+                  if (e.key === 'Escape') { if (!x.t) purDel(x.id); setEdit(null); }
+                }}
+                onBlur={e => save(x.id, e.currentTarget.value)} />
+            : <span onDoubleClick={() => setEdit(x.id)} title="더블클릭하면 고칠 수 있어요">{x.t}</span>}
+          <button className="x" onClick={() => purDel(x.id)} aria-label="이 항목 빼기" title="빼기">×</button>
+        </div>
+      ))}
+      {!items.length && <small className="mk-purempty">아직 목적 항목이 없어요 — ＋로 적어요</small>}
+      <button className="mk-puradd" onClick={() => setEdit(purAdd())} title="항목 추가">＋</button>
+    </div>
+  );
+}
+
 function Covers({ M }) {
   const list = coverList(M);
   const f = Math.min(M.focus, list.length - 1), cur = list[f];
@@ -102,7 +129,7 @@ function Covers({ M }) {
   };
   // 가운데 커버를 좌우로 끌면 순서가 바뀜
   const grab = e => {
-    if (cur.id === 'purpose' || cur.id === 'ctx' || e.button !== 0) return;
+    if (cur.id === 'ctx' || e.button !== 0) return;
     dragX.current = e.clientX;
     const mv = ev => { const dx = ev.clientX - dragX.current; if (Math.abs(dx) > 110) { moveStage(cur.id, dx > 0 ? 1 : -1); dragX.current = ev.clientX; } };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); dragX.current = null; };
@@ -114,10 +141,11 @@ function Covers({ M }) {
   const anyFresh = M.changes.some(c => c.fresh);
   useEffect(() => { if (anyFresh) { const t = setTimeout(ackFresh, 4200); return () => clearTimeout(t); } }, [anyFresh]);
   useEffect(() => { if (M.reflow?.fresh) { const t = setTimeout(ackReflow, 6000); return () => clearTimeout(t); } }, [M.reflow?.fresh, M.reflow?.at]);
-  const on = list.filter(s => s.id === 'purpose' || s.on);
+  const on = list.filter(s => s.on);
   const add = v => { if (v.trim()) { addStage(v); setAdding(false); } };
   const [cm, setCm] = useState(null); // 커버 우클릭 메뉴
   const [drop, setDrop] = useState(null); // 단계 빼기 전에 묻기
+  const [purOpen, setPurOpen] = useState(false); // 목적 줄 아래 불릿 목록
   useEffect(() => { const c = () => setCm(null); addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, []);
   return (
     <div className="mk-left">
@@ -144,7 +172,7 @@ function Covers({ M }) {
           const d = i - f, ad = Math.abs(d);
           const dealt = !planning || i - (M.ctx ? 1 : 0) <= M.pshown * 2;
           const md = modeOf(s), b = MODE[md];
-          const lock = s.id !== 'purpose' && s.id !== 'ctx' && !M.brief?.done; // 제목 · 의도를 적기 전엔 회색으로 잠김
+          const lock = s.id !== 'ctx' && !M.brief?.done; // 목적(하단 줄)에서 실행하기 전엔 회색으로 잠김
           const style = {
             transform: `translateX(${d === 0 ? 0 : Math.sign(d) * (110 + (ad - 1) * 50)}px) translateZ(${d === 0 ? 0 : -150}px) rotateY(${d === 0 ? 0 : -Math.sign(d) * 52}deg)`,
             zIndex: 50 - ad, opacity: dealt ? (ad > 4 ? 0 : 1) : 0,
@@ -160,10 +188,10 @@ function Covers({ M }) {
             </button>
           );
           return (
-            <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '') + (lock ? ' lock' : '') + (lock && M.brief?.busy ? ' busy' : '') + (M.brief?.done && s.id !== 'purpose' ? ' lit' : '')} style={{ ...style, '--c': s.c }}
+            <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '') + (lock ? ' lock' : '') + (lock && M.brief?.busy ? ' busy' : '') + (M.brief?.done ? ' lit' : '')} style={{ ...style, '--c': s.c }}
               onClick={() => (d === 0 ? null : setFocus(i))} onPointerDown={d === 0 && !lock ? grab : undefined}
-              title={lock ? '목적에서 제목과 의도를 적고 실행해 주세요' : undefined} onContextMenu={e => { if (s.id === 'purpose' || !s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
-              <span className="mk-cv-n">{s.id === 'purpose' ? (M.ctx ? '01' : '00') : s.on ? String(on.findIndex(x => x.id === s.id) + (M.ctx ? 1 : 0)).padStart(2, '0') : '—'}</span>
+              title={lock ? '아래 목적 줄에서 의도를 적고 실행해 주세요' : undefined} onContextMenu={e => { if (!s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
+              <span className="mk-cv-n">{s.on ? String(on.findIndex(x => x.id === s.id) + (M.ctx ? 1 : 0)).padStart(2, '0') : '—'}</span>
               <span className="mk-cv-t">{s.t}</span>
               <Mini id={s.id} />
               {fresh(s.id) ? <span className="mk-cv-msg">{[...M.changes.filter(c => c.sid === s.id && c.fresh).map(c => c.did), rf(s.id)].filter(Boolean).join(' · ')}</span>
@@ -175,7 +203,7 @@ function Covers({ M }) {
           );
         })}
         {/* 가운데 카드 위: 빼기 · 넣기 (아래 설명 칸 대신) */}
-        {!planning && cur.id !== 'purpose' && cur.id !== 'ctx' && M.brief?.done && (
+        {!planning && cur.id !== 'ctx' && M.brief?.done && (
           <div className="mk-cv-acts" onPointerDown={e => e.stopPropagation()}>
             {cur.on
               ? <button className="mk-ch no" disabled={cur.status !== 'wait'} onClick={() => setDrop(cur)} title={cur.status === 'wait' ? '이 단계 빼기' : '이미 시작한 단계는 뺄 수 없어요'}>− 빼기</button>
@@ -196,6 +224,26 @@ function Covers({ M }) {
             <div className="bt"><button autoFocus onClick={() => setDrop(null)}>취소</button><button className="danger" onClick={() => { dropStage(drop.id); setDrop(null); }}>빼기</button></div>
           </div>
         </div>, document.body)}
+      {/* 목적은 카드가 아니라 슬라이더 하단 (12-11): 지금 목적 한 줄 + 고치는 프롬프트 창.
+          목적 줄을 누르면 보드가 아니라 바로 아래로 불릿 목록이 펼쳐짐 — 더블클릭 고침 · ＋ 추가 · × 빼기 */}
+      {!planning && (
+        <div className="mk-fixbar">
+          <button className="mk-fix-cur" onClick={() => setPurOpen(o => !o)} title="누르면 아래로 목적 상세가 펼쳐져요" aria-expanded={purOpen}>
+            <span className="k">목적</span><b>{M.brief?.dt || M.brief?.title || M.topic || '아직 없음'}</b>
+            {M.brief?.busy === 'run' && <em>설계 중…</em>}
+            <i className="chev">{purOpen ? '▴' : '▾'}</i>
+          </button>
+          {purOpen && <PurBullets />}
+          <input placeholder="목적 고치기 — 새로 적고 Enter" spellCheck="false" aria-label="목적 고치기"
+            onKeyDown={e => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+              const t = e.currentTarget.value.trim(); if (!t) return;
+              setBriefDraft('dt', t);
+              runBrief(t, (M.brief?.di || '').trim() || t); // 의도가 아직 없으면 선언 문장이 곧 의도
+              e.currentTarget.value = '';
+            }} />
+        </div>
+      )}
       {!planning && (
         <div className="mk-legend"><em>커버를 좌우로 끌면 순서가 바뀌어요</em></div>
       )}
@@ -690,7 +738,7 @@ function Source({ M, contents }) {
   return (
     <div className="mk-left src">
       <div className="mk-mini-covers">
-        {list.filter(s => s.id === 'ctx' || s.id === 'purpose' || s.on).map(s => (
+        {list.filter(s => s.id === 'ctx' || s.on).map(s => (
           <button key={s.id} className={'mk-mc' + (s.id === 'gather' || s.id === 'source' ? ' on' : '')} style={{ '--c': s.c }} onClick={() => { setSrc(null); setFocus(list.findIndex(x => x.id === s.id)); }}>{s.t}</button>
         ))}
       </div>

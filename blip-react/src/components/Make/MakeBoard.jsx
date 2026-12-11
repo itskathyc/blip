@@ -10,11 +10,13 @@ import {
   fix, fixOwn, flagQ, flagL, choose, setTitleDraft, pickTitle, touched, tendencies, coverList,
   visible, view, connect, cut, removeNode, setOwnVal, microOn, linked, addStage, startWork, qTitle, setQTitle, removeQ, addQ, setExtra, removeExtra, qOpts, setSrc, uncollect, ruleTest, dropGather, DRAG_T, pasteGather, QX, pickFact, addFact, setDur, setSpeed, speedDone, people, toggleAud, pinPerson, newPerson, openTarget, focusWho, addTrait, removeTrait, pending, cards, confirmAud, confirmStage, cancelStage, chatOf, sayChat, purText, removeCareQ, addCareQ, toggleCareOwn, removeCareOwn, toggleConn, setNodeSize, untouched, linkCard, simToggle, simNew, simRate, simHarnessAdd, simHarnessToggle, simHarnessRemove, simRun, MAKE_MODES, setMake,   toggleDesign, setShape, ASSETS, elName, layRemove, layAdd, layLabel, layLink, layUnlink, layMoveLink, layMoveFrame, layAddFrame, layRemoveFrame, layRenameFrame, layResizeFrame, runBrief, briefAtt, setBriefDraft, briefReady, reflow, matChanged, ackReflow, gcolAdd, gcolRemove, addMineData, laySize, layPlace, layRecEl, setComm, commPick, audName, setMapApp, setSwap, toggleRsel, addRule, toggleRule, removeRule, widenRule, ruledOut, ruleUnknown, toneOf, toggleSlot, setFeed,
 } from './store';
-import { setCtxSteps } from './store';
+import { setCtxSteps, openPurpose } from './store';
 import { FORM, REASONS, BREAD, DOTS, MW, MH, px, py, DIGS, CLIPS, FACES, CONNS, GATHER_GROUPS, SCOPET, MAP_APPS, SLOTS, RULE_HINTS, STUDY } from './makeData';
 import { AppPage } from '../Wow/BreadFeed';
 import { DAIN, ME, OTHERS } from '../Wow/breadData';
-import { Timeline } from '../Home/StepView';
+import StepView, { Timeline } from '../Home/StepView';
+import WebPane from '../Home/WebPane';
+import { MARK_TXT as G5MARK } from '../Home/startData';
 import './Make.css';
 
 const commit = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); fn(e.currentTarget.value); if (e.currentTarget.tagName === 'INPUT') e.currentTarget.value = ''; } };
@@ -22,16 +24,38 @@ const commit = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEve
 /* [00 맥락] 칸 — 맥락 확인에서 넘어온 걸음들. 여기서도 펼쳐 보고 · 빼고 · 사이 ＋에서 살릴 수 있음 (추후 수정) */
 function CtxSlot({ M }) {
   const c = M.ctx;
+  const [web, setWeb] = useState(null); // ＋ '웹에서 찾기' → 레거시 웹 오버레이 { g: 넣을 자리 }
   if (!c.steps.length) return (
     <section className="mk-slot mk-ctxslot mk-ctxempty" style={{ '--c': '#2b2a27' }}>
       <header><b>맥락</b><span className="mk-sub">아직 이 목적과 닿는 히스토리가 없어요</span></header>
       <p className="mk-sub mk-ctxnote">“{c.guess}” — 만들면서 쌓이는 걸음이 여기에 남아요.</p>
     </section>
   );
+  const sel = web && web.g > 0 ? c.steps[web.g - 1] : null; // 선택한 맥락 = 넣을 자리 바로 위 걸음
   return (
     <section className="mk-slot mk-ctxslot" style={{ '--c': '#2b2a27' }}>
       <header><b>맥락</b><span className="mk-sub">{c.t} · 시연 데이터 — 걸음을 누르면 그때 본 콘텐츠가 펼쳐져요</span></header>
-      <Timeline steps={c.steps} extras={c.extras || []} flowLen={c.flowLen} onChange={setCtxSteps} />
+      {web ? (
+        /* ＋ '웹에서 찾기' = 그 자리에서 카드가 열리듯: ▲ 접힌 위 걸음 · 선택한 맥락 · 웹 · ▼ 접힌 아래 걸음 (12-11) */
+        <div className="mk-webwrap">
+          {web.g > 1 && <button className="mk-fold" onClick={() => setWeb(null)} title="누르면 웹을 닫고 다 펼쳐요">▲ 위 걸음 {web.g - 1}개 접힘</button>}
+          {sel && (
+            <div className="g5x-tl">
+              <div className="g5x-st mk-selstep">
+                <i className={'g5-s g5s-' + sel.s}>{G5MARK[sel.s] || ''}</i>
+                <span className="g5x-a"><b>{sel.a}</b>{sel.d && <small>{sel.d}</small>}</span>
+              </div>
+            </div>
+          )}
+          <div className="mk-webin">
+            <WebPane onPut={x => { setCtxSteps([...c.steps.slice(0, web.g), x, ...c.steps.slice(web.g)]); setWeb(null); }} onClose={() => setWeb(null)} />
+          </div>
+          {web.g < c.steps.length && <button className="mk-fold" onClick={() => setWeb(null)} title="누르면 웹을 닫고 다 펼쳐요">▼ 아래 걸음 {c.steps.length - web.g}개 접힘</button>}
+        </div>
+      ) : (
+        <Timeline steps={c.steps} extras={c.extras || []} flowLen={c.flowLen} onChange={setCtxSteps} around={c.around}
+          onSource={(k, g) => { if (k !== 'web') return false; setWeb({ g }); }} />
+      )}
       <p className="mk-sub mk-ctxnote">{c.declared ? `선언 “${c.guess}”의 바탕이 된 걸음들이에요` : `짐작한 목적 “${c.guess}”는 이 걸음들에서 나왔어요`}</p>
     </section>
   );
@@ -419,6 +443,17 @@ function LayoutCanvas({ M, sel, setSel }) {
   const [edit, setEdit] = useState(null);
   const [geo, setGeo] = useState({});
   const L = M.lay;
+  // 맥락의 걸음이 기존 피그마 화면을 대체 (12-11): 같은 자리의 화면 이름·내용이 걸음으로 바뀌고, 남는 걸음은 새 화면으로
+  const ctxSteps = M.ctx?.steps || [];
+  const dispFrames = ctxSteps.length
+    ? [
+        ...L.frames.map((f, i) => (ctxSteps[i] ? { ...f, t: `${i + 1} · ${ctxSteps[i].a}`, step: ctxSteps[i] } : f)),
+        ...ctxSteps.slice(L.frames.length).map((st, j) => {
+          const i = L.frames.length + j;
+          return { id: 'cx' + st.id, t: `${i + 1} · ${st.a}`, x: 990 + 330 * Math.floor(j / 2), y: (j % 2) * 540, els: [], step: st, synth: true };
+        }),
+      ]
+    : L.frames;
   const d = { k: kept(), p0: kept()[0], care: [...M.pur.care.map(c => QX.care.o[c]), ...M.careOwn.filter(c => c.on).map(c => c.t)], sel: people().filter(p => M.aud.includes(p.id)), countries: [...new Set(kept().map(p => p.n))] };
   // 요소 위치를 재서 연결선을 그림 (화면 좌표 → 캔버스 좌표)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -569,9 +604,9 @@ function LayoutCanvas({ M, sel, setSel }) {
     setMenu({ x: Math.min(e.clientX - r.left, r.width - 210), y: Math.min(e.clientY - r.top, r.height - 40), fid, el, wx: w.x, wy: w.y });
   };
   const fit = () => {
-    const r = box.current.getBoundingClientRect(), xs = L.frames.map(f => f.x), ys = L.frames.map(f => f.y);
+    const r = box.current.getBoundingClientRect(), xs = dispFrames.map(f => f.x), ys = dispFrames.map(f => f.y);
     if (!xs.length) return setView({ x: 24, y: 40, z: 0.82 });
-    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...L.frames.map(f => f.x + fw(f))) - x0, h = Math.max(...L.frames.map(f => f.y + fh(f))) + 30 - y0;
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...dispFrames.map(f => f.x + fw(f))) - x0, h = Math.max(...dispFrames.map(f => f.y + fh(f))) + 30 - y0;
     const z = Math.min(1.2, (r.width - 60) / w, (r.height - 70) / h);
     setView({ z, x: (r.width - w * z) / 2 - x0 * z, y: 46 - (y0 - 24) * z });
   };
@@ -628,15 +663,27 @@ function LayoutCanvas({ M, sel, setSel }) {
             const x1 = a.x + a.w, y1 = a.y + a.h / 2, k = Math.max(30, Math.abs(pend.x - x1) / 2);
             return <path d={`M${x1},${y1} C${x1 + k},${y1} ${pend.x - k},${pend.y} ${pend.x},${pend.y}`} className="tmp" markerEnd="url(#mkfgar)" />;
           })()}
+          {/* 맥락 걸음 화면: 연결된 순서대로 화살표 체인 */}
+          {dispFrames.slice(0, -1).map((f, i) => {
+            const g = dispFrames[i + 1];
+            if (!f.step || !g?.step) return null;
+            const n = curveTo(f.x + fw(f), f.y + Math.min(90, fh(f) / 2), g);
+            return <g key={'cx' + i} className="nd" style={{ pointerEvents: 'none' }}><path d={n.d} className="ln" markerEnd="url(#mkfgar)" /></g>;
+          })}
         </svg>
-        {L.frames.map(f => (
-          <div key={f.id} className={'mk-fg-f' + (sel?.t === 'frame' && sel.id === f.id ? ' sel' : '') + (pend && pend.mode !== 'start' ? ' drop' : '')} data-frame={f.id} style={{ left: f.x, top: f.y }} data-comp={f.comp ? 1 : undefined}>
-            <span className="mk-fg-fn" onPointerDown={e => frameDrag(e, f)} onDoubleClick={() => setEdit(f.id)} onContextMenu={e => ctx(e, f.id, null)}>
+        {dispFrames.map(f => (
+          <div key={f.id} className={'mk-fg-f' + (sel?.t === 'frame' && sel.id === f.id ? ' sel' : '') + (pend && pend.mode !== 'start' && !f.step ? ' drop' : '')} data-frame={f.id} style={{ left: f.x, top: f.y }} data-comp={f.comp ? 1 : undefined}>
+            <span className="mk-fg-fn" onPointerDown={e => frameDrag(e, f)} onDoubleClick={() => !f.step && setEdit(f.id)} onContextMenu={e => (f.step ? e.preventDefault() : ctx(e, f.id, null))}>
               {edit === f.id ? <input autoFocus defaultValue={f.t} spellCheck="false" aria-label="화면 이름" onPointerDown={e => e.stopPropagation()}
                 onBlur={e => { layRenameFrame(f.id, e.currentTarget.value); setEdit(null); }} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); if (e.key === 'Escape') setEdit(null); }} /> : f.t}
             </span>
-            <div className={'mk-ph-scr' + (f.comp ? ' comp' : '')} style={{ width: fw(f), height: fh(f) }} onPointerDown={e => frameDrag(e, f)} onContextMenu={e => ctx(e, f.id, null)}>
-              {f.els.map(el => {
+            <div className={'mk-ph-scr' + (f.comp ? ' comp' : '') + (f.step ? ' ctxf' : '')} style={{ width: fw(f), height: fh(f) }} onPointerDown={e => frameDrag(e, f)} onContextMenu={e => (f.step ? e.preventDefault() : ctx(e, f.id, null))}>
+              {f.step && (
+                <div className="mk-fg-ctx">
+                  {f.step.v ? <StepView step={f.step} /> : <span className="ph"><i className={'g5-s g5s-' + f.step.s} />{f.step.a}</span>}
+                </div>
+              )}
+              {!f.step && f.els.map(el => {
                 const on = sel?.t === 'el' && sel.id === el.id, lk = linkOf(el.id);
                 return (
                   <Fragment key={el.id}>
@@ -653,8 +700,8 @@ function LayoutCanvas({ M, sel, setSel }) {
                   </div>
                   </Fragment>);
               })}
-              {mv && mv.fid === f.id && mv.idx === f.els.filter(q => q.id !== mv.id).length && <i className="mk-fg-ins" />}
-              {!f.els.length && <span className="mk-fg-empty">우클릭 · 애셋 넣기</span>}
+              {!f.step && mv && mv.fid === f.id && mv.idx === f.els.filter(q => q.id !== mv.id).length && <i className="mk-fg-ins" />}
+              {!f.step && !f.els.length && <span className="mk-fg-empty">우클릭 · 애셋 넣기</span>}
             </div>
             {/* 아래 면을 당기면 길어짐 (최소값 아래로는 안 줄어듦) */}
             <span className="mk-fg-rs" title={`아래로 당겨 길이 늘리기 · 최소 ${f.comp != null ? 48 : FH}`} onPointerDown={e => {
@@ -1559,7 +1606,7 @@ export default function MakeBoard({ contents, nav }) {
   const _startRun = () => { const u = untouched(); if (u.length) setAskRun(u); else startWork(); };
   const plan = M && (M.phase === 'plan' || M.phase === 'planrun');
   const covers = M ? coverList(M) : [];
-  const selId = !M ? null : plan ? covers[Math.min(M.focus, covers.length - 1)].id : (M.cell || 'out');
+  const selId = !M ? null : plan ? (M.purFocus ? 'purpose' : covers[Math.min(M.focus, covers.length - 1)].id) : (M.cell || 'out');
   useEffect(() => { ref.current?.querySelector('.mk-slot')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [selId]);
   useEffect(() => {
     const close = e => { if (!e.target.closest?.('.mk-ctx, .mk-bv')) { setCtx(null); setSctx(null); if (!e.target.closest?.('[data-item]')) setBv(null); } };
@@ -1591,7 +1638,7 @@ export default function MakeBoard({ contents, nav }) {
     return [id, plan ? 'idle' : s.status === 'done' ? 'done' : s.status === 'wait' ? 'idle' : 'run'];
   }));
   const macroLabel = id => (id === 'purpose' ? '목적' : id === 'out' ? '완성본' : M.stages.find(s => s.id === id).t);
-  const pickMacro = id => { if (plan) { const i = covers.findIndex(c => c.id === id); if (i >= 0) setFocus(i); } else view(id); };
+  const pickMacro = id => { if (plan) { if (id === 'purpose') return openPurpose(true); const i = covers.findIndex(c => c.id === id); if (i >= 0) setFocus(i); } else view(id); };
 
   /* 아래: 고른 칸 (길게 열림) */
   const slot = () => {
@@ -1707,7 +1754,7 @@ export default function MakeBoard({ contents, nav }) {
       </div>}
       {(() => {
         const body = nav && hist ? null : plan && selId !== 'purpose' && selId !== 'ctx' && !M.brief?.done
-          ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '목적에서 제목과 의도를 적고 실행하면 열려요'}</span></div>
+          ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '아래 목적 줄에서 의도를 적고 실행하면 열려요'}</span></div>
           : slot();
         return body; // 2-2: 재료/도구 패널은 뺌 — 재료에선 오른쪽 반이 디깅 화면 (App)
       })()}

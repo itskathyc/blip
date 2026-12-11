@@ -52,7 +52,7 @@ export function startMake(topic, media = null) {
   };
   // 카드의 가장 처음은 늘 맥락 (2026-12-11): 어떤 시작이든 [00 맥락]이 맨 앞 · 첫 화면.
   // 선언이 히스토리와 닿으면 Start가 setCtxTrail로 그 루트의 걸음을 덮어씀 — 아니면 빈 맥락으로 남음.
-  S.ctx = { t: '히스토리', guess: topic || '', declared: true, steps: [], extras: [], flowLen: 0 };
+  S.ctx = { t: '히스토리', guess: topic || '', declared: true, steps: [], extras: [], flowLen: 0, around: null };
   studyStart(topic); // 12-07 '스티브잡스로 영어공부' 같은 주제: 목적 짐작 · 블립 3에서 저장한 글을 재료로
   if (!reel) Object.keys(FORM).forEach(k => { S.form[k] = formRec(k)[0]; }); // 형태 단계가 없으니 블립이 목적에 맞춰 정함 (결과 창에서 바꿈)
   S.macro = chainOf(S.stages.filter(x => x.on).map(x => x.id));
@@ -170,7 +170,9 @@ export function closeMake() { clearInterval(runT); runT = null; S = null; emit()
 export const PLAN_LOGS = ['다인의 지난 글 48편 읽는 중', '저장한 콘텐츠 32개의 패턴 보는 중', '목적을 짐작하는 중', '목적에 맞춰 작업 단계를 짰어요'];
 
 /* ---------- 도우미 ---------- */
-export const coverList = M => [...(M.ctx ? [{ id: 'ctx', t: '맥락', ag: '히스토리', c: '#2b2a27' }] : []), { id: 'purpose', t: '목적', ag: '블립', c: '#2b2a27', uses: '①–⑤' }, ...M.stages.filter(s => !s.gone)];
+// 카드는 2장 (12-11): 맥락 · 화면설계 — 재료는 맥락 안으로 들어가 카드가 아님 · 목적은 슬라이더 하단 줄 (openPurpose)
+export const coverList = M => [...(M.ctx ? [{ id: 'ctx', t: '맥락', ag: '히스토리', c: '#2b2a27' }] : []), ...M.stages.filter(s => !s.gone && s.id !== 'gather')];
+export function openPurpose(v = true) { if (!S) return; S.purFocus = v; emit(); }
 const chainOf = ids => ['purpose', ...ids, 'out'].slice(1).map((b, i, a) => [i ? a[i - 1] : 'purpose', b]);
 // 실행 순서 = 큰 단계 연결을 따라감 (목적에서 이어지지 않은 단계는 건너뜀)
 export const onStages = () => { const ids = S.stages.filter(s => s.on).map(s => s.id); return topo(['purpose', ...ids, 'out'], S.macro, 'purpose').filter(i => ids.includes(i)).map(i => S.stages.find(s => s.id === i)); };
@@ -263,7 +265,7 @@ export function tendencies() {
 const infer = (a, b) => (/\d/.test(b) && !/\d/.test(a) ? '밋밋해' : b.length < a.length * .8 ? '너무 길어' : '내 말투 아냐');
 
 /* ---------- 계획 ---------- */
-export function setFocus(i) { S.focus = i; S.src = null; emit(); } // 단계를 고르면 왼쪽은 늘 절차 슬라이더부터
+export function setFocus(i) { S.focus = i; S.src = null; S.purFocus = false; emit(); } // 단계를 고르면 왼쪽은 늘 절차 슬라이더부터
 export function openCell(id) { S.cell = S.cell === id ? null : id; emit(); }
 export function setPur(k, v) {
   if (QX[k].multi) S.pur.care = S.pur.care.includes(v) ? S.pur.care.filter(x => x !== v) : [...S.pur.care, v];
@@ -478,7 +480,7 @@ export function layPlace(id, fid, i) {
   emit();
 }
 export const layRecEl = (what, id) => { const h = findEl(id); if (h) layRec(`${h.f.t} · ${what}`, elName(h.el)); };
-export function layMoveFrame(fid, x, y) { const f = S.lay.frames.find(q => q.id === fid); f.x = x; f.y = y; emit(); }
+export function layMoveFrame(fid, x, y) { const f = S.lay.frames.find(q => q.id === fid); if (!f) return; f.x = x; f.y = y; emit(); }
 // 새 화면(레이어) · 새 컴포넌트 · 아이템 하나로 시작하는 화면. o = { w, h, comp(이름), kind }
 export function layAddFrame(x, y, o = {}) {
   const n = S.lay.frames.length + 1, id = 'f' + Date.now();
@@ -1228,4 +1230,37 @@ export function makeAsset({ mode, title, ...rest }) {
   gather({ kind, title: t, from: '직접 만듦', ...rest });
   rec({ pid: '_all', where: '재료 · 만들기', kind: 'own', q: MAKE_MODES.find(x => x[0] === mode)?.[2], a: t, tend: 'add-own' });
   emit(); return true;
+}
+
+/* ---------- 목적 불릿 (12-11): 목적 줄 아래로 펼쳐지는 목록 — 더블클릭 고침 · ＋ 추가 · × 빼기 ----------
+   처음 열 때 지금 의도 + 기준에서 씨앗을 만들고, 그 뒤로는 이 목록이 곧 목적 상세 (시연) */
+export function purBullets() {
+  if (!S) return [];
+  if (!S.purList) {
+    const items = [];
+    if (S.brief?.di?.trim()) items.push(S.brief.di.trim());
+    Object.keys(QX).filter(k => k !== 'who' && k !== 'why' && !S.qOff.includes(k)).forEach(k => {
+      const t = purText(k); if (t) items.push(`${qTitle(k)} — ${t}`);
+    });
+    S.purList = items.map((t, i) => ({ id: 'pb' + i, t }));
+  }
+  return S.purList;
+}
+export function purSet(id, t) {
+  const v = t.trim();
+  if (!v) { purDel(id); return; }
+  S.purList = S.purList.map(x => (x.id === id ? { ...x, t: v } : x));
+  rec({ pid: '_all', where: '목적', kind: 'own', q: '목적 항목 고침', a: v, tend: 'own-words' });
+  emit();
+}
+export function purAdd() {
+  const x = { id: 'pb' + Date.now(), t: '' };
+  S.purList = [...purBullets(), x];
+  emit(); return x.id;
+}
+export function purDel(id) {
+  const x = S.purList?.find(i => i.id === id);
+  S.purList = (S.purList || []).filter(i => i.id !== id);
+  if (x?.t) rec({ pid: '_all', where: '목적', kind: 'decide', q: '목적 항목 뺌', a: x.t, tend: 'cut-step' });
+  emit();
 }

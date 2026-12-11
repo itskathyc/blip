@@ -2,14 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import PdfScreen, { ImgScreen } from './PdfScreen';
 import ImageEditor from './ImageEditor';
-import { Contexts } from './Composer';
 import { WowCtx } from './ctx';
-import Suggest from './Suggest';
 import { CONTACTS, contactOf, suggestFor } from './contacts';
 import ProductPage from './ProductPage';
 import { Feed, RemixIc } from './BreadFeed';
 import Profile from './Profile';
-import { search, more, objectSuggest } from './search';
+import MobileWeb from './MobileWeb';
 import { colorOf, authorsOf, loadInsta, DEMO, fetchDemo, uid, saveWow, loadWow, countWow } from './lib';
 import './Wow.css';
 
@@ -37,7 +35,7 @@ export default function Wow() {
   tabRef.current = tabId;
   const tab = tabs.find(t => t.id === tabId);
   const doc = tab?.doc ?? null, mode = tab?.mode ?? 'make', author = tab?.author ?? '나', from = tab?.from ?? null;
-  const found = tab?.found ?? [], traces = !!tab?.traces;
+  const traces = !!tab?.traces; // found 목록 보기('대화' 패널)는 뺌 (12-11) — 기록 자체(tab.found)는 유지
   const patch = f => setTabs(ts => ts.map(t => t.id === tabRef.current ? { ...t, ...(typeof f === 'function' ? f(t) : f) } : t));
   const setDoc = f => patch(t => ({ doc: typeof f === 'function' ? f(t.doc) : f }));
   const setMode = m => patch({ mode: m });
@@ -66,7 +64,7 @@ export default function Wow() {
   const switchTab = (id, back) => {
     const prev = tabRef.current;
     if (!back && prev && prev !== id) setHist(h => [...h, prev]);
-    tabRef.current = id; setTabId(id); setSug(null); setPage(null); setImg(null); setScreen('doc');
+    tabRef.current = id; setTabId(id); setPage(null); setImg(null); setScreen('doc');
   };
   // 리믹스: 시작할 때의 원본을 기억 → 리믹스 버튼을 다시 누르면 원본 ↔ 내 리믹스
   const remix = tab?.remix; // { base, draft, paused }
@@ -102,45 +100,6 @@ export default function Wow() {
   };
   const closeTab = id => setTabs(ts => { const rest = ts.filter(t => t.id !== id); if (id === tabRef.current && rest[0]) { tabRef.current = rest[0].id; setTabId(rest[0].id); } return rest; });
 
-  // 오른쪽 제안: 글 드래그 = 검색 / 사물 선택 = 정보 + 구매처
-  const [sug, setSug] = useState(null); // { kind, key, title, target, busy, items, more, used, ... }
-  const [closeKey, setCloseKey] = useState(0);
-  const ctl = useRef(null);
-  const onSearch = (text, target) => {
-    if (text.length > 60) return;
-    if (sug?.kind === 'text' && sug.key === text && !sug.err) { setSug(s => ({ ...s, target })); return; }
-    ctl.current?.abort();
-    const c = (ctl.current = new AbortController());
-    setSug({ kind: 'text', key: text, title: `“${text}” 검색`, target, busy: true });
-    search(text, c.signal)
-      .then(({ top, hits }) => setSug(s => s?.key === text ? {
-        ...s, busy: false, more: more(text),
-        items: [top && { ...top, key: top.url, top: true }, ...hits.map(h => ({ ...h, key: h.url }))].filter(Boolean),
-      } : s))
-      .catch(e => { if (e.name !== 'AbortError') setSug(s => s?.key === text ? { ...s, busy: false, err: true } : s); });
-  };
-  const onPick = p => {
-    if (!p) { setSug(s => (s?.kind === 'object' ? null : s)); return; }
-    const key = typeof p.target === 'string' ? p.target : 'draft';
-    setSug(s => {
-      const keepUsed = s?.kind === 'object' && (s.key === key || s.key === 'draft') ? s.used : [];
-      const named = p.label || (s?.kind === 'object' && s.key === key ? s.named : null);
-      return {
-        kind: 'object', key, target: p.target, thumb: p.thumb, used: keepUsed, named,
-        title: named ? `${named}` : '이 사물',
-        needName: !named,
-        note: named ? '똑같은 제품이 아니라 비슷한 상품을 찾아드려요' : null,
-        items: named ? objectSuggest({ label: named, query: p.query || named, desc: p.desc, thumb: p.thumb }) : null,
-      };
-    });
-  };
-  const nameObject = name => setSug(s => ({ ...s, named: name, title: name, needName: false, note: '똑같은 제품이 아니라 비슷한 상품을 찾아드려요', items: objectSuggest({ label: name, query: name }) }));
-  const attach = (it, { opinion, linkText }) => {
-    const id = add(sug.target, { text: opinion, url: it.url, linkTitle: it.title, linkText });
-    setSug(s => ({ ...s, target: id, key: s.kind === 'object' ? id : s.key, used: [...(s.used || []), it.key] }));
-    if (sug.kind === 'text') { window.getSelection()?.removeAllRanges(); setCloseKey(k => k + 1); }
-    reveal(id);
-  };
   // 댓글: 같은 자리에 맥락 하나 더, 부모를 가리킴
   const reply = (anchorId, parentId, { text, url, audio, video }) => { add(anchorId, { text, url, audio, video, replyTo: parentId }); reveal(anchorId); };
   // 내 맥락 고치기
@@ -213,7 +172,6 @@ export default function Wow() {
 
 
   const eff = mode;
-  const who = [...new Set(found.map(id => doc?.anchors.find(a => a.id === id)).filter(Boolean).flatMap(authorsOf))];
   const n = countWow(doc);
 
   return (
@@ -244,8 +202,8 @@ export default function Wow() {
                 <Reload />
               </header>
               {isImg
-                ? <ImgScreen doc={doc} mode={eff} onAdd={add} onEditImage={setImg} onReveal={reveal} closeKey={closeKey} traces={eff === 'view' && traces} />
-                : <PdfScreen doc={doc} mode={eff} onAdd={add} onEditImage={setImg} onReveal={reveal} onSearch={onSearch} closeKey={closeKey} traces={eff === 'view' && traces} />}
+                ? <ImgScreen doc={doc} mode={eff} onAdd={add} onEditImage={setImg} onReveal={reveal} traces={eff === 'view' && traces} />
+                : <PdfScreen doc={doc} mode={eff} onAdd={add} onEditImage={setImg} onReveal={reveal} traces={eff === 'view' && traces} />}
               <nav className="wow-tool">
                 <button disabled={!canBack} onClick={goBack} aria-label="뒤로"><Chev /></button>
                 <button disabled aria-label="앞으로"><Chev r /></button>
@@ -275,8 +233,12 @@ export default function Wow() {
               onRemix={() => { setRmxBack('feed'); setScreen('remix'); }}
               onToast={setToast}
               onProfile={() => setScreen('profile')}
+              onWeb={() => setScreen('web')}
             />
           )}
+
+          {/* 지구본 = 레거시 웹 (버전4 빵마켓의 모바일 버전 · 버튼 교체 액션 그대로) */}
+          {screen === 'web' && <MobileWeb onBack={() => setScreen('feed')} onToast={setToast} />}
 
           {screen === 'profile' && <Profile onBack={() => setScreen('feed')} onOpenPost={() => setScreen('feed')} />}
           {screen === 'remix' && (() => {
@@ -377,7 +339,7 @@ export default function Wow() {
             </div>
           )}
 
-          {img && <ImageEditor info={img} doc={doc} onAdd={add} onClose={() => setImg(null)} onPick={onPick} />}
+          {img && <ImageEditor info={img} doc={doc} onAdd={add} onClose={() => setImg(null)} />}
 
           {sheet && (
             <div className="wow-sheet-bg" onClick={() => setSheet(false)}>
@@ -416,28 +378,6 @@ export default function Wow() {
       {page && doc?.anchors.find(a => a.id === page.anchorId) && (
         <ProductPage a={doc.anchors.find(x => x.id === page.anchorId)} onBack={() => setPage(null)} />
       )}
-      <aside className="wow-found" hidden={!!page}>
-        <header>
-          <b>대화</b>
-          {/* 누가 있는지는 실제로 말이 오간 뒤에만 */}
-          {who.length > 0 && <span className="wow-legend2">{who.map(a => <i key={a} style={{ '--who': colorOf(a) }}>{a}{who.length > 1 && a === author && ' (지금)'}</i>)}</span>}
-        </header>
-        {sug && <Suggest key={sug.kind + sug.key} s={sug} canAttach={eff === 'make'} onAttach={attach} onClose={() => setSug(null)} onName={nameObject} />}
-        {!found.length && !sug && <p className="wow-found-empty">글이나 사진 속 궁금한 곳을 눌러보세요.<br />숨은 맥락을 찾으면 여기서 대화가 이어져요.</p>}
-        <div className="wow-found-list">
-          {found.map(id => doc?.anchors.find(a => a.id === id)).filter(Boolean).map(a => (
-            <article key={a.id} className="wow-thread" style={{ '--who': colorOf(authorsOf(a)[0]) }}>
-              <div className="wow-thread-ref">
-                {a.type === 'image'
-                  ? <>{a.thumb ? <img src={a.thumb} alt="" /> : <span className="wow-egg-ph">사진</span>}<span><b>{a.label || '사진 속 사물'}</b><small>{isImg ? "인스타그램 사진" : `${a.page}쪽 사진`}</small></span></>
-                  : <><q>{a.quote}</q><small>{a.page}쪽</small></>}
-              </div>
-              <div className="wow-thread-msgs"><Contexts doc={doc} anchorId={a.id} contexts={a.contexts} chat /></div>
-            </article>
-          ))}
-        </div>
-        {found.length > 0 && <p className="wow-found-tip">말을 우클릭하면 댓글을 달 수 있어요</p>}
-      </aside>
     </div>
     </WowCtx.Provider>
   );

@@ -244,3 +244,10 @@
 .bf-saved h5 small { color: #8e8e93; font-weight: 500; }
 .bf-saved .bf-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .bf-saved-go { color: #0b57d0 !important; font-weight: 600; font-size: 12px; }
+
+/* 하단 메뉴 3개 — B · 지구본 · MY (12-11) */
+.bf-nav3 { justify-content: space-around; }
+.bf-tab { border: 0; background: none; padding: 4px 18px; cursor: pointer; color: #7b7b81; display: grid; place-items: center; }
+.bf-tab.on { color: #111; }
+.bf-bic { width: 26px; height: 26px; border-radius: 8px; background: #111; color: #fff; font-style: normal; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
+.bf-my { font-size: 12.5px; font-weight: 900; letter-spacing: .04em; }
