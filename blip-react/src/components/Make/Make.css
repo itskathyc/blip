@@ -1683,3 +1683,13 @@ textarea.mk-ctl-why.edit { width: 100%; border: 0; padding: 6px 8px; font: inher
 .mk22-drawer > .mk-left { padding-bottom: 30px; }
 .mk22-drawer .mk-src-body.web { position: relative; }
 .mk22-drawer .mk-src-body.web > .mk-drag-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; pointer-events: none; }
+
+/* [00 맥락] 카드 · 칸 — 맥락 확인에서 넘어온 히스토리 (2026-12-11) */
+.mk-cover.ctxcard .mk-cv-bars { display: grid; gap: 7px; margin-top: 14px; align-self: start; width: 100%; }
+.mk-cover.ctxcard .mk-cv-bars i { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
+.mk-cover.ctxcard .mk-cv-bars i:nth-child(1) { width: 72%; }
+.mk-cover.ctxcard .mk-cv-bars i:nth-child(2) { width: 52%; }
+.mk-cover.ctxcard .mk-cv-bars i:nth-child(3) { width: 62%; }
+.mk-ctxslot .g5x-tl { max-width: 640px; }
+.mk-ctxslot .mk-ctxnote { margin-top: 12px; }
+.mk-ctxslot.mk-ctxempty { min-height: 0; }

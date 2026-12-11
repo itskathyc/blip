@@ -272,7 +272,6 @@ export default function Wow() {
 
           {screen === 'feed' && (
             <Feed
-              onMessages={() => setScreen('list')}
               onRemix={() => { setRmxBack('feed'); setScreen('remix'); }}
               onToast={setToast}
               onProfile={() => setScreen('profile')}

@@ -50,6 +50,9 @@ export function startMake(topic, media = null) {
     people: PEOPLE[reel ? 'reel' : 'map'].map(p => ({ ...p, traits: (TRAITS[p.id] || []).map(t => ({ t, src: '짐작' })) })), // 한 줄 얼굴(pin) + 내 연락처
     src: null, collect: [], pf: { on: [], custom: [] }, psel: [], csel: [],
   };
+  // 카드의 가장 처음은 늘 맥락 (2026-12-11): 어떤 시작이든 [00 맥락]이 맨 앞 · 첫 화면.
+  // 선언이 히스토리와 닿으면 Start가 setCtxTrail로 그 루트의 걸음을 덮어씀 — 아니면 빈 맥락으로 남음.
+  S.ctx = { t: '히스토리', guess: topic || '', declared: true, steps: [], extras: [], flowLen: 0 };
   studyStart(topic); // 12-07 '스티브잡스로 영어공부' 같은 주제: 목적 짐작 · 블립 3에서 저장한 글을 재료로
   if (!reel) Object.keys(FORM).forEach(k => { S.form[k] = formRec(k)[0]; }); // 형태 단계가 없으니 블립이 목적에 맞춰 정함 (결과 창에서 바꿈)
   S.macro = chainOf(S.stages.filter(x => x.on).map(x => x.id));
@@ -61,6 +64,10 @@ export function startMake(topic, media = null) {
     emit();
   }, 450); } }, 750);
 }
+/* 맥락 카드 (2026-12-11): '맥락 확인'에서 넘어온 히스토리 걸음들 — 확인한 뒤에도 슬라이더 맨 앞 [00 맥락]으로 남아 계속 고칠 수 있음 */
+export function setCtxTrail(c) { if (!S) return; S.ctx = c; S.focus = 0; emit(); } // 첫 화면도 늘 맥락
+export function setCtxSteps(steps) { if (!S?.ctx) return; S.ctx = { ...S.ctx, steps }; emit(); }
+
 /* 블립 3 피드에서 저장한 글 (리믹스 재료) — BreadFeed의 keepSaved가 남김 */
 const savedPosts = () => { try { return JSON.parse(localStorage.getItem('blip.saved') || '[]'); } catch { return []; } };
 const isStudy = t => /영어|잡스|jobs/i.test(t || '');
@@ -163,7 +170,7 @@ export function closeMake() { clearInterval(runT); runT = null; S = null; emit()
 export const PLAN_LOGS = ['다인의 지난 글 48편 읽는 중', '저장한 콘텐츠 32개의 패턴 보는 중', '목적을 짐작하는 중', '목적에 맞춰 작업 단계를 짰어요'];
 
 /* ---------- 도우미 ---------- */
-export const coverList = M => [{ id: 'purpose', t: '목적', ag: '블립', c: '#2b2a27', uses: '①–⑤' }, ...M.stages.filter(s => !s.gone)];
+export const coverList = M => [...(M.ctx ? [{ id: 'ctx', t: '맥락', ag: '히스토리', c: '#2b2a27' }] : []), { id: 'purpose', t: '목적', ag: '블립', c: '#2b2a27', uses: '①–⑤' }, ...M.stages.filter(s => !s.gone)];
 const chainOf = ids => ['purpose', ...ids, 'out'].slice(1).map((b, i, a) => [i ? a[i - 1] : 'purpose', b]);
 // 실행 순서 = 큰 단계 연결을 따라감 (목적에서 이어지지 않은 단계는 건너뜀)
 export const onStages = () => { const ids = S.stages.filter(s => s.on).map(s => s.id); return topo(['purpose', ...ids, 'out'], S.macro, 'purpose').filter(i => ids.includes(i)).map(i => S.stages.find(s => s.id === i)); };

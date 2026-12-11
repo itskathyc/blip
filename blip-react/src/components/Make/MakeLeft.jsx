@@ -102,7 +102,7 @@ function Covers({ M }) {
   };
   // 가운데 커버를 좌우로 끌면 순서가 바뀜
   const grab = e => {
-    if (cur.id === 'purpose' || e.button !== 0) return;
+    if (cur.id === 'purpose' || cur.id === 'ctx' || e.button !== 0) return;
     dragX.current = e.clientX;
     const mv = ev => { const dx = ev.clientX - dragX.current; if (Math.abs(dx) > 110) { moveStage(cur.id, dx > 0 ? 1 : -1); dragX.current = ev.clientX; } };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); dragX.current = null; };
@@ -142,18 +142,28 @@ function Covers({ M }) {
       <div className="mk-flow" onWheel={onWheel}>
         {list.map((s, i) => {
           const d = i - f, ad = Math.abs(d);
-          const dealt = !planning || i <= M.pshown * 2;
+          const dealt = !planning || i - (M.ctx ? 1 : 0) <= M.pshown * 2;
           const md = modeOf(s), b = MODE[md];
-          const lock = s.id !== 'purpose' && !M.brief?.done; // 제목 · 의도를 적기 전엔 회색으로 잠김
+          const lock = s.id !== 'purpose' && s.id !== 'ctx' && !M.brief?.done; // 제목 · 의도를 적기 전엔 회색으로 잠김
           const style = {
             transform: `translateX(${d === 0 ? 0 : Math.sign(d) * (110 + (ad - 1) * 50)}px) translateZ(${d === 0 ? 0 : -150}px) rotateY(${d === 0 ? 0 : -Math.sign(d) * 52}deg)`,
             zIndex: 50 - ad, opacity: dealt ? (ad > 4 ? 0 : 1) : 0,
           };
+          if (s.id === 'ctx') return (
+            /* [00 맥락] — 맥락 확인에서 넘어온 카드. 확인한 뒤에도 맨 앞에 늘 남음 */
+            <button key="ctx" className={'mk-cover ctxcard' + (d === 0 ? ' center' : '')} style={{ ...style, '--c': s.c }}
+              onClick={() => (d === 0 ? null : setFocus(i))} aria-label="맥락 카드" aria-current={d === 0}>
+              <span className="mk-cv-n">00</span>
+              <span className="mk-cv-t">맥락</span>
+              <span className="mk-cv-bars"><i /><i /><i /></span>
+              <span className="mk-cv-a">{M.ctx.steps.length ? `${M.ctx.steps.length}걸음 · 히스토리` : '아직 빈 맥락'}</span>
+            </button>
+          );
           return (
             <button key={s.id} className={'mk-cover' + (fresh(s.id) ? ' fresh' : '') + (d === 0 ? ' center' : '') + (md === 'sug' ? ' off' : '') + (s.custom ? ' own' : '') + (lock ? ' lock' : '') + (lock && M.brief?.busy ? ' busy' : '') + (M.brief?.done && s.id !== 'purpose' ? ' lit' : '')} style={{ ...style, '--c': s.c }}
               onClick={() => (d === 0 ? null : setFocus(i))} onPointerDown={d === 0 && !lock ? grab : undefined}
               title={lock ? '목적에서 제목과 의도를 적고 실행해 주세요' : undefined} onContextMenu={e => { if (s.id === 'purpose' || !s.on) return; e.preventDefault(); setCm({ id: s.id, x: e.clientX, y: e.clientY }); }} aria-label={`${s.t} 단계${b ? " · " + b.t : ""}`} aria-current={d === 0}>
-              <span className="mk-cv-n">{s.id === 'purpose' ? '00' : s.on ? String(on.findIndex(x => x.id === s.id)).padStart(2, '0') : '—'}</span>
+              <span className="mk-cv-n">{s.id === 'purpose' ? (M.ctx ? '01' : '00') : s.on ? String(on.findIndex(x => x.id === s.id) + (M.ctx ? 1 : 0)).padStart(2, '0') : '—'}</span>
               <span className="mk-cv-t">{s.t}</span>
               <Mini id={s.id} />
               {fresh(s.id) ? <span className="mk-cv-msg">{[...M.changes.filter(c => c.sid === s.id && c.fresh).map(c => c.did), rf(s.id)].filter(Boolean).join(' · ')}</span>
@@ -165,7 +175,7 @@ function Covers({ M }) {
           );
         })}
         {/* 가운데 카드 위: 빼기 · 넣기 (아래 설명 칸 대신) */}
-        {!planning && cur.id !== 'purpose' && M.brief?.done && (
+        {!planning && cur.id !== 'purpose' && cur.id !== 'ctx' && M.brief?.done && (
           <div className="mk-cv-acts" onPointerDown={e => e.stopPropagation()}>
             {cur.on
               ? <button className="mk-ch no" disabled={cur.status !== 'wait'} onClick={() => setDrop(cur)} title={cur.status === 'wait' ? '이 단계 빼기' : '이미 시작한 단계는 뺄 수 없어요'}>− 빼기</button>
@@ -680,7 +690,7 @@ function Source({ M, contents }) {
   return (
     <div className="mk-left src">
       <div className="mk-mini-covers">
-        {list.filter(s => s.id === 'purpose' || s.on).map(s => (
+        {list.filter(s => s.id === 'ctx' || s.id === 'purpose' || s.on).map(s => (
           <button key={s.id} className={'mk-mc' + (s.id === 'gather' || s.id === 'source' ? ' on' : '')} style={{ '--c': s.c }} onClick={() => { setSrc(null); setFocus(list.findIndex(x => x.id === s.id)); }}>{s.t}</button>
         ))}
       </div>

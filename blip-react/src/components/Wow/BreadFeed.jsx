@@ -1,9 +1,9 @@
-// 블립 앱 · 첫 화면 = 인스타그램처럼 (스토리 + 피드)
+// 블립 · 첫 화면 = 사파리처럼 (위 url 주소창 + 피드) — 스토리 줄은 뺌 (2026-12-11)
 // 피드의 첫 글 = 다인이 만든 앱 '전세계 빵서관'의 완성본. 캐러셀 3장 (지도 · 빵 평가 · 빵 여권)
 // '내 데이터로 보기' → 같은 앱, 데이터만 내 것으로
 import { useRef, useState } from 'react';
 import { DOTS, MW, MH, px, py } from '../Make/makeData';
-import { APP, CRIT, DAIN, ME, OTHERS, LENSES, critOf } from './breadData';
+import { APP, CRIT, DAIN, ME, OTHERS, critOf } from './breadData';
 import { placeOf, postsOf, tagOf } from './socialData';
 import FurniturePost from './FurniturePost';
 import KoPost from './KoPost';
@@ -152,9 +152,9 @@ export function Carousel({ render, labels = PAGES, start = 0, className = '', bu
 const Heart = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>;
 export const RemixIc = ({ s = 23 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11.5V8a3 3 0 0 1 3-3h8.5l2 2" /><path d="M18.5 2.8V7h-4" /><path d="M19 12.5V16a3 3 0 0 1-3 3H7.5l-2-2" /><path d="M5.5 21.2V17h4" /><path d="M12 9v6M9 12h6" /></svg>;
 const Mark = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg>;
-const Dm = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" /><path d="m7.5 13.5 3-3 2.5 2 3.5-3.5" /></svg>;
-
-const Cam = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.5" /></svg>;
+/* 사파리 주소창 아이콘 — Wow.jsx의 것과 같은 모양 (순환 import를 피하려고 여기 둠) */
+const UrlLock = () => <svg viewBox="0 0 12 14" width="11" height="13" fill="currentColor"><path d="M3 6V4.3a3 3 0 0 1 6 0V6h.6c.8 0 1.4.6 1.4 1.4v5.2c0 .8-.6 1.4-1.4 1.4H2.4C1.6 14 1 13.4 1 12.6V7.4C1 6.6 1.6 6 2.4 6zm1.4 0h3.2V4.3a1.6 1.6 0 0 0-3.2 0z" /></svg>;
+const UrlReload = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95" /><path d="M19 4v4h-4" /></svg>;
 const Home = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor"><path d="M12 3 3 10v11h6v-6h6v6h6V10z" /></svg>;
 const Search = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
 const Plus = () => <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></svg>;
@@ -183,24 +183,20 @@ function keepSaved(id, on) {
   } catch { /* 저장 못 해도 됨 */ }
 }
 
-export function Feed({ onMessages, onRemix, onToast, onProfile }) {
+export function Feed({ onRemix, onToast, onProfile }) {
   const [saved, setSaved] = useState([]);
   const [tag, setTag] = useState(null); // 빵 여권 도장 → 해시태그 게시물
   const tools = { saved, onRemix, onSave: id => { const on = saved.includes(id); setSaved(s => on ? s.filter(x => x !== id) : [...s, id]); keepSaved(id, !on); onToast?.(on ? '저장을 취소했어요' : '저장했어요 · 버전 2 만들기의 재료에 떠요'); } };
   return (
     <div className="bf-feed">
       {tag && <TagPage p={tag} onBack={() => setTag(null)} />}
-      <header className="bf-top" hidden={!!tag}><span><Cam /></span><b className="bf-logo">Blip</b><span><Heart /><button onClick={onMessages} aria-label="메시지"><Dm /></button></span></header>
+      {/* 사파리처럼: 문서 화면(wow-url)과 같은 주소창 */}
+      <header className="wow-url bf-url" hidden={!!tag}>
+        <span className="wow-aa"><small>가</small>가</span>
+        <span className="wow-addr"><UrlLock />blip.app</span>
+        <UrlReload />
+      </header>
       <div className="bf-body" hidden={!!tag}>
-        <div className="bf-stories">
-          {LENSES.map(s => (
-            <div key={s.n} className={`bf-story${s.all ? ' all' : ''}`} onClick={s.n === APP.maker ? onProfile : undefined} style={s.n === APP.maker ? { cursor: 'pointer' } : undefined}>
-              <span className="bf-ring"><span>{s.e}</span></span>
-              <small>{s.n}</small>
-            </div>
-          ))}
-        </div>
-
         <BreadPost tools={tools} onProfile={onProfile} onTag={setTag} />
 
         <KoPost />

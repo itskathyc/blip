@@ -10,12 +10,32 @@ import {
   fix, fixOwn, flagQ, flagL, choose, setTitleDraft, pickTitle, touched, tendencies, coverList,
   visible, view, connect, cut, removeNode, setOwnVal, microOn, linked, addStage, startWork, qTitle, setQTitle, removeQ, addQ, setExtra, removeExtra, qOpts, setSrc, uncollect, ruleTest, dropGather, DRAG_T, pasteGather, QX, pickFact, addFact, setDur, setSpeed, speedDone, people, toggleAud, pinPerson, newPerson, openTarget, focusWho, addTrait, removeTrait, pending, cards, confirmAud, confirmStage, cancelStage, chatOf, sayChat, purText, removeCareQ, addCareQ, toggleCareOwn, removeCareOwn, toggleConn, setNodeSize, untouched, linkCard, simToggle, simNew, simRate, simHarnessAdd, simHarnessToggle, simHarnessRemove, simRun, MAKE_MODES, setMake,   toggleDesign, setShape, ASSETS, elName, layRemove, layAdd, layLabel, layLink, layUnlink, layMoveLink, layMoveFrame, layAddFrame, layRemoveFrame, layRenameFrame, layResizeFrame, runBrief, briefAtt, setBriefDraft, briefReady, reflow, matChanged, ackReflow, gcolAdd, gcolRemove, addMineData, laySize, layPlace, layRecEl, setComm, commPick, audName, setMapApp, setSwap, toggleRsel, addRule, toggleRule, removeRule, widenRule, ruledOut, ruleUnknown, toneOf, toggleSlot, setFeed,
 } from './store';
+import { setCtxSteps } from './store';
 import { FORM, REASONS, BREAD, DOTS, MW, MH, px, py, DIGS, CLIPS, FACES, CONNS, GATHER_GROUPS, SCOPET, MAP_APPS, SLOTS, RULE_HINTS, STUDY } from './makeData';
 import { AppPage } from '../Wow/BreadFeed';
 import { DAIN, ME, OTHERS } from '../Wow/breadData';
+import { Timeline } from '../Home/StepView';
 import './Make.css';
 
 const commit = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); fn(e.currentTarget.value); if (e.currentTarget.tagName === 'INPUT') e.currentTarget.value = ''; } };
+
+/* [00 맥락] 칸 — 맥락 확인에서 넘어온 걸음들. 여기서도 펼쳐 보고 · 빼고 · 사이 ＋에서 살릴 수 있음 (추후 수정) */
+function CtxSlot({ M }) {
+  const c = M.ctx;
+  if (!c.steps.length) return (
+    <section className="mk-slot mk-ctxslot mk-ctxempty" style={{ '--c': '#2b2a27' }}>
+      <header><b>맥락</b><span className="mk-sub">아직 이 목적과 닿는 히스토리가 없어요</span></header>
+      <p className="mk-sub mk-ctxnote">“{c.guess}” — 만들면서 쌓이는 걸음이 여기에 남아요.</p>
+    </section>
+  );
+  return (
+    <section className="mk-slot mk-ctxslot" style={{ '--c': '#2b2a27' }}>
+      <header><b>맥락</b><span className="mk-sub">{c.t} · 시연 데이터 — 걸음을 누르면 그때 본 콘텐츠가 펼쳐져요</span></header>
+      <Timeline steps={c.steps} extras={c.extras || []} flowLen={c.flowLen} onChange={setCtxSteps} />
+      <p className="mk-sub mk-ctxnote">{c.declared ? `선언 “${c.guess}”의 바탕이 된 걸음들이에요` : `짐작한 목적 “${c.guess}”는 이 걸음들에서 나왔어요`}</p>
+    </section>
+  );
+}
 
 function Brief() {
   return <span className="mk-brief">{brief().map(([k, n, t]) => (k === 'topic' ? <b key={k}> {t}. </b> : <mark key={k}>{n && <i>{n}</i>}{t}</mark>))}</span>;
@@ -1381,9 +1401,9 @@ function GatherTree({ M, g, st, editable }) {
           return (
             <div key={gr.id} className="mk-gt-col">
               <div className="mk-gt-top">
-                <button className={'mk-gt-g ' + gs + (on && !gr.one ? ' on' : '') + (gr.one ? ' one' : '') + (gr.one && !kids.length ? ' gone' : '')} onClick={() => { const L = gr.maps ? 'maps' : gr.ask ? 'web' : null; if (L) setSrc(M.src === L ? null : L); else if (!gr.one && !gr.conn) tg(gr.id); }}
+                <button className={'mk-gt-g ' + gs + (on && !gr.one ? ' on' : '') + (gr.one ? ' one' : '') + (gr.one && !kids.length ? ' gone' : '')} onClick={() => { if (gr.ask) { dispatchEvent(new CustomEvent('blip:websurf')); return; } /* 웹 서핑 = 브라우저(글래스)가 위에 뜸 — Root가 받음 */ const L = gr.maps ? 'maps' : null; if (L) setSrc(M.src === L ? null : L); else if (!gr.one && !gr.conn) tg(gr.id); }}
                   onContextMenu={gr.id === 'mine' ? e => { e.preventDefault(); e.stopPropagation(); const r = wrap.current.getBoundingClientRect(); setDmenu({ x: e.clientX - r.left, y: e.clientY - r.top + 8, adding: false }); } : undefined} aria-expanded={gr.one || gr.maps || gr.ask || gr.conn ? undefined : on}>
-                  <i>{gr.e}</i><b>{gr.t}</b>{!gr.one && <em>{gr.conn ? '연결됨' : gr.maps ? MAP_APPS.find(m => m.id === M.mapApp)?.n : gr.ask ? '웹' : gr.make ? M.collect.filter(c => ['gen', 'vid', 'fn'].includes(c.kind)).length : kids.length}</em>}
+                  <i>{gr.e}</i><b>{gr.t}</b>{!gr.one && <em>{gr.conn ? '연결됨' : gr.maps ? MAP_APPS.find(m => m.id === M.mapApp)?.n : gr.ask ? '브라우저' : gr.make ? M.collect.filter(c => ['gen', 'vid', 'fn'].includes(c.kind)).length : kids.length}</em>}
                   {editable && !gr.one && <span className="cx" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); gcolRemove(gr.id); }} aria-label={gr.t + ' 묶음 빼기'} title="이 묶음 빼기">×</span>}
                   {gr.one && kids.length > 0 && editable && <span className="x" role="button" tabIndex={0} onClick={e => { e.stopPropagation(); removeNode('gather', gr.one); }} aria-label={gr.t + ' 빼기'} title="빼기">−</span>}
                   {gs === 'run' && <span className="mk-spin" />}{gs === 'done' && <span className="ok">✓</span>}
@@ -1575,6 +1595,7 @@ export default function MakeBoard({ contents, nav }) {
 
   /* 아래: 고른 칸 (길게 열림) */
   const slot = () => {
+    if (selId === 'ctx') return <CtxSlot M={M} />;
     if (selId === 'purpose') return (
       <section className="mk-slot" style={{ '--c': '#2b2a27' }}>
         {M.phase === 'planrun' ? <div className="mk-ghost lines">{[80, 64].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div> : <PurposeEdit M={M} />}
@@ -1648,7 +1669,7 @@ export default function MakeBoard({ contents, nav }) {
         )}
         {plan && nav && (
           <nav className={'mk22-nav' + (M.brief?.done ? '' : ' gray') + (M.brief?.busy ? ' busy' : '')}>
-            {covers.filter(c => c.id === 'purpose' || c.on).map((c, i) => {
+            {covers.filter(c => c.id === 'ctx' || c.id === 'purpose' || c.on).map((c, i) => {
               const idx = covers.findIndex(x => x.id === c.id), on = !hist && selId === c.id;
               return <Fragment key={c.id}>
                 {i > 0 && <i className="sep" />}
@@ -1685,7 +1706,7 @@ export default function MakeBoard({ contents, nav }) {
         {blank.open && <div className="mk-blank-pop" onPointerDown={e => e.stopPropagation()}><RuleAsk where={blank.where} M={M} onDone={() => setBlank(null)} /></div>}
       </div>}
       {(() => {
-        const body = nav && hist ? null : plan && selId !== 'purpose' && !M.brief?.done
+        const body = nav && hist ? null : plan && selId !== 'purpose' && selId !== 'ctx' && !M.brief?.done
           ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '목적에서 제목과 의도를 적고 실행하면 열려요'}</span></div>
           : slot();
         return body; // 2-2: 재료/도구 패널은 뺌 — 재료에선 오른쪽 반이 디깅 화면 (App)

@@ -38,7 +38,7 @@ const BRANDS = [
   [/엑스박스|윈도우/, '마이크로소프트', 'MSFT'],
 ];
 
-export default function Glass() {
+export default function Glass({ onExit }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [box, setBox] = useState(null); // 빈칸 사각형
@@ -202,6 +202,7 @@ export default function Glass() {
   return (
     <div className={'g4 win' + (page === 'gg' ? ' dark' : '')} ref={ref} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="g4-bar">
+        {onExit && <button className="g4-exit" onClick={onExit} title="만들기 흐름으로 돌아가기">✕ 만들기로</button>}
         <button className="g4-nav" aria-label="뒤로" disabled={!page} onClick={back}><svg viewBox="0 0 16 16" width="15"><path d="M10.5 3 5.5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         <button className="g4-nav" aria-label="앞으로" disabled><svg viewBox="0 0 16 16" width="15"><path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         <button className={'g4-nav' + (spin ? ' spin' : '')} aria-label="새로고침" onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 700); }}>

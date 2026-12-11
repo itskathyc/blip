@@ -1,19 +1,9 @@
 /* 블립 앱 · 인스타그램 같은 첫 화면 + 전세계 빵서관 */
 .bf-feed, .bf-app { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; }
-.bf-top { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-.bf-logo { font-size: 24px; font-weight: 800; letter-spacing: -1px; }
-.bf-top > span { flex: 1; display: flex; gap: 16px; align-items: center; } .bf-top > span:last-child { justify-content: flex-end; }
-.bf-top button { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: grid; }
+/* 맨 위 = 사파리 주소창 (.wow-url 재사용) — 피드 쪽 보정만 여기에 */
+.bf-url { margin-top: 8px; }
+.bf-url[hidden] { display: none; }
 .bf-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
-
-.bf-stories { display: flex; gap: 12px; overflow-x: auto; padding: 6px 12px 12px; border-bottom: 1px solid #efefef; scrollbar-width: none; }
-.bf-story { flex: none; width: 60px; display: grid; justify-items: center; gap: 4px; }
-.bf-story .bf-ring { position: relative; width: 56px; height: 56px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf); }
-.bf-story.all .bf-ring { background: #111; }
-.bf-story.all .bf-ring > span { background: #fff; font-weight: 800; font-size: 17px; letter-spacing: -.5px; }
-.bf-story .bf-ring > span { width: 100%; height: 100%; border-radius: 50%; background: #f4f1ea; box-shadow: 0 0 0 2.5px #fff; display: grid; place-items: center; font-size: 24px; }
-.bf-story .bf-ring i { position: absolute; right: -1px; bottom: -1px; width: 20px; height: 20px; border-radius: 50%; background: #0095f6; color: #fff; font-style: normal; font-weight: 700; font-size: 15px; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
-.bf-story small { font-size: 11px; max-width: 66px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #262626; }
 
 .bf-post { border-bottom: 1px solid #efefef; padding-bottom: 10px; }
 .bf-post-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
@@ -93,8 +83,8 @@
 .bf-me { width: 26px; height: 26px; border-radius: 50%; background: #f4f1ea; display: grid; place-items: center; font-size: 15px; box-shadow: 0 0 0 1.5px #111; }
 
 /* 스크롤 표시 없애기 — 피드 · 앱 한 장 · 렌즈 줄 */
-.bf-body, .bf-scroll, .bf-stories, .bf-track { scrollbar-width: none; }
-.bf-body::-webkit-scrollbar, .bf-scroll::-webkit-scrollbar, .bf-stories::-webkit-scrollbar { display: none; }
+.bf-body, .bf-scroll, .bf-track { scrollbar-width: none; }
+.bf-body::-webkit-scrollbar, .bf-scroll::-webkit-scrollbar { display: none; }
 
 /* 레이어 슬라이더 — 버전 2 왼쪽 슬라이더처럼 겹친 책장 + 그림자 */
 .bf-layers { position: relative; height: 92px; margin-top: 6px; perspective: 520px; touch-action: none; cursor: grab; user-select: none; }

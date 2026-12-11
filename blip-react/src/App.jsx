@@ -17,7 +17,6 @@ import { isMapShop, MAPSHOP_APP } from './data/mapShop';
 import CardHead from './components/Viewer/CardHead';
 import AskModal from './components/Import/AskModal';
 import HowTo from './components/HowTo/HowTo';
-import Trail from './components/Trail/Trail';
 import WorkHistory from './components/WorkHistory/WorkHistory';
 import { isWorldMap, experiencePieces } from './data/worldmap';
 import { expApp, expId } from './data/experiences';
@@ -114,39 +113,7 @@ const stem = q => q
 const SHAPE_LABEL = { rect: '사각형', frame: '프레임', line: '선', arrow: '화살표', ellipse: '원', polygon: '다각형', star: '별', pen: '펜', pencil: '연필' };
 
 // variant 'A' (/1): 위 띠 = 블립과 실시간으로 주고받는 얇은 띠(FlowStrip) + 히스토리 전경(.blip). 없으면 기존 Finder 띠
-// 히스토리 (2026-11-30): 맨 위 줄을 없앰. 평소엔 왼쪽 위 작은 시계 하나 — 누르거나 ⌘Y = 왼쪽에서 시트가 열림 (포토샵 히스토리 패널처럼 볼 때만)
-//   트레일은 늘 마운트 (닫혀 있어도 기록은 쌓임). 닫혀 있는 동안 새 기록이 생기면 시계에 점 하나
-function HistBar() {
-  const [open, setOpen] = useState(false);
-  const [fresh, setFresh] = useState(false);
-  const sheet = useRef(null);
-  const openRef = useRef(false);
-  openRef.current = open;
-  useEffect(() => {
-    const key = e => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); setOpen(o => !o); setFresh(false); }
-      else if (e.key === 'Escape' && openRef.current) setOpen(false);
-    };
-    const out = e => { if (openRef.current && !sheet.current?.contains(e.target) && !e.target.closest?.('.hb-clock, .tr-menu, .fm, [role="menu"]')) setOpen(false); };
-    // 트레일이 바뀌면(클릭 · 하이라이트 · 행동 무엇이든) 닫혀 있는 동안엔 시계에 점
-    const mo = new MutationObserver(() => { if (!openRef.current) setFresh(true); });
-    if (sheet.current) mo.observe(sheet.current.querySelector('.hb-sheet-body'), { childList: true, subtree: true, characterData: true });
-    addEventListener('keydown', key); addEventListener('pointerdown', out, true);
-    return () => { mo.disconnect(); removeEventListener('keydown', key); removeEventListener('pointerdown', out, true); };
-  }, []);
-  return (
-    <>
-      <button className={'hb-clock' + (open ? ' on' : '') + (fresh ? ' fresh' : '')} onClick={() => { setOpen(o => !o); setFresh(false); }}
-        aria-label="히스토리" aria-expanded={open} title="히스토리 (⌘Y)">
-        <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M10 6v4.3l2.8 1.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
-      </button>
-      <aside className={'hb-sheet' + (open ? ' open' : '')} ref={sheet} aria-hidden={!open} aria-label="히스토리">
-        <div className="hb-sheet-h"><b>히스토리</b><button className="hb-x" onClick={() => setOpen(false)} aria-label="닫기">×</button></div>
-        <div className="hb-sheet-body"><Trail /></div>
-      </aside>
-    </>
-  );
-}
+// 왼쪽 위 히스토리 시계(HistBar)는 뺌 (2026-12-11 · 사용자 요청)
 
 export default function App({ variant, handMode = false, flipbook = false, version = 1 }) {
   const A = variant === 'A';
@@ -1671,8 +1638,6 @@ export default function App({ variant, handMode = false, flipbook = false, versi
 
   return (
     <div className="shell">
-      {/* 히스토리: 왼쪽 위 시계 → 왼쪽 시트 (자리를 차지하지 않음) */}
-      {A && <HistBar />}
       {A && !strip && handMode && (
         /* 위 띠를 숨겨도 /hand의 ✋는 남김: 오른쪽 위 구석에 */
         <button className={'hand-float' + (hand ? ' on' : '')} onClick={() => { setHand(h => !h); setPaneFocus(null); }} aria-pressed={hand}

@@ -707,3 +707,13 @@
 .g4f-sl input.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #17181a; box-shadow: 0 1px 4px rgba(20, 22, 28, .3); }
 .g4f-pv { width: 440px; }
 .g4f-pv .g4m-ui { border: 1px solid #ececf0; border-radius: 12px; padding: 12px; width: 100%; background: #fafafb; }
+
+/* ---------- 재료 · 웹 서핑으로 띄울 때 (만들기 흐름 위에 오버레이) ---------- */
+.g4 { z-index: 600; } /* 만들기 흐름(≤95) 위 · ver-bar(900) 아래 */
+.g4-exit {
+  flex: 0 0 auto; margin-right: 2px; height: 30px; padding: 0 12px; border: 0; border-radius: 99px;
+  background: #17181a; color: #fff; font: 700 12px/1 inherit; font-family: inherit; letter-spacing: -.02em;
+  cursor: pointer; white-space: nowrap;
+}
+.g4-exit:hover { background: #000; }
+.g4.win.dark .g4-exit { background: #e8eaed; color: #202124; }

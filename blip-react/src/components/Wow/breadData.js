@@ -118,14 +118,3 @@ export const routeOf = (x, kr) => kr
 
 // 평가 기준 값 (별점에서 만든 가상 값)
 export const critOf = p => [Math.min(100, 40 + p.s * 12), Math.max(20, 95 - p.s * 11), Math.min(100, 30 + p.s * 13 + (p.b.length % 3) * 5)];
-
-// 위 동그라미 = 렌즈 (스토리 아님). 첫 칸 All = 전체보기
-export const LENSES = [
-  { n: '전체보기', e: 'All', all: true },
-  { n: 'dain_bread', e: '🥐' },
-  { n: '지민', e: '🙋‍♀️' },
-  { n: '버터한스푼', e: '🧈' },
-  { n: '필름한조각', e: '🎞️' },
-  { n: '빵순이', e: '🍩' },
-  { n: '엄마', e: '👩' },
-];

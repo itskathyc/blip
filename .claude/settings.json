@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -o /dev/null -w \"5181:%{http_code}\\\\n\" http://localhost:5181/)",
+      "Bash(sort -t: -k3)",
+      "Bash(grep -n \"mk-slot b\\\\|mk-slot .*b {\\\\|mk-slot a, \\\\|mk-slot button\" src/components/Make/Make.css)",
+      "Bash(grep -rn \"^\\\\.on \\\\|^\\\\.on{\\\\|^\\\\.on,\\\\| \\\\.on \\\\?{\" src/ --include=\"*.css\")",
+      "Bash(git add *)"
+    ]
+  }
+}

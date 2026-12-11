@@ -1,8 +1,8 @@
-// 버전 전환 (2026-12-01): 오른쪽 위 1 · 2 · 3 · 4
-// 1 = 기존 디깅/생산 · 2 = 아이패드 홈 → 빈칸선언 '앱만들기' → 만들기 흐름 · 3 · 4 = 자리만
+// 화면 전환 (2026-12-11): 오른쪽 위 생산자(2) · 소비자(3) — 1 · 2-2는 뺌.
+// 브라우저(옛 버전 4)는 버전 2 만들기 흐름의 재료 · '웹 서핑'을 누르면 위에 뜸.
 import { useEffect, useState } from 'react';
 import App from './App.jsx';
-import Home from './components/Home/Home';
+import Start from './components/Home/Start';
 import Wow from './components/Wow/Wow';
 import Glass from './components/Glass/Glass';
 import { useMake, closeMake } from './components/Make/store';
@@ -10,30 +10,37 @@ import './components/Home/Home.css';
 
 const first = () => {
   const q = +new URLSearchParams(location.search).get('v');
-  if ((q >= 1 && q <= 4) || q === 22) return q; // 22 = 버전 2-2
-  try { return +localStorage.getItem('blip.ver') || 1; } catch { return 1; }
+  if (q === 2 || q === 3) return q;
+  try { return +localStorage.getItem('blip.ver') === 3 ? 3 : 2; } catch { return 2; }
 };
 
 export default function Root({ handMode, flipbook }) {
   const [v, setV] = useState(first);
+  const [surf, setSurf] = useState(false); // 재료 · 웹 서핑 → 브라우저
   const mk = useMake();
   useEffect(() => { try { localStorage.setItem('blip.ver', String(v)); } catch { /* 저장 못 해도 됨 */ } }, [v]);
+  useEffect(() => {
+    const on = () => setSurf(true);
+    addEventListener('blip:websurf', on);
+    return () => removeEventListener('blip:websurf', on);
+  }, []);
+  useEffect(() => { if (!mk || v !== 2) setSurf(false); }, [mk, v]); // 만들기 흐름을 닫거나 버전을 바꾸면 브라우저도 닫힘
   let body;
-  if ((v === 2 || v === 22) && !mk) body = <Home />;
-  else if (v === 4 && !mk) body = <Glass />;
+  if (v === 2 && !mk) body = <Start />; // 생산자 시작페이지 (12-10 · 안 1)
   else if (v === 3) body = <Wow />;
-  else body = <App key={v} variant="A" handMode={handMode} flipbook={flipbook} version={v === 4 ? 22 : v} />; // 4 = 2-2 복제 (만들기 흐름은 v22 그대로)
+  else body = <App key={v} variant="A" handMode={handMode} flipbook={flipbook} version={v} />;
   return (
     <>
       {body}
-      {(v === 2 || v === 22 || v === 4) && mk && (
-        /* 만들기 흐름 중 홈으로 (왼쪽 위 · 히스토리 시계 옆) */
+      {v === 2 && mk && !surf && (
+        /* 만들기 흐름 중 홈으로 (왼쪽 위) */
         <button className="home-btn" onClick={closeMake} title="홈으로" aria-label="홈으로">
           <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M2.5 7.2 8 2.6l5.5 4.6V13a.8.8 0 0 1-.8.8H9.6V10H6.4v3.8H3.3a.8.8 0 0 1-.8-.8V7.2z" /></svg>
         </button>
       )}
-      <div className="ver-bar" role="group" aria-label="버전">
-        {[1, 2, 22, 3, 4].map(n => <button key={n} className={v === n ? 'on' : ''} onClick={() => setV(n)} aria-pressed={v === n} title={{ 1: '디깅 · 생산', 2: '홈 → 만들기 흐름', 22: '2-2 · 위 네비바 (목적 · 재료 · 결과 · HISTORY) · 화면 전체', 3: 'wow · 맥락 숨기기', 4: '브라우저 홈 · 글래시 (2-2 복제)' }[n]}>{n === 22 ? '2-2' : n}</button>)}
+      {surf && <Glass onExit={() => setSurf(false)} />}
+      <div className="ver-bar" role="group" aria-label="화면">
+        {[[2, '생산자', '홈 → 만들기 흐름 (재료 · 웹 서핑 → 브라우저)'], [3, '소비자', 'wow · 맥락 숨기기']].map(([n, t, tip]) => <button key={n} className={v === n ? 'on' : ''} onClick={() => setV(n)} aria-pressed={v === n} title={tip}>{t}</button>)}
       </div>
     </>
   );
