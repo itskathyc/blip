@@ -3,6 +3,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SITE, MARK_TXT, insertExtra } from './startData';
 import { GenCard } from './MatGen';
+import { Flight, Stay, Tour, Law, GMap } from './TripViews';
+import { useFd, GiftScreen } from './FilterStudio';
+import { Kurly, YtList } from './NextViews';
 const Ig = v => (
   <div className="g5v-ig">
     <header className="g5v-h"><span className="g5v-ava">{v.ava}</span><b>{v.who}</b>{v.reel && <em>릴스</em>}<i>⋯</i></header>
@@ -170,6 +173,8 @@ const KK = { m: {}, ls: new Set() };
 const kkSub = f => { KK.ls.add(f); return () => KK.ls.delete(f); };
 const kkSend = (room, t) => { KK.m = { ...KK.m, [room]: [...(KK.m[room] || []), { t, at: Date.now() }] }; KK.ls.forEach(f => f()); };
 const KK_EMPTY = [];
+// 모든 방에서 내가 친 글 {방: [{t, at}]} — 첫 화면이 '단톡방에 쓴 말'을 다른 걸음의 +1 알림으로 이어 줌 (12-16)
+export const useChatSent = () => useSyncExternalStore(kkSub, () => KK.m);
 // 방 하나의 '내가 친 글' — 첫 화면은 원래 대화가 스크롤 없이 다 보이는 높이로, 보낸 뒤엔 대화 목록만 맨 아래로
 function useChatRoom(key) {
   const sent = useSyncExternalStore(kkSub, () => KK.m[key] || KK_EMPTY);
@@ -252,13 +257,22 @@ const GCal = ({ date, items }) => (
 );
 const GSheet = ({ title, cols, rows, onEdit, xls, foot, ...v }) => { // xls = 엑셀 연결 (12-15) · foot = 아래 합계 줄
   const [at, setAt] = useState(null);
+  // 에이전트가 이 표를 '보는' 자리 (12-16): blip:agentlook {col, rows} → 그 칸들을 잠시 하이라이트
+  const [look, setLook] = useState(null);
+  useEffect(() => {
+    let t;
+    const on = e => { setLook(e.detail); clearTimeout(t); t = setTimeout(() => setLook(null), 2600); };
+    addEventListener('blip:agentlook', on);
+    return () => { removeEventListener('blip:agentlook', on); clearTimeout(t); };
+  }, []);
+  const lit = (r, c) => look && c === look.col && look.rows.includes(r);
   const edit = (r, c, t) => { if (rows[r][c] === t) return; onEdit?.({ ...v, k: 'gsheet', xls, foot, title, cols, rows: rows.map((row, i) => (i === r ? row.map((x, j) => (j === c ? t : x)) : row)) }); setAt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })); };
   return (
     <div className="g5v-gs">
       <GH t={title} s={xls ? 'Excel — 여기서 고치면 파일에도 바뀌어요' : 'Google Drive 시트 — 여기서 고치면 거기도 바뀌어요'} badge={at ? `✓ ${xls ? '파일' : 'Drive'} 반영 ${at}` : '연동됨'} logo={xls ? 'X' : 'G'} />
       <table className="g5v-gt">
-        <thead><tr><th />{cols.map(c => <th key={c}>{c}</th>)}</tr></thead>
-        <tbody>{rows.map((row, r) => <tr key={r}><td className="g5v-gn">{r + 1}</td>{row.map((x, c) => <td key={c} contentEditable={!!onEdit} suppressContentEditableWarning spellCheck="false" onBlur={e => edit(r, c, e.currentTarget.textContent.trim())}>{x}</td>)}</tr>)}</tbody>
+        <thead><tr><th />{cols.map((c, j) => <th key={c} className={look && j === look.col ? 'g5v-glook' : undefined}>{c}</th>)}</tr></thead>
+        <tbody>{rows.map((row, r) => <tr key={r}><td className="g5v-gn">{r + 1}</td>{row.map((x, c) => <td key={c} className={lit(r, c) ? 'g5v-glook' : undefined} style={lit(r, c) ? { animationDelay: look.rows.indexOf(r) * 0.12 + 's' } : undefined} contentEditable={!!onEdit} suppressContentEditableWarning spellCheck="false" onBlur={e => edit(r, c, e.currentTarget.textContent.trim())}>{x}</td>)}</tr>)}</tbody>
       </table>
       <small className="g5v-gfoot">{foot || `참석 ${rows.filter(r => r[1] === '참석').length}명 · 미정 ${rows.filter(r => r[1] === '미정').length}명 · 회비 ${rows.filter(r => r[2]).length}명 완료`}</small>
     </div>
@@ -362,9 +376,72 @@ const won = n => n.toLocaleString('ko-KR');
 // 블립 필터(가격 범위) 판정 — 옵션마다 값이 다르면 한 값으로 못 정함 → 'unk'(판정불가)
 export const cpJudge = (it, lens) => (it.opt ? 'unk' : it.p >= (lens.min ?? -Infinity) && it.p <= (lens.max ?? Infinity) ? 'in' : 'out');
 export const cpShown = (items, lens) => (!lens ? items : items.filter(it => { const j = cpJudge(it, lens); return j === 'in' || (j === 'unk' && lens.unk); }));
-export const Coupang = ({ q = '파티음식', picks = [], onPick, onEdit, lens, ...v }) => {
+/* 상품 상세 (12-16): 목록에서 상품을 누르면 실제 쿠팡처럼 상세로 — 원래 버튼은 찜 · 구매하기뿐, '선물하기 버튼 추가' 필터가 걸리면 그 옆에 선물하기가 새로 생김 */
+const CpDetail = ({ it, gift, giftNow, onBack }) => {
+  const [qty, setQty] = useState(1);
+  const [liked, setLiked] = useState(false);
+  const [done, setDone] = useState('');
+  const fd = useFd('f-gift'); // 필터 설계대로 — 버튼 모양 · 위치 · 누르면 뜨는 화면 · 채울 정보
+  const [sheet, setSheetRaw] = useState(giftNow ? 1 : 0); // 0 없음 · 1 선물 보내기 · 2 완료
+  const root = useRef(null);
+  const [vp, setVp] = useState(null); // 시트를 지금 보이는 자리에 — 스크롤된 위치 · 높이
+  const setSheet = n => { const sc = root.current?.closest('.g6-vscr'); if (n && sc) setVp({ top: sc.scrollTop - root.current.offsetTop, h: sc.clientHeight }); setSheetRaw(n); };
+  useEffect(() => { if (giftNow) setSheet(1); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [sent, setSent] = useState(null);
+  const gOn = gift && fd && fd.verb === 'insert' && fd.scope === 'shop';
+  const tapGift = () => {
+    if (fd.link.action === 'open') setSheet(1);
+    else if (fd.link.action === 'agent') say(`‘${it.n.split(',')[0]}’ ${fd.el.label} — 받는 사람을 고를까요? 파티 단톡방 사람들 중에서 골라도 돼요.`, `쿠팡 상세 · ${fd.el.label}`);
+    else setDone('선물하기');
+  };
+  const gBtn = k => gOn && fd.part === 'detail' && fd.anchor === k && <button type="button" className={'gift g7-ins ' + fd.el.style} onClick={tapGift}>{fd.el.ico} {fd.el.label}</button>;
+  const onSend = r => { setSent(r); setSheet(2); if (fd.after.agent) say(`${r.to.join(', ') || '받는 사람'}에게 ‘${it.n.split(',')[0]}’ ${r.q}개를 선물로 보냈어요.${fd.blocks.find(x => x.k === 'addr' && x.on)?.src === 'them' ? ' 주소는 받는 사람이 카톡 링크로 입력해요.' : ''}${fd.after.share ? ' 단톡방에 공유할 문구도 만들어 둘게요.' : ''}`, `쿠팡 상세 · ${fd.el.label}`); };
+  const off = it.was ? Math.round((1 - it.p / it.was) * 100) : 0;
+  const say = (t, saw) => dispatchEvent(new CustomEvent('blip:agentsay', { detail: { t, saw } }));
+  return (
+    <div className="g5v-cpd" ref={root}>
+      <div className="g5v-cpcrumb"><button type="button" className="g5v-cpback" onClick={onBack}>‹ 검색결과</button> 식품 › 간편식/냉동식품</div>
+      <div className="g5v-cpdg">
+        <div className="g5v-cpdimg" style={{ background: it.bg }}><img src={`/demo/food/${it.id}.jpg`} alt="" onError={e => e.currentTarget.remove()} /><span>{it.e}</span>{gBtn('photo')}</div>
+        <div className="g5v-cpdi">
+          <h3>{it.n}</h3>{gBtn('title')}
+          <div className="g5v-cps"><span>{'★'.repeat(Math.round(it.star))}</span><small>{won(it.rv)}개 상품평</small></div>
+          <div className="g5v-cpdp">{off > 0 && <div><em>{off}%</em><s>{won(it.was)}원</s></div>}<b>{won(it.p)}<i>원</i></b><small>{it.unit}</small></div>{gBtn('price')}
+          {it.opt && <p className="g5v-cpopt">{it.opt}</p>}
+          <div className="g5v-cpr">{it.rocket === 'fresh' ? <i className="fr">🚀 로켓프레시</i> : <i className="rk">🚀 로켓배송</i>}<span>내일(목) 새벽 도착 보장</span></div>
+          <p className="g5v-cpdm">최대 {won(Math.round(it.p * qty * .01 / 10) * 10)}원 적립 · 무료배송</p>
+          <div className="g5v-cpdq"><button type="button" onClick={() => setQty(n => Math.max(1, n - 1))}>−</button><b>{qty}</b><button type="button" onClick={() => setQty(n => n + 1)}>＋</button><span>총 {won(it.p * qty)}원</span></div>
+          <div className={'g5v-cpdb' + (gOn && fd.anchor === 'buy' && fd.pos === 'below' ? ' wrap' : '')}>
+            {fd?.pos === 'left' && gBtn('buy')}
+            <button type="button" className={'like' + (liked ? ' on' : '')} onClick={() => setLiked(l => !l)} aria-label="찜">{liked ? '♥' : '♡'}<small>찜</small></button>
+            <button type="button" className="buy" onClick={() => setDone('구매하기')}>구매하기</button>
+            {fd?.pos !== 'left' && gBtn('buy')}
+          </div>
+          {done && <p className="g5v-cpdok">{done === '구매하기' ? `주문서로 이동 — ${qty}개 · ${won(it.p * qty)}원` : '받는 사람 선택으로 이동 — 카카오톡 친구에게 보내기'}</p>}
+        </div>
+      </div>
+      {sheet > 0 && (
+        <div className="g5v-cpsheet" style={vp ? { top: Math.max(0, vp.top), height: vp.h, bottom: 'auto' } : undefined} onClick={() => setSheet(0)}>
+          <div className={'in ' + fd.link.motion} onClick={e => e.stopPropagation()}>
+            {sheet === 1 ? <GiftScreen live fd={fd} item={it} qty={qty} onSend={onSend} onClose={() => setSheet(0)} />
+              : <div className="g7-done"><span>✓</span><b>{sent.to.join(', ') || '받는 사람'}에게 보냈어요</b><small>{won(it.p * sent.q)}원 · {sent.q}개</small><button className="g7-again" onClick={() => setSheet(0)}>닫기</button></div>}
+          </div>
+        </div>
+      )}
+      <div className="g5v-cpdt"><span className="on">상품상세</span><span>상품평 ({won(it.rv)})</span><span>상품문의</span><span>배송/교환/반품 안내</span></div>
+      <div className="g5v-cpdx" style={{ background: it.bg }}><span>{it.e}</span><p>{it.n}</p></div>
+    </div>
+  );
+};
+export const Coupang = ({ q = '파티음식', picks = [], onPick, onEdit, lens, gift, ...v }) => {
   const pick = onPick || (onEdit ? id => onEdit({ ...v, k: 'cp', q, picks: picks.includes(id) ? picks.filter(x => x !== id) : [...picks, id] }) : null);
+  const [open, setOpen] = useState(null); // 담기 모드가 아닐 땐 상품을 누르면 상세로
+  const [giftNow, setGiftNow] = useState(false);
+  const fd = useFd('f-gift');
+  const listGift = gift && fd && fd.verb === 'insert' && fd.part === 'list';
   const items = cpShown(onPick ? CP_ITEMS : [...CP_ITEMS].sort((a, b) => picks.includes(b.id) - picks.includes(a.id)), lens); // 칸 안에선 담은 것이 먼저
+  const cur = open && CP_ITEMS.find(x => x.id === open);
+  const tap = pick || (id => setOpen(id));
   return (
     <div className="g5v-cp">
       <div className="g5v-cptop"><span>즐겨찾기</span><span>입점신청</span><span className="sp" /><span>로그인</span><span>회원가입</span><span>고객센터</span><span>마이쿠팡 ▾</span><span>장바구니 <b>2</b></span></div>
@@ -375,6 +452,7 @@ export const Coupang = ({ q = '파티음식', picks = [], onPick, onEdit, lens, 
         <span className="g5v-cpic"><i>🔔</i><i>👤</i><i>🛒</i></span>
       </div>
       <nav className="g5v-cpnav">{['로켓배송', '로켓프레시', '로켓직구', '골드박스', '와우회원할인', '이벤트/쿠폰', '기획전', '트래블', '쿠팡플레이'].map(t => <span key={t} className={/로켓|골드/.test(t) ? 'hot' : ''}>{t}</span>)}</nav>
+      {cur ? <CpDetail key={cur.id} it={cur} gift={gift} giftNow={giftNow} onBack={() => { setOpen(null); setGiftNow(false); }} /> : <>
       <div className="g5v-cpcrumb">홈 › <b>‘{q}’</b> 검색결과 <small>총 1,243,120개</small></div>
       <div className="g5v-cpbody">
         <aside className="g5v-cpf">
@@ -387,7 +465,7 @@ export const Coupang = ({ q = '파티음식', picks = [], onPick, onEdit, lens, 
           <div className="g5v-cpsort">{['쿠팡랭킹순', '낮은가격순', '높은가격순', '판매량순', '최신순'].map((t, i) => <span key={t} className={i ? '' : 'on'}>{t}</span>)}<span className="sp" /><span>36개씩 보기 ▾</span></div>
           <ul className="g5v-cpgrid">
             {items.map(it => { const on = picks.includes(it.id), off = it.was ? Math.round((1 - it.p / it.was) * 100) : 0; return (
-              <li key={it.id} className={on ? 'on' : ''} onClick={pick ? () => pick(it.id) : undefined} role={pick ? 'button' : undefined} title={pick ? (on ? '담은 것 — 누르면 빼요' : '누르면 담아요') : undefined}>
+              <li key={it.id} className={on ? 'on' : ''} onClick={() => tap(it.id)} role="button" title={pick ? (on ? '담은 것 — 누르면 빼요' : '누르면 담아요') : undefined}>
                 <div className="g5v-cpimg" style={{ background: it.bg }}><img src={`/demo/food/${it.id}.jpg`} alt="" onError={e => e.currentTarget.remove()} /><span>{it.e}</span>{on && <em>담음 ✓</em>}</div>
                 <p className="g5v-cpn">{it.n}</p>
                 <div className="g5v-cpp">{off > 0 && <><em>{off}%</em><s>{won(it.was)}원</s></>}<b>{won(it.p)}<i>원</i></b></div>
@@ -397,11 +475,12 @@ export const Coupang = ({ q = '파티음식', picks = [], onPick, onEdit, lens, 
                 <div className="g5v-cpr">{it.rocket === 'fresh' ? <i className="fr">🚀 로켓프레시</i> : <i className="rk">🚀 로켓배송</i>}<span>내일(목) 새벽 도착 보장</span></div>
                 <div className="g5v-cps"><span>{'★'.repeat(Math.round(it.star))}</span><small>({won(it.rv)})</small></div>
                 <small className="g5v-cpm">최대 {won(Math.round(it.p * .01 / 10) * 10)}원 적립</small>
+                {listGift && <button type="button" className={'g7-ins sm ' + fd.el.style} onClick={e => { e.stopPropagation(); setGiftNow(true); setOpen(it.id); }}>{fd.el.ico} {fd.el.label}</button>}
               </li>); })}
             {!items.length && <li className="g5v-cpnone">조건에 맞는 상품이 없습니다</li>}
           </ul>
         </div>
-      </div>
+      </div></>}
     </div>
   );
 };
@@ -414,7 +493,24 @@ const Bank = ({ bank, name, acct, bal, tx, members, paid }) => (
     <div className="g5v-bktx">{tx.map(([d, t, a]) => <div key={d + t} className={/^-/.test(a) ? 'out' : /^\+/.test(a) ? 'in' : ''}><small>{d}</small><span>{t}</span><b>{a === '0' ? '' : a + '원'}</b></div>)}</div>
   </div>
 );
-const BODY = { ig: Ig, yt: Yt, nv: Nv, gg: Gg, web: Web, bl: Bl, nvdir: NvDir, gen: Gen, chat: Chat, cal: Cal, memo: Memo, gcal: GCal, gsheet: GSheet, todo: Todo, look: Look, cp: Coupang, bank: Bank };
+/* 화면 캡쳐 그대로 (12-16) — pages = [[이미지…], …]: 한 화면 = 캡쳐 여러 장을 위아래로 이어 붙임 · 스크롤.
+   첫 화면에서 아무 데나 누르면 다음 화면, 다음 화면에선 왼쪽 위 ‹ 로 돌아감 */
+const Shot = ({ pages, host, page = 0, tapTo }) => { // page = 밖(에이전트 · 하위 불릿)이 정한 화면 · tapTo = 누르기로 갈 수 있는 마지막 화면
+  const [pi, setPi] = useState(page);
+  const ref = useRef(null);
+  const go = i => { setPi(i); ref.current?.closest('.g6-vscr, .g5v-crop')?.scrollTo({ top: 0 }); };
+  useEffect(() => { go(page); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  const last = pi >= Math.min(pages.length - 1, tapTo ?? Infinity);
+  return (
+    <div className="g5v-shot" ref={ref}>
+      {pi > 0 && <button className="g5v-shotbk" onClick={() => go(pi - 1)} aria-label="뒤로" title={host}>‹</button>}
+      <div className={'g5v-shotpg' + (last ? '' : ' go')} onClick={last ? undefined : () => go(pi + 1)}>
+        {pages[pi].map(src => <img key={src} src={src} alt="" draggable="false" />)}
+      </div>
+    </div>
+  );
+};
+const BODY = { shot: Shot, ig: Ig, yt: Yt, nv: Nv, gg: Gg, web: Web, bl: Bl, nvdir: NvDir, gen: Gen, chat: Chat, cal: Cal, memo: Memo, gcal: GCal, gsheet: GSheet, todo: Todo, look: Look, cp: Coupang, bank: Bank, fl: Flight, stay: Stay, tour: Tour, law: Law, gm: GMap, ku: Kurly, ytl: YtList };
 
 export default function StepView({ step, onEdit }) { // onEdit(v) = 고칠 수 있는 재구성(시트 · todo)이 바뀐 데이터를 돌려줌
   const v = step.v;
@@ -432,7 +528,11 @@ export default function StepView({ step, onEdit }) { // onEdit(v) = 고칠 수 �
    - 걸음 사이 ＋ = 기본으로 생략된 기록(요약 검정 + 이유 빨강, 살리기)이 먼저,
      그 외는 [웹에서 찾기 · 히스토리 상세 · 재료 생성] — 홈(A′)에선 onSource로 오른쪽 패널이 열리고,
      패널이 없는 자리([00 맥락] 카드)에선 인라인 폴백. 데이터에서 가져오기만, 직접 입력 없음 */
-export function Timeline({ steps, extras = [], flowLen, onChange, around, onSource, pinGap, readOnly, onPick, picked }) {
+export function Timeline({ steps, extras = [], flowLen, onChange, around, onSource, pinGap, readOnly, onPick, picked, tail, nameOf, onRename, badges, subs }) {
+  // 이름 (12-16): nameOf가 있으면 그 이름으로 보임 · onRename이 있으면 우클릭으로 그 자리에서 다시 짓기
+  const [ren, setRen] = useState(null); // 이름 고치는 중인 걸음 id
+  const nm = f => (nameOf ? nameOf(f) : f.a);
+  const commit = (f, t) => { setRen(null); if (t !== nm(f)) onRename(f, t.trim()); };
   const [open, setOpen] = useState(null); // 펼친 걸음 id
   const [gap, setGap] = useState(null); // 연 divider 자리
   const [tab, setTab] = useState(null); // 소스 인라인 폴백([00 맥락] 칸처럼 오른쪽 패널이 없을 때): hist · web · make
@@ -575,18 +675,40 @@ export function Timeline({ steps, extras = [], flowLen, onChange, around, onSour
           <div className={'g5x-st' + (f.dig || f.own ? ' g5x-dig' : '') + (picked === f.id ? ' g5x-pick' : '') + (open === f.id ? ' g5x-op' : '') + (mv === f.id ? ' g5x-mvon' : '')} data-g5i={i}
             onPointerDown={readOnly ? undefined : e => stDown(e, f.id)} title={readOnly || mv ? undefined : '꾹 누르면 순서를 옮길 수 있어요'}>
             <i className={'g5-s g5s-' + f.s} title={SITE[f.s]}>{MARK_TXT[f.s] || ''}</i>
-            <button className="g5x-a" onClick={() => (onPick ? onPick(f) : f.v && setOpen(o => (o === f.id ? null : f.id)))} title={onPick ? '오른쪽에 크게 보기' : f.v ? (open === f.id ? '접기' : '그때 봤던 콘텐츠 펼치기') : undefined}>
-              <b>{(f.dig || f.own) && <em className="g5x-digtag">{f.dig ? '추가 디깅' : '직접 추가'}</em>}{f.a}</b>
+            {ren === f.id ? (
+              <input className="g5x-ren" autoFocus defaultValue={nm(f)} spellCheck="false" aria-label="이름 다시 짓기" onFocus={e => e.currentTarget.select()}
+                onBlur={e => commit(f, e.currentTarget.value)}
+                onKeyDown={e => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setRen(null); }} />
+            ) : (
+            <button className="g5x-a" onClick={() => (onPick ? onPick(f) : f.v && setOpen(o => (o === f.id ? null : f.id)))}
+              onContextMenu={onRename ? e => { e.preventDefault(); setRen(f.id); } : undefined}
+              title={(onPick ? '오른쪽에 크게 보기' : f.v ? (open === f.id ? '접기' : '그때 봤던 콘텐츠 펼치기') : '') + (onRename ? ' · 우클릭하면 이름 다시 짓기' : '') || undefined}>
+              <b>{(f.dig || f.own) && <em className="g5x-digtag">{f.dig ? '추가 디깅' : '직접 추가'}</em>}{f.from && <em className="g5x-digtag g6-from">{f.fromAva} {f.from}</em>}{nm(f)}</b>
               {(f.d || f.r) && <small>{[f.d, f.r].filter(Boolean).join(' · ')}</small>}
               {f.v && !onPick && <i className="g5-chev">{open === f.id ? '▴' : '▾'}</i>}
             </button>
+            )}
+            {badges?.[f.id] && <button className="g5x-badge" onClick={() => { onPick?.(f); badges[f.id].onClick(); }} title={badges[f.id].title}>+{badges[f.id].n || 1}</button>}
             {!readOnly && <button className="g5x-x" onClick={() => onChange(steps.filter(s => s.id !== f.id))} aria-label={f.a + ' 빼기'}>×</button>}
             {!onPick && open === f.id && <StepView step={f} />}
+            {/* 하위 불릿 (12-16): 이 걸음 안에서 더 본 것 — '수진 · 화려한 원피스' · 누르면 그 화면 */}
+            {subs?.[f.id]?.length > 0 && (
+              <ul className="g5x-subs">{subs[f.id].map(x => (
+                <li key={x.id}>{x.editor || (
+                  <button className={x.on ? 'on' : ''} onClick={x.onClick} title={x.onCtx ? '우클릭하면 고쳐요' : undefined}
+                    onContextMenu={x.onCtx ? e => { e.preventDefault(); x.onCtx(); } : undefined}>{x.label}</button>
+                )}</li>
+              ))}</ul>
+            )}
           </div>
         </Fragment>
       ))}
       {!readOnly && <Gap g={steps.length} />}
       {readOnly && <Skipped g={steps.length} />}
+      {/* 마지막 걸음 아래로 선을 이어 다음 걸음 자리 — ──↓── 아래에서 다음 콘텐츠를 부름 (12-16) */}
+      {tail && (
+        <div className="g5x-tail">{tail}</div>
+      )}
     </div>
   );
 }
