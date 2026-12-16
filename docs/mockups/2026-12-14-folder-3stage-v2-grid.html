@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Blip — 생산자2</title>
+<style>
+/* 생산자2 (12-14): 폴더 3단변신 · 그리드 정렬.
+   원칙 — 설명 문구 없음 · 화면에 데모 표기 없음 · 버튼은 한 모양 한 자리 · 글은 가로로 읽힘(세로로 흘러내리지 않음) */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font-family: -apple-system, 'Apple SD Gothic Neo', 'SF Pro Text', sans-serif; color: #1d1d1f; background: #f6f4f0; overflow: hidden; user-select: none; }
+
+.grid { position: fixed; inset: 0; overflow: auto; display: flex; justify-content: center; align-items: center; }
+.gridin { display: grid; grid-template-columns: repeat(3, 248px); gap: 44px 40px; padding: 80px 24px; }
+.cell { position: relative; width: 248px; height: 296px; }
+
+/* ===== 폴더 카드: [미리보기 5/8][제목][긴 create] — 여백 없음 ===== */
+.fo { position: absolute; left: 0; top: 0; width: 248px; height: 296px; cursor: pointer; z-index: 10;
+  transition: width .42s cubic-bezier(.2,1,.25,1), height .42s cubic-bezier(.2,1,.25,1), left .42s cubic-bezier(.2,1,.25,1), top .42s cubic-bezier(.2,1,.25,1), opacity .3s, filter .3s; }
+.fo.lift { z-index: 60; }
+body.focusmode .fo:not(.lift) { opacity: .35; filter: blur(2px) saturate(.8); }
+
+.fo-stack { position: absolute; left: 0; right: 0; top: 0; height: 185px; transition: opacity .2s; }
+.sheet { position: absolute; inset: 0; border-radius: 16px 16px 0 0; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 22px rgba(0,0,0,.1); transition: transform .3s cubic-bezier(.2,1,.3,1); }
+.sheet.bk1 { transform: translate(-7px, -7px) rotate(-1.4deg); background: #f2efe8; }
+.sheet.bk2 { transform: translate(-14px, -13px) rotate(-3deg); background: #e9e5db; }
+.fo:not(.s1):not(.s2):hover .sheet.f { transform: translateY(-4px); }
+.fo:not(.s1):not(.s2):hover .sheet.bk1 { transform: translate(-10px, -10px) rotate(-2.2deg); }
+.fo:not(.s1):not(.s2):hover .sheet.bk2 { transform: translate(-19px, -17px) rotate(-4.2deg); }
+.sheet .inner { position: absolute; inset: 0; }
+.cnt { position: absolute; right: 8px; top: 8px; z-index: 3; font-style: normal; font-size: 10px; font-weight: 800; background: rgba(255,255,255,.94); border-radius: 99px; padding: 2px 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); opacity: 0; transition: opacity .2s; }
+.fo:hover .cnt { opacity: 1; }
+
+.fo-title { position: absolute; left: 0; right: 0; top: 185px; height: 48px; display: flex; align-items: center; padding: 0 16px; background: #1d1d1f; color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; transition: opacity .2s; }
+.fo-title .tt { overflow: hidden; text-overflow: ellipsis; }
+.fo-title input { width: 100%; border: 0; border-bottom: 1.5px solid rgba(255,255,255,.35); background: none; color: #fff; font: 800 13px inherit; padding: 2px 0 4px; outline: none; }
+.fo-title input::placeholder { color: rgba(255,255,255,.4); font-weight: 600; }
+.fo-create { position: absolute; left: 0; right: 0; bottom: 0; height: 63px; border: 0; border-radius: 0 0 16px 16px; background: #fff; color: #1d1d1f; font: 800 13.5px inherit; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 16px 30px rgba(0,0,0,.12); transition: opacity .2s, background .2s; }
+.fo-create:hover { background: #f1eee8; }
+.fo-create .lb, .pill .lb { position: relative; z-index: 2; }
+.fo-create.run, .pill.run { background: transparent !important; box-shadow: none !important; color: #6b6560; cursor: default; }
+.fo-create.ok { background: #1f9d55; color: #fff; }
+.snake { position: absolute; left: 0; pointer-events: none; z-index: 1; overflow: visible; }
+
+/* ===== 2·3단: 패널이 제자리에서 커짐 ===== */
+.fo-panel { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; opacity: 0; pointer-events: none; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 30px 70px rgba(0,0,0,.16); transition: opacity .25s .1s; display: flex; flex-direction: column; }
+.fo.s1, .fo.s2 { cursor: default; }
+.fo.s1 { width: 480px; height: 600px; }
+.fo.s2 { width: 920px; height: 600px; }
+.fo.s1 .fo-stack, .fo.s1 .fo-title, .fo.s1 .fo-create,
+.fo.s2 .fo-stack, .fo.s2 .fo-title, .fo.s2 .fo-create { opacity: 0; pointer-events: none; }
+.fo.s1 .fo-panel, .fo.s2 .fo-panel { opacity: 1; pointer-events: auto; }
+
+.fo-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; border-bottom: 1px solid #f0eee9; }
+.fo-head b { font-size: 14px; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stg { display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #f2f0eb; }
+.stg i { font-style: normal; font-size: 11px; font-weight: 800; color: #8a8782; border-radius: 99px; padding: 5px 11px; cursor: pointer; }
+.stg i.on { background: #fff; color: #1d1d1f; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.fo-x { border: 0; background: #f2f0eb; color: #6b6560; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 12px; }
+.fo-x:hover { background: #1d1d1f; color: #fff; }
+
+/* 몸통 + 바닥 — 좌우 칸이 같은 폭, 버튼은 바닥 한 줄에 같은 모양으로 각 칸 아래 */
+.fo-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; }
+.fo.s2 .fo-body { grid-template-columns: 1fr 1fr; }
+.hist { min-height: 0; overflow-y: auto; padding: 6px 18px; }
+.ctx { display: none; min-height: 0; overflow-y: auto; padding: 14px 20px; border-left: 1px solid #f0eee9; }
+.fo.s2 .ctx { display: block; animation: fadein .3s .1s both; }
+@keyframes fadein { from { opacity: 0; } }
+.foot { display: grid; grid-template-columns: 1fr; border-top: 1px solid #f0eee9; }
+.foot > div { padding: 12px 18px 16px; }
+.pill { position: relative; width: 100%; height: 44px; border: 0; border-radius: 99px; background: #1d1d1f; color: #fff; font: 800 13px inherit; cursor: pointer; white-space: nowrap; }
+.pill:hover { background: #000; }
+.pill.ok { background: #1f9d55 !important; color: #fff; }
+
+/* 히스토리 한 줄 = [마크][제목 · 부제 각 한 줄][썸네일] — 누르면 그 자리에서 크게 */
+.hrow { display: grid; grid-template-columns: 22px 1fr 92px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f4f2ee; cursor: pointer; }
+.hrow:first-child { border-top: 0; }
+.hrow .tx { min-width: 0; }
+.hrow b, .hrow small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hrow b { font-size: 12.5px; font-weight: 700; }
+.hrow small { font-size: 11px; color: #8a8782; margin-top: 3px; }
+.hrow small.why { color: #c0392b; }
+.hrow .th { width: 92px; height: 58px; border-radius: 8px; overflow: hidden; position: relative; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.hrow .th .mini { transform: scale(.37); transform-origin: top left; width: 270%; }
+.hrow.open { grid-template-columns: 22px 1fr; }
+.hrow.open .th { grid-column: 1 / -1; width: 100%; height: auto; }
+.hrow.open .th .mini { transform: none; width: 100%; }
+/* 생략 기록: 기본 숨김 — 그 자리 ＋를 눌러야 보임(흐리게 하지 않음) */
+.hrow.skip { display: none; }
+.hgap.on + .skipg .hrow.skip { display: grid; }
+.hgap { display: flex; align-items: center; gap: 8px; height: 18px; margin: 2px 0 2px 30px; cursor: pointer; }
+.hgap::before, .hgap::after { content: ''; flex: 1; height: 1px; background: #ece9e3; }
+.hgap i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #6b6560; background: #fff; box-shadow: 0 0 0 1px #e2ddd4; opacity: .55; transition: opacity .15s; }
+.hgap:hover i, .hgap.on i { opacity: 1; }
+.mk { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 900; color: #fff; font-style: normal; }
+
+/* 맥락 — 각 줄 한 줄로 */
+.ctx { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; padding: 20px 24px 28px; }
+.ctx h1.it { margin: 0 0 6px; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.035em; }
+.ilines { list-style: none; margin: 0 0 22px; padding: 0; }
+.ilines li { position: relative; display: flex; align-items: center; min-height: 30px; padding-left: 20px; }
+.ilines li::before { content: '•'; position: absolute; left: 3px; font-size: 17px; }
+.ilines li span { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.ilines .x { margin-left: 8px; border: 0; background: none; color: #8e8e93; font-size: 16px; cursor: pointer; opacity: 0; }
+.ilines li:hover .x { opacity: 1; }
+.ilines li.own::before { color: #c7c7cc; }
+.ilines li.own input { border: 0; outline: 0; background: transparent; width: 100%; padding: 0; font: 500 15px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1d1d1f; }
+.ilines li.own input::placeholder { color: #c7c7cc; }
+.ctx h2.sh { margin: 0 0 6px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.ctx h2.sh small { font-size: 11.5px; font-weight: 500; color: #8e8e93; margin-left: 6px; letter-spacing: 0; }
+.ctx p.persona { margin: 0 0 22px; font-size: 14.5px; font-weight: 600; line-height: 1.45; }
+.csteps { list-style: none; margin: 4px 0 22px; padding: 0; border-radius: 14px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1); overflow: hidden; }
+.csteps li { display: grid; grid-template-columns: 18px 20px 1fr; gap: 10px; align-items: center; padding: 11px 14px; }
+.csteps li + li { border-top: .5px solid rgba(0, 0, 0, .1); }
+.csteps .n { font-size: 11.5px; font-weight: 600; color: #8e8e93; text-align: center; }
+.csteps .mk { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 10px; font-weight: 800; }
+.csteps .tx { min-width: 0; }
+.csteps .tx b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csteps .tx small { display: block; font-size: 11.5px; color: #6e6e73; line-height: 1.4; margin-top: 2px; }
+.csteps li.cgap { display: flex; justify-content: center; position: relative; height: 18px; padding: 0; border-top: 0; }
+.csteps li.cgap::before { content: ''; position: absolute; left: 14px; right: 14px; top: 50%; height: .5px; background: rgba(0, 0, 0, .1); }
+.csteps li.cgap + li { border-top: 0; }
+.csteps li.cgap button { position: relative; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2); color: #6e6e73; font-size: 11px; cursor: pointer; opacity: .6; }
+.csteps li.cgap.on button, .csteps li.cgap button:hover { opacity: 1; }
+.csteps li.cskip .tx small { color: #ff3b30; }
+.csteps li.add { background: rgba(0, 122, 255, .06); box-shadow: inset 3px 0 0 #007aff; }
+.csteps .tag { font-style: normal; font-size: 10px; font-weight: 700; color: #007aff; background: rgba(0, 122, 255, .1); border-radius: 5px; padding: 1px 5px; margin-right: 6px; }
+.cdigs li { cursor: pointer; }
+.cdigs li:hover { background: rgba(0, 122, 255, .06); }
+.cdigs .n { color: #007aff; font-size: 13px; }
+.csteps li.digadd { display: flex; padding: 10px 14px; }
+.digadd button { width: 100%; height: 46px; border: 1.5px dashed rgba(0, 0, 0, .14); border-radius: 10px; background: none; color: #8e8e93; font-size: 20px; cursor: pointer; }
+.digadd button:hover { border-color: #007aff; color: #007aff; background: rgba(0, 122, 255, .04); }
+.digadd input { width: 100%; height: 46px; border: 1.5px solid #007aff; border-radius: 10px; outline: 0; padding: 0 14px; font: 500 13.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+
+/* 미니 재구성 (캡쳐 대용) */
+.mini { background: #fff; font-size: 10px; }
+.mini .bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-weight: 800; font-size: 11px; white-space: nowrap; overflow: hidden; }
+.mini .hero { height: 110px; display: grid; place-items: center; font-size: 42px; }
+.mini .cap { padding: 8px 10px; line-height: 1.5; color: #3d3a35; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .cap b { font-weight: 800; }
+.mini .rows { padding: 2px 10px 10px; display: grid; gap: 5px; }
+.mini .rows span { display: flex; justify-content: space-between; gap: 8px; color: #55504a; font-size: 11px; white-space: nowrap; }
+.mini .rows span u { text-decoration: none; color: #8a8782; }
+.mini .yt { position: relative; height: 110px; display: grid; place-items: center; color: #fff; font-size: 38px; }
+.mini .yt i { position: absolute; right: 6px; bottom: 6px; font-style: normal; font-size: 9px; background: rgba(0,0,0,.8); border-radius: 3px; padding: 1px 4px; }
+.mini .g { color: #4285f4; font-weight: 900; font-size: 13px; }
+.mini .res { padding: 4px 10px 10px; display: grid; gap: 6px; line-height: 1.45; color: #55504a; font-size: 11px; }
+.mini .res b { display: block; color: #1a0dab; font-weight: 700; }
+.mini .nv { background: #03c75a; color: #fff; }
+.empty-peek { display: grid; place-items: center; height: 100%; color: #b0aca4; font-size: 12px; background: repeating-linear-gradient(45deg, #faf8f4, #faf8f4 8px, #f1ede5 8px, #f1ede5 16px); }
+
+.menu { position: fixed; z-index: 90; background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 16px 40px rgba(0,0,0,.18); padding: 5px; display: none; }
+.menu button { display: flex; gap: 8px; align-items: center; width: 100%; border: 0; background: none; font: 600 12.5px inherit; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: #1d1d1f; }
+.menu button:hover { background: #f2efe9; }
+.dig { display: grid; gap: 8px; padding: 12px 0; }
+.dig button { display: flex; align-items: center; gap: 10px; border: 1px solid #ebe8e2; background: #fff; border-radius: 12px; padding: 12px 14px; font: 700 12.5px inherit; color: #1d1d1f; cursor: pointer; text-align: left; white-space: nowrap; }
+.dig button small { font-size: 11px; color: #8a8782; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dig button:hover { border-color: #1d1d1f; }
+</style>
+</head>
+<body>
+<div class="menu" id="menu"><button id="mkctx">📁&nbsp; 새 맥락 생성</button></div>
+<div class="grid" id="grid"><div class="gridin" id="gridin"></div></div>
+
+<script>
+/* 데이터: blip-react startData의 루트 3개를 축약해 재구성 (화면엔 표기하지 않음) */
+const MARK = { ig: ['#d6249f', 'ig'], yt: ['#ff0000', '▶'], nv: ['#03c75a', 'N'], gg: ['#4285f4', 'G'], web: ['#6a1b9a', 'W'], bl: ['#111', 'b'], al: ['#8a7a5c', 'A'], gl: ['#b4883c', 'G'] };
+const mini = {
+  ig: d => `<div class="mini"><div class="bar"><span>🖤</span>${d.who}</div><div class="hero" style="background:${d.bg}">${d.img}</div><div class="cap"><b>좋아요 ${d.likes}</b> · ${d.cap}</div></div>`,
+  yt: d => `<div class="mini"><div class="yt" style="background:${d.bg}">${d.img}<i>${d.dur}</i></div><div class="cap"><b>${d.title}</b></div><div class="cap" style="padding-top:0;color:#8a8782">${d.ch} · 조회수 ${d.views}</div></div>`,
+  gg: d => `<div class="mini"><div class="bar"><span class="g">G</span>${d.q}</div><div class="res">${d.res.map(r => `<span><b>${r[0]}</b>${r[1]}</span>`).join('')}</div></div>`,
+  nv: d => `<div class="mini"><div class="bar nv">N &nbsp;${d.q}</div><div class="rows">${(d.rows || []).map(r => `<span>${r[0]}<u>${r[1]}</u></span>`).join('')}</div></div>`,
+  web: d => `<div class="mini"><div class="bar">${d.brand}</div><div class="hero" style="background:${d.bg}">${d.hero}</div><div class="rows">${d.items.map(r => `<span>${r[0]}<u>${r[1]}</u></span>`).join('')}</div></div>`,
+  bl: d => `<div class="mini"><div class="bar">● blip — ${d.title}</div><div class="rows">${d.items.map(r => `<span>${r}</span>`).join('')}</div></div>`,
+};
+const R = [
+  {
+    id: 'hj', t: '한정선 · 판교 현대백화점 루트', pur: '집에서 판교현백 한정선 최적루트 + 사야 하는 메뉴 정리',
+    pool: [
+      { s: 'ig', a: '강민경 인스타그램 — 스케줄 중에 먹고 있는 거', sub: '강민경의 영상을 이번주에 2개 봤어요. 특히 강민경의 식당 영상들을 봤어요.', v: mini.ig({ who: 'kang.minkyung', img: '🥣', bg: 'linear-gradient(160deg,#ece4f6,#d8cef0)', likes: '84,302', cap: '촬영 틈에 블루베리 요거트' }) },
+      { s: 'yt', a: '궤도의 우주과학 짤', why: '3초 이하로 시청, 한정선 맥락과 맞지 않음', v: mini.yt({ title: '무중력에서 요거트는? (쇼츠)', ch: '궤도', views: '-', dur: '0:58', img: '🪐', bg: 'linear-gradient(160deg,#2b3350,#161b2e)' }) },
+      { s: 'yt', a: '체다베이커리 찹쌀떡 먹방', why: '한정선 브랜드가 아님', v: mini.yt({ title: '체다베이커리 찹쌀떡 먹방 — 쫀득 주의', ch: '먹요정', views: '6.2만회', dur: '9:12', img: '🍡', bg: 'linear-gradient(160deg,#5a5244,#332e25)' }) },
+      { s: 'yt', a: '한정선 판교 현대백화점 웨이팅 영상', sub: '체다는 평균적으로 20분 이상이라고 하면 그 곳을 가지 않아요. 한정선은 그 이상이에요.', v: mini.yt({ title: '판교 현백 한정선 웨이팅 실화… 오픈 30분 전 도착', ch: '판교먹보', views: '21만회', dur: '8:42', img: '🏬', bg: 'linear-gradient(160deg,#3a3f4a,#20242c)' }) },
+      { s: 'yt', a: '판교 디저트 브이로그', why: '여러 가게 묶음 영상 — 한정선 부분만 반영', v: mini.yt({ title: '판교 디저트 다 먹어봄 (한정선 · 소운 · 르쁘앙)', ch: '디저트로그', views: '9.8만회', dur: '15:20', img: '🧁', bg: 'linear-gradient(160deg,#5a4a52,#352b31)' }) },
+      { s: 'yt', a: '한정선 블루베리 요거트 먹방', sub: '먹방은 보통 1분 안에 넘기는데, 이 영상은 12:05를 끝까지 봤어요.', v: mini.yt({ title: '한정선 블루베리 요거트 먹방 🫐 바닥까지', ch: '요거트홀릭', views: '48만회', dur: '12:05', img: '🫐', bg: 'linear-gradient(160deg,#4a4458,#2b2736)' }) },
+      { s: 'ig', a: '한정선 공식 계정 — 메뉴 사진', why: '같은 가게 반복 확인 — 대표 걸음만 남김', v: mini.ig({ who: 'hanjungsun.official', img: '🍧', bg: 'linear-gradient(160deg,#f3ece2,#e7dccb)', likes: '3,214', cap: '이번 주 메뉴판 — 블루베리 · 쑥 · 흑임자' }) },
+      { s: 'nv', a: '한정선 판교점 가는 거리 확인', sub: '집에서 출발하면 차로 20분, 회사에서는 버스로 15분이에요.', v: mini.nv({ q: '한정선 현대백화점판교점 길찾기', rows: [['대중교통 15분', '1,650원'], ['자동차 20분', '3.2km'], ['도보 52분', '4,921걸음']] }) },
+      { s: 'nv', a: '현대백화점 판교점 주차 정보', why: '체류 8초 — 보조 정보로 접음', v: mini.nv({ q: '현대백화점 판교점 주차', rows: [['30분 무료 · 구매 시 2시간', ''], ['주말엔 오전 10시 전 입차', '']] }) },
+      { s: 'nv', a: '네이버 지도 — 한정선 후기', sub: '후기에서는 별점보다 품절·웨이팅 얘기를 먼저 봐요. 리뷰 세 개가 다 오픈런을 말해요.', v: mini.nv({ q: '한정선 판교 · ★4.6', rows: [['블루베리 요거트는 오픈런 필수', '★★★★★'], ['웨이팅 50분 · 포장 추천', '★★★★'], ['쑥 요거트도 꼭', '★★★★★']] }) },
+    ],
+    lines: ['한정선 판교점 메뉴추천', '한정선 판교점 가는길'],
+    persona: '줄 서는 건 싫어하지만, 꽂힌 메뉴는 끝까지 확인하는 사람',
+    digs: [
+      { w: '퇴근하고 가시면', t: '회사에서 버스 15분 루트', after: '한정선 판교점 가는 거리 확인', s: 'nv', a: '회사 → 한정선 판교점 버스 루트', r: '퇴근길 기준 — 버스 15분' },
+      { w: '한정 수량이라', t: '10:30 오픈 기준 도착 시각', after: '네이버 지도 — 한정선 후기', s: 'nv', a: '현대백화점 판교점 영업시간 — 10:30 오픈', r: '한정 수량이라 오픈 시각에 맞춰 도착' },
+    ],
+  },
+  {
+    id: 'fu', t: '18평 신혼집 가구쇼핑 루트', pur: '신혼집 가구 최종 후보판',
+    pool: [
+      { s: 'al', a: 'alloso.co.kr — 디딤 · 사티 소파 구경', sub: '12/04 · 거실 소파부터', v: mini.web({ brand: 'ALLOSO', hero: '🛋️', bg: 'linear-gradient(160deg,#efece6,#e2ddd3)', items: [['디딤 3인 소파 · 패브릭', '1,890,000원'], ['사티 소파 · 아이보리', '2,140,000원']] }) },
+      { s: 'gg', a: '3인 소파 폭 실측 가이드 검색', why: '구매 결정과 직접 안 이어져 접음', v: mini.gg({ q: '3인 소파 폭 실측 가이드', res: [['3인 소파 사이즈 고르는 법', '거실 폭 3.6m면 소파 2.2m 상한']] }) },
+      { s: 'gl', a: 'globian.co.kr — 루이스폴센 샹들리에', sub: '12/04 · 50~100만 원만 걸러 둠', v: mini.web({ brand: 'GLOBIAN', hero: '💡', bg: 'linear-gradient(160deg,#efe8dc,#e5d9c4)', items: [['루이스폴센 PH 5', '998,000원'], ['판텔라 250 테이블', '742,000원']] }) },
+      { s: 'al', a: '알로소 쇼룸 위치 확인', why: '다음 날 기록 — 이 루트 밖', v: mini.web({ brand: 'ALLOSO 쇼룸', hero: '📍', bg: 'linear-gradient(160deg,#efece6,#e2ddd3)', items: [['서울 논현 쇼룸', '화–일 10:30–19:00'], ['판교 현백 6층', '']] }) },
+      { s: 'bl', a: '좋아요 5개로 추림', sub: '12/04 · 알로소 2 · 글로비안 3', v: mini.bl({ title: '좋아요 5', items: ['디딤 3인 소파', '사티 소파', 'PH 5 · 판텔라 250 · 아르코'] }) },
+      { s: 'bl', a: '‘18평 신혼집 가구쇼핑’ 모음으로 엮음', sub: '12/04 · 피드에 올림', v: mini.bl({ title: '모음', items: ['디딤 3인 소파', '루이스폴센 PH 5', '판텔라 250'] }) },
+    ],
+
+  },
+  {
+    id: 'nl', t: '네덜란드 여행 계획 루트', pur: '네덜란드 여행 계획',
+    pool: [
+      { s: 'ig', a: '암스테르담 운하 릴스 저장', sub: '11/30 · 4월에 갈 수 있을까', v: mini.ig({ who: 'amsterdam.canals', img: '🛶', bg: 'linear-gradient(160deg,#f3d9b8,#d98f5f)', likes: '52,007', cap: '해 질 녘 운하 — 4월의 암스테르담' }) },
+      { s: 'yt', a: '‘네덜란드 3박 4일’ 브이로그', sub: '11/30', v: mini.yt({ title: '네덜란드 3박 4일 — 암스테르담 · 쿠켄호프', ch: '유럽소도시', views: '102만회', dur: '21:14', img: '🌷', bg: 'linear-gradient(160deg,#4a5a3f,#2c3626)' }) },
+      { s: 'gg', a: '쿠켄호프 튤립 개장 기간 검색', sub: '12/01 · 여행 날짜를 여기에 맞출지', v: mini.gg({ q: '쿠켄호프 튤립 개장 기간', res: [['Keukenhof 공식', '3월 중순~5월 중순 · 예매 필수'], ['튤립 시즌 총정리', '절정은 4월 중순']] }) },
+      { s: 'gg', a: '스히폴 공항 → 시내 기차 노선 확인', sub: '12/01', v: mini.gg({ q: '스히폴 암스테르담 중앙역 기차', res: [['NS 네덜란드 철도', '15~17분 · 10분 간격']] }) },
+      { s: 'gg', a: '암스테르담 4월 날씨 검색', why: '날짜 확정 전 참고용 — 접음', v: mini.gg({ q: '암스테르담 4월 날씨', res: [['기후 평균', '낮 12~14도 · 비 자주']] }) },
+      { s: 'nv', a: '지도에 숙소 후보 3곳 핀', sub: '12/02 · 운하 안쪽이냐 역 근처냐', v: mini.nv({ q: '암스테르담 숙소 후보 · 핀 3', rows: [['카날 하우스 호텔', '운하 안쪽'], ['센트랄 역 앞 호스텔', '역 5분'], ['요르단 지구 아파트', '주방 있음']] }) },
+      { s: 'ig', a: '자전거 투어 릴스 저장', why: '동선과 무관한 저장 — 접음', v: mini.ig({ who: 'bike.amsterdam', img: '🚲', bg: 'linear-gradient(160deg,#d8e4d0,#a8c49a)', likes: '18,440', cap: '자전거로 도는 요르단 지구 골목' }) },
+    ],
+
+  },
+];
+
+const gridin = document.getElementById('gridin');
+const el = h => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstElementChild; };
+const mkRow = p => `
+  <div class="hrow${p.why ? ' skip' : ''}">
+    <i class="mk" style="background:${MARK[p.s][0]}">${MARK[p.s][1]}</i>
+    <span class="tx"><b>${p.a}</b><small class="${p.why ? 'why' : ''}">${p.why ? '블립이 생략 · ' + p.why : p.sub || ''}</small></span>
+    <span class="th">${p.v}</span>
+  </div>`;
+
+/* 생략 기록은 원래 자리(앞뒤 걸음 사이)에 ＋ 하나로만 — 누르면 펼침 */
+const histHTML = pool => {
+  let out = '', i = 0;
+  while (i < pool.length) {
+    if (!pool[i].why) { out += mkRow(pool[i]); i++; continue; }
+    let grp = '';
+    const n0 = i;
+    while (i < pool.length && pool[i].why) grp += mkRow(pool[i++]);
+    out += `<div class="hgap" title="블립이 생략한 기록 ${i - n0}개 보기"><i>＋</i></div><div class="skipg">${grp}</div>`;
+  }
+  return out;
+};
+
+function makeFolder(d) {
+  const f = el(`
+  <div class="fo" id="fo-${d.id}">
+    <span class="fo-stack">
+      <span class="sheet bk2"></span><span class="sheet bk1"></span>
+      <span class="sheet f"><span class="inner"></span><em class="cnt"></em></span>
+    </span>
+    <span class="fo-title"><span class="tt">${d.t}</span></span>
+    <button class="fo-create"><span class="lb">&gt; create</span></button>
+    <div class="fo-panel">
+      <div class="fo-head">
+        <b>${d.t}</b>
+        <div class="stg"><i data-s="0">미리보기</i><i data-s="1" class="on">히스토리</i><i data-s="2">맥락</i></div>
+        <button class="fo-x" title="접기">✕</button>
+      </div>
+      <div class="fo-body">
+        <div class="hist">${histHTML(d.pool)}</div>
+        <div class="ctx"></div>
+      </div>
+      <div class="foot">
+        <div><button class="pill dg"><span class="lb">&gt; create</span></button></div>
+      </div>
+    </div>
+  </div>`);
+  wire(f, d);
+  return f;
+}
+
+/* 소화 = 뱀이 삼키듯: 버튼 크기 그대로, 윤곽이 불룩 밀리고 파일 실루엣이 버튼 안에서 왼→오 */
+const PHASES = ['페르소나 형성중', '히스토리 분석중', '기준으로 소팅중'];
+function digest(btn, pool, onOk) {
+  if (btn.classList.contains('run') || btn.classList.contains('ok') || !pool.length) return;
+  const W = btn.offsetWidth, H = btn.offsetHeight;
+  btn.classList.add('run');
+  const lb = btn.querySelector('.lb');
+  const NS = 'http://www.w3.org/2000/svg', PAD = 22;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'snake');
+  svg.setAttribute('width', W); svg.setAttribute('height', H + PAD * 2);
+  svg.setAttribute('viewBox', `0 ${-PAD} ${W} ${H + PAD * 2}`);
+  svg.style.top = -PAD + 'px';
+  const skin = document.createElementNS(NS, 'path');
+  skin.setAttribute('fill', '#eceae5'); skin.setAttribute('stroke', '#d9d3c7'); skin.setAttribute('stroke-width', '1.5');
+  const food = document.createElementNS(NS, 'rect');
+  food.setAttribute('rx', 7); food.setAttribute('opacity', '.22');
+  svg.appendChild(skin); svg.appendChild(food); btn.prepend(svg);
+  const pill = btn.classList.contains('pill');
+  const rT = pill ? H / 2 : 0, rB = pill ? H / 2 : 16;
+  const t0 = performance.now(), DUR = 2400, SIG = 26;
+  const x0 = Math.max(rT, rB) + 18, x1 = W - Math.max(rT, rB) - 18;
+  const tick = now => {
+    const p = Math.min(1, (now - t0) / DUR), e2 = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const cx = x0 + (x1 - x0) * e2;
+    const amp = 10 * Math.max(0, Math.min(1, p / .12, (1 - p) / .12));
+    const g = x => amp * Math.exp(-((x - cx) ** 2) / (2 * SIG * SIG));
+    let d = `M ${rT} 0 `;
+    for (let x = rT; x <= W - rT; x += 4) d += `L ${x} ${(-g(x)).toFixed(2)} `;
+    d += pill ? `A ${rT} ${rT} 0 0 1 ${W - rT} ${H} ` : `L ${W} 0 L ${W} ${H - rB} A ${rB} ${rB} 0 0 1 ${W - rB} ${H} `;
+    for (let x = W - rB; x >= rB; x -= 4) d += `L ${x} ${(H + g(x)).toFixed(2)} `;
+    d += pill ? `A ${rB} ${rB} 0 0 1 ${rT} 0 Z` : `A ${rB} ${rB} 0 0 1 0 ${H - rB} L 0 0 Z`;
+    skin.setAttribute('d', d);
+    const it = pool[Math.min(pool.length - 1, Math.floor(e2 * pool.length))];
+    food.setAttribute('fill', it ? MARK[it.s][0] : '#999');
+    food.setAttribute('x', (cx - 12).toFixed(1)); food.setAttribute('width', 24);
+    food.setAttribute('y', 5); food.setAttribute('height', H - 10);
+    lb.textContent = PHASES[Math.min(PHASES.length - 1, Math.floor(p * PHASES.length))] + '…'; // 단계 셋 (12-14)
+    if (p < 1) requestAnimationFrame(tick);
+    else { svg.remove(); btn.classList.remove('run'); btn.classList.add('ok'); lb.textContent = '✓ 맥락이 만들어졌어요'; setTimeout(onOk, 650); }
+  };
+  requestAnimationFrame(tick);
+}
+
+function wire(f, d) {
+  let stage = 0, idx = 0;
+  const inner = f.querySelector('.sheet.f .inner'), cnt = f.querySelector('.cnt');
+  const pool = d.pool;
+  const setPeek = () => {
+    inner.innerHTML = pool[idx] ? pool[idx].v : '<div class="empty-peek">아직 기록이 없어요</div>';
+    cnt.textContent = pool.length ? `${idx + 1}/${pool.length}` : '';
+  };
+  setPeek();
+  const setStage = s => {
+    stage = s;
+    f.classList.toggle('s1', s === 1); f.classList.toggle('s2', s === 2);
+    f.classList.toggle('lift', s > 0);
+    document.body.classList.toggle('focusmode', !!document.querySelector('.fo.s1, .fo.s2'));
+    f.querySelectorAll('.stg i').forEach(i => i.classList.toggle('on', +i.dataset.s === s));
+    if (s > 0) { // 셀 기준으로 커지되 화면 밖으로 나가지 않게만 밀어줌
+      const w = s === 2 ? 920 : 480, h = 600, r = f.parentElement.getBoundingClientRect();
+      const dx = Math.min(0, innerWidth - 20 - (r.left + w)) + Math.max(0, 20 - r.left);
+      const dy = Math.min(0, innerHeight - 20 - (r.top + h)) + Math.max(0, 20 - r.top);
+      f.style.left = dx + 'px'; f.style.top = dy + 'px';
+    } else { f.style.left = '0px'; f.style.top = '0px'; }
+  };
+  f.setStage = setStage;
+  /* 맥락 = 생산자 create 뒤 intention 화면과 같은 구성 (12-14):
+     intention(불릿 줄 · 직접 입력) · persona 한 줄 · 맥락(콘텐츠 바로 아래 이유, 생략은 그 자리 ＋) · 추가 디깅 */
+  const lines = (d.lines || [d.pur]).slice();
+  const steps = pool.filter(p => !p.why).map(p => ({ ...p }));
+  const openGap = new Set();
+  let digIn = false;
+  const ctxEl = f.querySelector('.ctx');
+  const render = () => {
+    const kept = steps.filter(x => !x.skipOnly);
+    // 생략 기록 = 원래 순서에서 앞에 있던 남긴 걸음 뒤 자리
+    const gapAt = {};
+    let last = -1;
+    pool.forEach(p => { if (!p.why) { last = kept.findIndex(k => k.a === p.a); } else { (gapAt[last] = gapAt[last] || []).push(p); } });
+    const gapHTML = k => { const xs = gapAt[k]; if (!xs) return ''; const on = openGap.has(k);
+      return `<li class="cgap${on ? ' on' : ''}" data-g="${k}"><button>${on ? '−' : '＋'}</button></li>` + (on ? xs.map(e => `<li class="cskip"><span class="n"></span><i class="mk" style="background:${MARK[e.s][0]}">${MARK[e.s][1]}</i><span class="tx"><b>${e.a}</b><small>블립이 생략 · ${e.why}</small></span></li>`).join('') : ''); };
+    const digs = (d.digs || []).filter(g => !lines.includes(g.t));
+    ctxEl.innerHTML = `
+      <h1 class="it">intention</h1>
+      <ul class="ilines">${lines.map((t, i) => `<li><span>${t}</span><button class="x" data-i="${i}" aria-label="빼기">×</button></li>`).join('')}
+        <li class="own"><input placeholder="직접 의도를 더 넣어주세요" spellcheck="false" aria-label="의도 더 넣기"></li></ul>
+      ${d.persona ? `<h2 class="sh">persona</h2><p class="persona">${d.persona}</p>` : ''}
+      ${kept.length ? `<h2 class="sh">맥락 <small>${kept.length}개를 이 순서로 엮었어요</small></h2>
+      <ol class="csteps">${gapHTML(-1)}${kept.map((x, i) => `<li class="${x.dig || x.own ? 'add' : ''}"><span class="n">${i + 1}</span><i class="mk" style="background:${MARK[x.s][0]}">${MARK[x.s][1]}</i><span class="tx"><b>${x.dig ? '<em class="tag">추가 디깅</em>' : x.own ? '<em class="tag">직접 추가</em>' : ''}${x.a}</b>${x.sub || x.r ? `<small>${x.sub || x.r}</small>` : ''}</span></li>${gapHTML(i)}`).join('')}</ol>` : ''}
+      <h2 class="sh">추가 디깅 <small>누르면 intention과 맥락에 들어가요</small></h2>
+      <ol class="csteps cdigs">${digs.map(g => `<li data-dig="${g.t}"><span class="n">＋</span><i class="mk" style="background:${MARK[g.s][0]}">${MARK[g.s][1]}</i><span class="tx"><b>${g.t}</b><small>${g.r}</small></span></li>`).join('')}
+        <li class="digadd">${digIn ? '<input placeholder="더 디깅할 것을 적어요 · Enter" spellcheck="false" aria-label="직접 추가 디깅">' : '<button aria-label="추가 디깅 직접 넣기">＋</button>'}</li></ol>`;
+  };
+  f.renderCtx = render;
+  render();
+  ctxEl.addEventListener('click', e => {
+    if (e.target.closest('.digadd button')) { digIn = true; render(); ctxEl.querySelector('.digadd input').focus(); return; }
+    const gp = e.target.closest('.cgap'); if (gp) { const k = +gp.dataset.g; openGap.has(k) ? openGap.delete(k) : openGap.add(k); render(); return; }
+    const x = e.target.closest('.ilines .x');
+    if (x) { const t = lines.splice(+x.dataset.i, 1)[0]; const k = steps.findIndex(s => (s.dig || s.own) && s.key === t); if (k >= 0) steps.splice(k, 1); render(); return; }
+    const dg = e.target.closest('[data-dig]');
+    if (dg) {
+      const g = d.digs.find(v => v.t === dg.dataset.dig); lines.push(g.t);
+      const k = steps.findIndex(s => s.a === g.after);
+      steps.splice(k >= 0 ? k + 1 : steps.length, 0, { s: g.s, a: g.a, r: g.r, dig: true, key: g.t });
+      render();
+    }
+  });
+  ctxEl.addEventListener('keydown', e => {
+    const di = e.target.closest('.digadd input');
+    if (di && e.key === 'Escape') { digIn = false; render(); }
+    if (di && e.key === 'Enter' && !e.isComposing && di.value.trim()) {
+      const t = di.value.trim(); lines.push(t); steps.push({ s: 'bl', a: t, r: '직접 추가한 디깅 — 맥락에서 ＋로 채워요', dig: true, key: t });
+      render(); ctxEl.querySelector('.digadd input').focus();
+    }
+    const inp = e.target.closest('.own input');
+    if (inp && e.key === 'Enter' && !e.isComposing && inp.value.trim()) {
+      const t = inp.value.trim(); lines.push(t); steps.push({ s: 'bl', a: t, r: '직접 넣은 의도 — 맥락에서 ＋로 채워요', own: true, key: t });
+      render(); ctxEl.querySelector('.own input').focus();
+    }
+    e.stopPropagation();
+  });
+  const face = f.querySelector('.fo-create'), dg = f.querySelector('.dg');
+  const done = () => {
+    face.classList.add('ok'); face.querySelector('.lb').textContent = '✓ 맥락 열기';
+    dg.classList.add('ok'); dg.querySelector('.lb').textContent = '✓ 맥락이 만들어졌어요';
+    // 생산자2로 앱 안에 떠 있을 땐 → 부모(Root)가 같은 만들기 흐름으로 화면을 바꿈 (12-14)
+    if (window.parent !== window) { setTimeout(() => window.parent.postMessage({ blip: 'create', t: d.t }, '*'), 450); return; }
+    setStage(2);
+    setTimeout(() => { dg.classList.remove('ok'); dg.classList.add('go'); dg.querySelector('.lb').textContent = '> 만들기로'; }, 900);
+  };
+  face.addEventListener('click', e => {
+    e.stopPropagation();
+    if (face.classList.contains('ok')) { setStage(2); return; }
+    if (!pool.length) { setStage(1); return; }
+    digest(face, pool, done);
+  });
+  dg.addEventListener('click', e => {
+    e.stopPropagation();
+    if (dg.classList.contains('ok') || dg.classList.contains('go')) { setStage(2); return; }
+    digest(dg, pool, done);
+  });
+  f.querySelector('.hist').addEventListener('click', e => {
+    const gp = e.target.closest('.hgap');
+    if (gp) { const on = gp.classList.toggle('on'); gp.querySelector('i').textContent = on ? '−' : '＋'; return; }
+    const r = e.target.closest('.hrow'); if (r) r.classList.toggle('open');
+  });
+  f.addEventListener('click', e => {
+    if (e.target.closest('.fo-x')) { setStage(0); return; }
+    const chip = e.target.closest('.stg i'); if (chip) { setStage(+chip.dataset.s); return; }
+    if (stage === 0 && !e.target.closest('input, .fo-create')) setStage(1);
+  });
+  f.addEventListener('wheel', e => {
+    if (stage !== 0 || !pool.length) return;
+    e.preventDefault();
+    idx = Math.max(0, Math.min(pool.length - 1, idx + (e.deltaY > 0 ? 1 : -1)));
+    setPeek();
+  }, { passive: false });
+}
+
+const addCell = f => { const c = el('<div class="cell"></div>'); c.appendChild(f); gridin.appendChild(c); return c; };
+R.forEach(d => addCell(makeFolder(d)));
+
+/* 우클릭 = 새 맥락 생성 (새 폴더 문법) — 그리드 끝 칸에 추가 */
+const menu = document.getElementById('menu');
+let nNew = 0;
+addEventListener('contextmenu', e => {
+  if (e.target.closest('.fo, .menu')) return;
+  e.preventDefault();
+  menu.style.display = 'block'; menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
+});
+addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) menu.style.display = 'none'; });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { menu.style.display = 'none'; document.querySelectorAll('.fo.s1, .fo.s2').forEach(f => f.setStage(0)); }
+});
+document.getElementById('mkctx').addEventListener('click', () => {
+  menu.style.display = 'none';
+  const d = { id: 'new' + (++nNew), t: '', pur: '선언한 문장이 목적이 돼요', pool: [] };
+  const f = makeFolder(d);
+  f.querySelector('.fo-title .tt').outerHTML = '<input placeholder="맥락을 선언하세요" aria-label="새 맥락 이름">';
+  f.querySelector('.fo-create .lb').textContent = '디깅 시작';
+  f.querySelector('.hist').innerHTML = `
+    <div class="dig">
+      <button>🌐 웹에서 찾기<small>보고 있는 화면째로 넣어요</small></button>
+      <button>✦ 재료 생성<small>한 줄로 만들고 같이 다듬어요</small></button>
+      <button>🧭 히스토리 연결<small>나중 기록을 이 맥락에 붙여요</small></button>
+    </div>`;
+  f.querySelector('.foot').style.display = 'none';
+  const cell = addCell(f);
+  cell.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const inp = f.querySelector('input');
+  inp.focus();
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && inp.value.trim()) {
+      const name = inp.value.trim();
+      inp.outerHTML = `<span class="tt">${name}</span>`;
+      f.querySelector('.fo-head b').textContent = name;
+      d.lines = [name]; f.renderCtx();
+    }
+    e.stopPropagation();
+  });
+});
+</script>
+</body>
+</html>

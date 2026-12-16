@@ -10,54 +10,818 @@ import {
   fix, fixOwn, flagQ, flagL, choose, setTitleDraft, pickTitle, touched, tendencies, coverList,
   visible, view, connect, cut, removeNode, setOwnVal, microOn, linked, addStage, startWork, qTitle, setQTitle, removeQ, addQ, setExtra, removeExtra, qOpts, setSrc, uncollect, ruleTest, dropGather, DRAG_T, pasteGather, QX, pickFact, addFact, setDur, setSpeed, speedDone, people, toggleAud, pinPerson, newPerson, openTarget, focusWho, addTrait, removeTrait, pending, cards, confirmAud, confirmStage, cancelStage, chatOf, sayChat, purText, removeCareQ, addCareQ, toggleCareOwn, removeCareOwn, toggleConn, setNodeSize, untouched, linkCard, simToggle, simNew, simRate, simHarnessAdd, simHarnessToggle, simHarnessRemove, simRun, MAKE_MODES, setMake,   toggleDesign, setShape, ASSETS, elName, layRemove, layAdd, layLabel, layLink, layUnlink, layMoveLink, layMoveFrame, layAddFrame, layRemoveFrame, layRenameFrame, layResizeFrame, runBrief, briefAtt, setBriefDraft, briefReady, reflow, matChanged, ackReflow, gcolAdd, gcolRemove, addMineData, laySize, layPlace, layRecEl, setComm, commPick, audName, setMapApp, setSwap, toggleRsel, addRule, toggleRule, removeRule, widenRule, ruledOut, ruleUnknown, toneOf, toggleSlot, setFeed,
 } from './store';
-import { setCtxSteps, openPurpose } from './store';
+import { getMake, openFinal, setCtxFilters, setCtxSteps, setCtxComps, setCtxDetail, publishWeb, openPurpose, closeMake, confirmIntent, purBullets, purSet, purDel, purPush } from './store';
+import CreateBtn from '../Home/CreateBtn';
+import MatGen from '../Home/MatGen';
 import { FORM, REASONS, BREAD, DOTS, MW, MH, px, py, DIGS, CLIPS, FACES, CONNS, GATHER_GROUPS, SCOPET, MAP_APPS, SLOTS, RULE_HINTS, STUDY } from './makeData';
 import { AppPage } from '../Wow/BreadFeed';
 import { DAIN, ME, OTHERS } from '../Wow/breadData';
 import StepView, { Timeline } from '../Home/StepView';
-import WebPane from '../Home/WebPane';
-import { MARK_TXT as G5MARK } from '../Home/startData';
+import LegacyWeb from '../Home/LegacyWeb';
+import WebWin, { BUDGET, SCENES } from './WebWin';
+import FilterDesign from './FilterDesign';
+import { PurBullets } from './MakeLeft';
+import { MARK_TXT as G5MARK, relatedOf } from '../Home/startData';
 import './Make.css';
 
 const commit = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); fn(e.currentTarget.value); if (e.currentTarget.tagName === 'INPUT') e.currentTarget.value = ''; } };
 
-/* [00 맥락] 칸 — 맥락 확인에서 넘어온 걸음들. 여기서도 펼쳐 보고 · 빼고 · 사이 ＋에서 살릴 수 있음 (추후 수정) */
-function CtxSlot({ M }) {
-  const c = M.ctx;
-  const [web, setWeb] = useState(null); // ＋ '웹에서 찾기' → 레거시 웹 오버레이 { g: 넣을 자리 }
-  if (!c.steps.length) return (
-    <section className="mk-slot mk-ctxslot mk-ctxempty" style={{ '--c': '#2b2a27' }}>
-      <header><b>맥락</b><span className="mk-sub">아직 이 목적과 닿는 히스토리가 없어요</span></header>
-      <p className="mk-sub mk-ctxnote">“{c.guess}” — 만들면서 쌓이는 걸음이 여기에 남아요.</p>
-    </section>
-  );
-  const sel = web && web.g > 0 ? c.steps[web.g - 1] : null; // 선택한 맥락 = 넣을 자리 바로 위 걸음
+/* 폴더 위아래에 그대로 보이는 앞뒤 걸음 (12-14) — 폴더에 붙은 걸음만 부제까지, 나머지는 한 줄 */
+function NearRows({ steps, cls }) {
+  if (!steps.length) return null;
   return (
-    <section className="mk-slot mk-ctxslot" style={{ '--c': '#2b2a27' }}>
-      <header><b>맥락</b><span className="mk-sub">{c.t} · 시연 데이터 — 걸음을 누르면 그때 본 콘텐츠가 펼쳐져요</span></header>
-      {web ? (
-        /* ＋ '웹에서 찾기' = 그 자리에서 카드가 열리듯: ▲ 접힌 위 걸음 · 선택한 맥락 · 웹 · ▼ 접힌 아래 걸음 (12-11) */
-        <div className="mk-webwrap">
-          {web.g > 1 && <button className="mk-fold" onClick={() => setWeb(null)} title="누르면 웹을 닫고 다 펼쳐요">▲ 위 걸음 {web.g - 1}개 접힘</button>}
-          {sel && (
-            <div className="g5x-tl">
-              <div className="g5x-st mk-selstep">
-                <i className={'g5-s g5s-' + sel.s}>{G5MARK[sel.s] || ''}</i>
-                <span className="g5x-a"><b>{sel.a}</b>{sel.d && <small>{sel.d}</small>}</span>
-              </div>
+    <div className={'g5x-tl mk-webnear ' + cls}>
+      {steps.map(f => (
+        <div key={f.id} className="g5x-st">
+          <i className={'g5-s g5s-' + f.s}>{G5MARK[f.s] || ''}</i>
+          <span className="g5x-a"><b>{f.a}</b>{(f.d || f.r) && <small>{[f.d, f.r].filter(Boolean).join(' · ')}</small>}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SRC_TABS = [['omit', '생략된 기록'], ['web', '웹에서 찾기'], ['make', '재료 생성']]; // 생략된 기록 = 웹 앞 폴더 탭
+
+/* 맥락 페이지 재설계 (12-15, 청사진이 있을 때): 왼쪽 = 맥락을 '순서 없이' 컴포넌트로 뜯어 놓음 (사장님 문자 · 참석자 정리는 순서가 필요 없음) ·
+   누르면 그 자리에서 위아래로 펼쳐져 데이터를 크게(가로폭은 왼쪽 열에 맞춤) · 오른쪽 = 내가 만든 웹의 레이아웃에 실제 데이터.
+   ＋ = 연동(MCP · 플랫폼: Google 캘린더 — 일정 관리 · Google Drive 시트 — 참석자 명단, 둘 다 내 히스토리에 있음 · 시각적 구현) ·
+   재료 생성(노션식 todo 리스트 — 히스토리에 없어서 만듦 = 실제 데이터를 입히는 과정) · 웹에서 찾기. 오른쪽 위 = 임시저장 */
+const SHEET = { k: 'gsheet', title: '1/8 파티 참석자 명단', cols: ['이름', '참석', '회비', '메모'], rows: [['수진', '참석', '✓', '케이크 담당'], ['민호', '참석', '✓', ''], ['은지', '참석', '', '풍선 가져옴'], ['태현', '미정', '', '회식 겹칠 수도'], ['지우', '참석', '✓', ''], ['하늘', '참석', '', '늦게 도착'], ['도윤', '참석', '✓', ''], ['나', '참석', '✓', '예약 · 잔금']] };
+const TODO = { k: 'todo', title: '1/8 파티 TODO', items: [[1, '파티룸 예약금 입금'], [0, '참석 확정 인원 재확인 (태현)'], [0, '케이크 주문 — 2호 · 초 포함'], [0, '장보기 — 음료 · 과일 · 접시 · 풍선'], [0, '플레이리스트 · 스피커'], [0, '선물 1/N 정산 링크 올리기']] };
+function CtxParts({ c, openSrc, pick, setPick }) {
+  const [plus, setPlus] = useState(false);
+  const [busy, setBusy] = useState(null); // 연동 중인 항목
+  const [ren, setRen] = useState(null); // 이름 고치는 중 — 오른쪽 칸 이름도 같이 바뀜
+  const [cm, setCm] = useState(null); // 카드 우클릭 { id, x, y }
+  const steps = c.steps;
+  const renameStep = (st, v) => { v = v.trim(); if (v && v !== st.a) setCtxSteps(steps.map(s => (s.id === st.id ? { ...s, a: v } : s))); };
+  const onScr = st => c.comps.some(k => k.from === st.id);
+  const toggleScr = st => setCtxComps(onScr(st) ? c.comps.filter(k => k.from !== st.id) : placeNew(c.comps, { id: 'c' + Date.now(), t: st.a, from: st.id }));
+  const hasCal = steps.some(s => s.v?.k === 'cal'), hasGcal = steps.some(s => s.conn === 'gcal'), hasSheet = steps.some(s => s.conn === 'gsheet'), hasTodo = steps.some(s => s.gen === 'todo');
+  const edit = st => v => setCtxSteps(steps.map(s => (s.id === st.id ? { ...s, v } : s)));
+  const later = (k, fn) => { setBusy(k); setTimeout(() => { fn(); setBusy(null); setPlus(false); }, 900); };
+  const connect = k => later(k, () => {
+    if (k === 'gcal') { // 캘린더 걸음을 그 자리에서 Google 캘린더로 — 같은 칸에 들어감
+      const cal = steps.find(s => s.v?.k === 'cal');
+      if (cal) setCtxSteps(steps.map(s => (s.id === cal.id ? { ...s, s: 'gg', conn: 'gcal', a: 'Google 캘린더 — 1/8 일정', r: '연동됨 · 일정 관리', v: { ...s.v, k: 'gcal' } } : s)));
+    } else { // Drive의 명단 시트를 가져다 놓음 — 참석자 칸이 시트를 보여줌
+      const st = { id: 'gs:list', s: 'gg', d: '지금', a: 'Google 시트 — 참석자 명단', r: '연동됨 · 여기서 고치면 Drive에도 반영', conn: 'gsheet', v: SHEET };
+      setCtxSteps([...steps, st]);
+      const tgt = c.comps.find(x => /참석자/.test(x.t));
+      setCtxComps(tgt ? c.comps.map(x => (x.id === tgt.id ? { ...x, from: st.id } : x)) : placeNew(c.comps, { id: 'c-sheet', t: '참석자명단', from: st.id, add: true }, 6, 4));
+      setPick(st.id);
+    }
+  });
+  const gen = () => later('todo', () => {
+    const st = { id: 'gen:todo', s: 'bl', d: '지금', a: 'TODO 리스트', r: '재료 생성 — 노션처럼 불릿으로', gen: 'todo', v: TODO };
+    setCtxSteps([...steps, st]);
+    setCtxComps(placeNew(c.comps, { id: 'c-todo', t: 'TODO 리스트', from: st.id, add: true }, 6, 4));
+    setPick(st.id);
+  });
+  const sub = st => (st.conn === 'gcal' ? 'Google 캘린더 · 연동됨' : st.conn === 'gsheet' ? 'Google Drive 시트 · 연동됨' : st.gen ? '재료 생성' : st.r);
+  return (
+    <div className="ap-ctxsplit">
+      <div className="ap-parts">
+        {steps.map(st => { const on = pick === st.id; return (
+          <div key={st.id} className={'ap-part' + (on ? ' open' : '') + (st.conn ? ' conn' : '') + (st.gen ? ' gen' : '') + (onScr(st) ? ' scr' : '')}
+            onContextMenu={e => { e.preventDefault(); setCm({ id: st.id, x: e.clientX, y: e.clientY }); }} title={onScr(st) ? '화면에 있어요 (초록 테두리) · 우클릭으로 빼기' : '화면에 없어요 · 우클릭으로 넣기'}>
+            <div className="ap-parthw">
+              <button className="ap-parth" onClick={() => setPick(on ? null : st.id)} onDoubleClick={() => setRen(st.id)} aria-expanded={on} title="누르면 펼치기 · 두 번 누르면 이름 고치기">
+                <i className={'g5-s g5s-' + st.s}>{G5MARK[st.s] || ''}</i>
+                <span><b>{st.a}</b>{sub(st) && <small>{sub(st)}</small>}</span>
+                <em aria-hidden="true">{on ? '−' : '＋'}</em>
+              </button>
+            </div>
+            {ren === st.id && <div className="ap-partren"><input className="ap-ren" autoFocus defaultValue={st.a} spellCheck="false" aria-label="이름 고치기" onBlur={e => { renameStep(st, e.currentTarget.value); setRen(null); }} onKeyDown={e => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') e.currentTarget.blur(); }} /></div>}
+            {on && (st.v ? <div className="ap-partv"><StepView step={st} onEdit={edit(st)} /></div> : <p className="ap-bpnone">아직 비어 있어요 — ＋에서 찾거나 만들어요</p>)}
+          </div>); })}
+        <div className="ap-partadd">
+          <button className={'ap-plusbtn' + (plus ? ' on' : '')} onClick={() => setPlus(p => !p)} aria-expanded={plus} title="연동 · 재료 생성 · 웹에서 찾기">{plus ? '−' : '＋'}</button>
+          {plus && (
+            <div className="ap-plusmenu" role="menu">
+              <span className="ap-plusk">연동 <small>내 히스토리에 있음 · Google</small></span>
+              {hasCal && !hasGcal && <button onClick={() => connect('gcal')} disabled={!!busy}><i className="ap-g">G</i><span><b>Google 캘린더</b><small>{busy === 'gcal' ? '연동 중…' : '일정 관리 — 캘린더 칸이 연동돼요'}</small></span></button>}
+              {!hasSheet && <button onClick={() => connect('gsheet')} disabled={!!busy}><i className="ap-g">G</i><span><b>Google Drive 시트</b><small>{busy === 'gsheet' ? '가져오는 중…' : '참석자 명단 — 여기서 고치면 거기도 바뀌어요'}</small></span></button>}
+              {hasGcal && hasSheet && <small className="ap-plusdone">둘 다 연동됐어요</small>}
+              <span className="ap-plusk">재료 생성 <small>히스토리에 없어서 만들어요</small></span>
+              {!hasTodo ? <button onClick={gen} disabled={!!busy}><i className="ap-g bl">≡</i><span><b>TODO 리스트</b><small>{busy === 'todo' ? '만드는 중…' : '노션처럼 불릿으로 — 실제 데이터를 입혀요'}</small></span></button> : <small className="ap-plusdone">만들었어요</small>}
+              <span className="ap-plusk">찾기</span>
+              <button onClick={() => { setPlus(false); openSrc('web', steps.length); }}><i className="ap-g web">🌐</i><span><b>웹에서 찾기</b><small>레거시 웹에서 가져와요</small></span></button>
             </div>
           )}
-          <div className="mk-webin">
-            <WebPane onPut={x => { setCtxSteps([...c.steps.slice(0, web.g), x, ...c.steps.slice(web.g)]); setWeb(null); }} onClose={() => setWeb(null)} />
-          </div>
-          {web.g < c.steps.length && <button className="mk-fold" onClick={() => setWeb(null)} title="누르면 웹을 닫고 다 펼쳐요">▼ 아래 걸음 {c.steps.length - web.g}개 접힘</button>}
         </div>
-      ) : (
-        <Timeline steps={c.steps} extras={c.extras || []} flowLen={c.flowLen} onChange={setCtxSteps} around={c.around}
-          onSource={(k, g) => { if (k !== 'web') return false; setWeb({ g }); }} />
-      )}
-      <p className="mk-sub mk-ctxnote">{c.declared ? `선언 “${c.guess}”의 바탕이 된 걸음들이에요` : `짐작한 목적 “${c.guess}”는 이 걸음들에서 나왔어요`}</p>
+      </div>
+      {cm && (() => { const st = steps.find(x => x.id === cm.id); if (!st) return null; const close = () => setCm(null); return createPortal(<>
+        <div className="ap-veil" style={{ position: 'fixed' }} onPointerDown={close} onContextMenu={e => { e.preventDefault(); close(); }} />
+        <div className="ap-ctxm" style={{ position: 'fixed', left: cm.x, top: cm.y }} role="menu">
+          <small>{st.a}</small>
+          <button onClick={() => { toggleScr(st); close(); }}>{onScr(st) ? '화면에서 빼기 — 맥락엔 남아요' : '화면에 넣기'}</button>
+          <button onClick={() => { setRen(st.id); close(); }}>이름 바꾸기</button>
+        </div></>, document.body); })()}
+      <aside className="mk-ctxview">
+        <Blueprint mode="design" below={28} comps={c.comps} steps={steps} nav={purBullets().map(x => x.t)} title={c.guess} ctx={c} onChange={setCtxComps} picked={pick} onPick={(k, st) => st && setPick(st.id)} />
+      </aside>
+    </div>
+  );
+}
+
+/* [00 맥락] 칸 — 맥락 확인에서 넘어온 걸음들. 여기서도 펼쳐 보고 · 빼고 · 사이 ＋에서 살릴 수 있음
+   ＋ 소스 = 폴더 (12-14): 현실 폴더처럼 위에 카테고리 탭 · 몸통은 한편에 생략된 기록 + 크게 웹 · 앞뒤 걸음은 폴더 위아래에 보임 ·
+   보드에 스크롤이 생기지 않게 몸통 높이를 맞춤 · 최소화하면 탭 줄만 남음 (웹은 보던 화면 그대로 유지) */
+function CtxSlot({ M }) {
+  const c = M.ctx;
+  // 기록이 없는 맨손 선언(예: 크리스마스 케이크)이면 폴더가 '웹에서 찾기'로 열린 채 시작 — 디깅 화면이 곧 첫 화면
+  // 검색(선언)으로 들어오면 관련 기록이 가장 먼저 — 폴더가 '관련 기록' 탭으로 열린 채 시작 (12-14)
+  const [fo, setFo] = useState(() => (c.declared ? { g: c.steps.length, tab: 'omit', min: false } : c.steps.length ? null : { g: 0, tab: 'web', min: false })); // { g: 넣을 자리, tab: 'omit'|'web'|'make', min }
+  const openSrc = (k, g) => setFo({ g, tab: c.declared ? 'omit' : k, min: false }); // ＋도 검색 진입이면 관련 기록부터
+  const [pick, setPick] = useState(null); // 오른쪽에 크게 볼 걸음 (청사진이 있으면 = 왼쪽에서 펼친 컴포넌트)
+  const [saved, setSaved] = useState(null); // 임시저장 시각
+  const slot = useRef(null), bodyRef = useRef(null);
+  useLayoutEffect(() => {
+    const s = slot.current; if (!fo || !s) return;
+    const board = s.closest('.mk-board'); if (!board) return;
+    board.scrollTop = 0;
+    const fit = () => {
+      const hh = board.querySelector('.mk-board-h')?.offsetHeight || 0;
+      const b = bodyRef.current, bh = b && !fo.min ? b.offsetHeight : 0;
+      const others = s.offsetHeight - bh; // 폴더 몸통 빼고 칸이 차지하는 높이(헤더 · 앞뒤 걸음 · 탭 줄)
+      let h = Math.max(260, board.clientHeight - hh - 50 - others);
+      s.style.setProperty('--g5-fullh', h + 'px');
+      const over = board.scrollHeight - board.clientHeight; // 그래도 넘치면 넘친 만큼 더 줄임 — 스크롤 0
+      if (over > 0) s.style.setProperty('--g5-fullh', Math.max(260, h - over) + 'px');
+    };
+    fit();
+    const ro = new ResizeObserver(fit); ro.observe(board);
+    return () => ro.disconnect();
+  }, [fo]);
+  if (!c.steps.length && !fo) return (
+    <section className="mk-slot mk-ctxslot mk-ctxempty" style={{ '--c': '#2b2a27' }}>
+      <header><b>맥락</b><span className="mk-sub">아직 이 목적과 닿는 기록이 없어요</span></header>
+      <p className="mk-sub mk-ctxnote">“{c.guess}” — 만들면서 쌓이는 걸음이 여기에 남아요.</p>
+      <Timeline steps={[]} extras={[]} flowLen={0} onChange={setCtxSteps} onSource={openSrc} />
     </section>
+  );
+  const g = fo?.g ?? 0;
+  // 검색(선언)으로 들어왔으면 첫 탭 = '관련 기록' (선언 문장 기반) · 폴더에서 create면 '생략된 기록'
+  const rel = !!c.declared;
+  const relList = rel ? relatedOf(c.guess).filter(x => !c.steps.some(s => s.a === x.a)) : [];
+  const cur = c.steps.find(x => x.id === pick) || c.steps.find(x => x.v) || c.steps[0];
+  const left = (c.extras || []).filter(e => !c.steps.some(s => s.a === e.a)); // 블립이 생략한 기록
+  const pool = [...(c.around?.before || []), ...(c.around?.after || [])].filter(x => !c.steps.some(s => s.a === x.a)); // 이 루트 앞뒤 기록
+  const put = x => { setCtxSteps([...c.steps.slice(0, g), x, ...c.steps.slice(g)]); setFo(null); }; // 이 자리에 넣기
+  const Om = ({ x, why, note, act, id }) => (
+    <button className={'g5x-om' + (why ? '' : ' data')} onClick={() => put({ ...x, id })} title={act === '살리기' ? '누르면 이 걸음이 이 자리에 살아나요' : '이 기록을 이 자리에 넣어요'}>
+      <i className={'g5-s g5s-' + x.s}>{G5MARK[x.s] || ''}</i>
+      <span><b>{x.a}</b><em>{why || note || `${x.d} · 이 루트 밖 기록`}</em></span>
+      <u>{act}</u>
+    </button>
+  );
+  return (
+    <section className={'mk-slot mk-ctxslot' + (fo ? ' mk-fo' : '') + (c.comps ? ' ap-ctx' : '')} style={{ '--c': '#2b2a27' }} ref={slot}>
+      <header>
+        {c.comps
+          ? <><b>화면설계</b><span className="sp" /><button className={'mk-ch ap-save' + (saved ? ' ok' : '')} title="저장하고 맥락설계로 넘어가요" onClick={() => { setSaved(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })); setTimeout(() => { const i = coverList(getMake()).findIndex(x => x.id === 'check'); if (i >= 0) setFocus(i); }, 450); }}>{saved ? `✓ 임시저장 ${saved}` : '임시저장'}</button></>
+          : <><b>맥락</b><span className="mk-sub">{c.t} — 걸음을 누르면 그때 본 콘텐츠가 펼쳐져요</span></>}
+      </header>
+      {fo ? (
+        <div className="mk-webwrap">
+          {/* 바로 앞 · 바로 뒤 걸음만 — 아낀 공간은 웹에 */}
+          <NearRows steps={c.steps.slice(Math.max(0, g - 1), g)} cls="mk-webabove" />
+          {/* 연 자리의 ＋가 −로 — 누르면 닫힘 (오른쪽 −·✕ 없음) */}
+          <div className="g5x-gap on mk-fgap"><button className="g5x-plus" onClick={() => setFo(null)} aria-label="닫기" title="닫기"><span className="g5x-pc">−</span></button></div>
+          <div className={'mk-folder' + (fo.tab === 'omit' ? ' first' : '') + (fo.min ? ' min' : '')}>
+            <div className="mk-ftabs" role="tablist">
+              {SRC_TABS.map(([k, t]) => (
+                <button key={k} role="tab" aria-selected={fo.tab === k} className={'mk-ftab' + (fo.tab === k ? ' on' : '')} onClick={() => setFo(f => ({ ...f, tab: k, min: false }))}>
+                  {k === 'omit' && rel ? '관련 기록' : t}{k === 'omit' && <em>{(rel ? relList : left).length}</em>}
+                </button>
+              ))}
+            </div>
+            <div className="mk-fbody" ref={bodyRef}>
+              {fo.tab === 'omit' && (
+                <div className="mk-fmain mk-fpool">
+                  {rel
+                    ? relList.map(x => <Om key={x.a} x={x} note={`${x.d} · ${x.src}`} act="넣기" id={'rl' + x.a} />)
+                    : left.map(e => <Om key={e.a} x={e} why={e.why} act="살리기" id={'ex' + e.a} />)}
+                  {!(rel ? relList : left).length && <small className="g5x-empty">{rel ? '관련 기록이 없어요' : '생략된 기록이 없어요'}</small>}
+                </div>
+              )}
+              {/* 웹에서 찾기 = 레거시 웹 (12-14): 첫 화면 마인드맵(가운데 맥락 · 둘레 사이트) → 퍼지기 → 열면 그 사이트 페이지 그대로.
+                  (이전 디깅 화면 DigPane은 파일로 남겨 둠) 탭을 오가거나 최소화해도 내려놓지 않음 */}
+              <div className="mk-fmain" hidden={fo.tab !== 'web'}><LegacyWeb ctx={c} onPut={put} /></div>
+              {fo.tab === 'hist' && (
+                <div className="mk-fmain mk-fpool">
+                  {pool.map(x => <Om key={x.a} x={x} act="넣기" id={'ar' + x.a} />)}
+                  {!pool.length && <small className="g5x-empty">가져올 다른 기록이 없어요</small>}
+                </div>
+              )}
+              {/* 재료 생성 = 창작 영역 (영상 · 이미지 · 음성) — 웹처럼 탭을 오가도 만든 것 유지 */}
+              <div className="mk-fmain" hidden={fo.tab !== 'make'}><MatGen ctx={c} onPut={put} /></div>
+            </div>
+          </div>
+          <NearRows steps={c.steps.slice(g, g + 1)} cls="mk-webbelow" />
+        </div>
+      ) : c.comps ? (
+        <CtxParts c={c} openSrc={openSrc} pick={pick} setPick={setPick} />
+      ) : (
+        /* 콘텐츠를 누르면 오른쪽 빈 공간에 크게 (12-14) */
+        <div className="mk-ctxsplit">
+          <Timeline steps={c.steps} extras={c.extras || []} flowLen={c.flowLen} onChange={setCtxSteps} around={c.around}
+            onSource={openSrc} onPick={f => setPick(f.id)} picked={cur?.id} />
+          <aside className="mk-ctxview">
+            {cur && (<>
+              <header>
+                <i className={'g5-s g5s-' + cur.s}>{G5MARK[cur.s] || ''}</i>
+                <span><b>{cur.a}</b>{(cur.d || cur.r) && <small>{[cur.d, cur.r].filter(Boolean).join(' · ')}</small>}</span>
+              </header>
+              {cur.v ? <StepView step={cur} /> : <p className="mk-ctxview-none">아직 채워진 화면이 없어요 — 왼쪽 ＋로 웹에서 찾거나 재료를 생성해 채워요</p>}
+            </>)}
+          </aside>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* 생산화면 청사진 (12-15): 모든 웹 레이아웃의 공통점(상단바 로고·메뉴 · 본문 칸들 · 푸터)을 뼈대로 깔고, 칸만 내가 정하는 한 판.
+   여러 플랫폼(카톡 · 문자 · 캘린더 · 메모 · 에이블리)이 웹처럼 한 화면이 되지만 구성은 내가 조작 — intention 줄은 상단바 메뉴로 계속 들어감.
+   mode: sketch = intention '이것들을 넣으면 될까요?' 사각형(글자만)을 파워포인트처럼 끌어 옮기고 모서리로 크기(12칸 격자) ·
+         data = 01 화면설계 · 02 맥락설계의 전체 화면 — 칸마다 실제 데이터 · live = Publish 뒤 나만의 웹 (칸을 누르면 그 컴포넌트 화면이 겹쳐 뜸) */
+const LAY_COLS = 12, ROWS = 12, ART_W = 1200, ART_H = 800, BAR = 46, FOOT = 34, PAD = 12; // 화면은 고정 크기 (12-15) — 공간은 줌으로
+const COLW = (ART_W - PAD * 2) / LAY_COLS, RH = (ART_H - BAR - FOOT - PAD * 2) / ROWS; // 98 × 58
+const nameOf = (c, steps) => steps.find(s => s.id === c.from)?.a || c.t; // 왼쪽 맥락의 이름이 그대로 칸 이름
+const kindOf = c => c.kind || 'comp';
+const freeY = (cs, h) => Math.min(ROWS - h, cs.reduce((m, c) => Math.max(m, c.y + c.h), 0)); // 맨 아래 빈 줄 (화면 밖으로 못 나감)
+// 새 칸 넣기 (12-15): 다른 컴포넌트 위에 절대 올리지 않음 — 남은 빈자리(위→아래, 왼→오)에 놓고, 원하는 크기가 없으면 더 작게라도 빈자리에.
+// 빈자리가 하나도 없으면 가장 큰 컴포넌트를 반으로 나눠 그 반쪽에 넣음 (도형 · 타이틀은 배경이라 자리 계산에서 뺌)
+const isComp = c => (c.kind || 'comp') === 'comp';
+const spotFor = (cs, w, h) => {
+  const comp = cs.filter(isComp);
+  const free = (x, y, ww, hh) => !comp.some(c => x < c.x + c.w && c.x < x + ww && y < c.y + c.h && c.y < y + hh);
+  const sizes = [[w, h], [w, 2], [Math.ceil(w / 2), h], [Math.ceil(w / 2), 2], [3, 2], [2, 2], [3, 1], [2, 1], [1, 1]];
+  for (const [ww, hh] of sizes) for (let y = 0; y <= ROWS - hh; y++) for (let x = 0; x <= LAY_COLS - ww; x++) if (free(x, y, ww, hh)) return { x, y, w: ww, h: hh };
+  return null;
+};
+const placeNew = (cs, el, w = 6, h = 3) => {
+  const box = spotFor(cs, w, h);
+  if (box) return [...cs, { ...el, ...box }];
+  const big = cs.filter(isComp).filter(c => c.w > 1 || c.h > 1).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  if (!big) return [...cs, { ...el, x: 0, y: 0, w: 1, h: 1 }];
+  const wide = big.w * COLW >= big.h * RH; // 넓으면 좌우로, 높으면 위아래로 나눔
+  const half = wide ? { w: Math.max(1, Math.floor(big.w / 2)) } : { h: Math.max(1, Math.floor(big.h / 2)) };
+  const rest = wide ? { x: big.x + half.w, y: big.y, w: big.w - half.w, h: big.h } : { x: big.x, y: big.y + half.h, w: big.w, h: big.h - half.h };
+  return [...cs.map(c => (c.id === big.id ? { ...c, ...half } : c)), { ...el, ...rest }];
+};
+const clampFit = cs => { const m = Math.max(1, ...cs.map(c => c.y + c.h)); if (m <= ROWS) return cs; const k = ROWS / m; return cs.map(c => ({ ...c, y: Math.floor(c.y * k), h: Math.max(1, Math.floor(c.h * k)) })); };
+const FILLS = ['#f2f2f7', '#ffe8cc', '#dff3e4', '#e3ecff', '#fde2e7', '#1d1d1f'];
+const SKELS = [
+  ['two', '두 단', cs => { let y = 0; const rest = cs.slice(1).map(c => { const o = { ...c, x: 4, y, w: 8, h: 3 }; y += 3; return o; }); return [{ ...cs[0], x: 0, y: 0, w: 4, h: Math.max(3, y) }, ...rest]; }],
+  ['cards', '카드', cs => cs.map((c, i) => ({ ...c, x: (i % 3) * 4, y: Math.floor(i / 3) * 3, w: 4, h: 3 }))],
+  ['feat', '큰 것 하나', cs => { const rest = cs.slice(1); return [{ ...cs[0], x: 0, y: 0, w: 7, h: Math.max(4, rest.length * 2) }, ...rest.map((c, i) => ({ ...c, x: 7, y: i * 2, w: 5, h: 2 }))]; }],
+  ['mag', '잡지', cs => cs.map((c, i) => (i === 0 ? { ...c, x: 0, y: 0, w: 12, h: 2 } : { ...c, x: ((i - 1) % 2) * 6, y: 2 + Math.floor((i - 1) / 2) * 3, w: 6, h: 3 }))],
+];
+// 블립추천 (12-15): 세 열 — 왼쪽 단톡방 위 · 메모 아래, 가운데 문자 위 · 더 넣은 맥락(음식 메뉴 …) 아래, 오른쪽 파티룩 위 · 캘린더 아래
+const BLIP_REC = (cs, steps = []) => {
+  const kd = c => { const v = steps.find(s => s.id === c.from)?.v; return !v ? 'etc' : v.k === 'chat' ? v.app : v.k; };
+  const slots = { kakao: [0, 0, 4, 9], sms: [4, 0, 4, 9], look: [8, 0, 4, 8], memo: [0, 9, 4, 3], cal: [8, 8, 4, 4], gcal: [8, 8, 4, 4], etc: [4, 9, 4, 3] };
+  const used = new Set();
+  let out = cs.map(c => { const k = kd(c), sl = slots[k]; if (!sl || used.has(k)) return null; used.add(k); return { ...c, x: sl[0], y: sl[1], w: sl[2], h: sl[3] }; });
+  const rest = cs.filter((c, i) => !out[i]);
+  out = out.filter(Boolean);
+  rest.forEach(c => { out = placeNew(out, c, 4, 3); });
+  return cs.map(c => out.find(o => o.id === c.id));
+};
+const sameLay = (a, b) => a.length === b.length && a.every((c, i) => c.x === b[i].x && c.y === b[i].y && c.w === b[i].w && c.h === b[i].h);
+// 공통 뼈대 고르기 — 작은 와이어프레임 넷 (intention 왼쪽 열). 도형 · 타이틀은 그대로 두고 컴포넌트만 재배치
+function Skels({ comps, steps, onChange }) {
+  const cs0 = comps.filter(c => kindOf(c) === 'comp'), rest = comps.filter(c => kindOf(c) !== 'comp');
+  return (
+    <div className="ap-skels" role="group" aria-label="뼈대">
+      {[['blip', '블립추천', cs => BLIP_REC(cs, steps)], ...SKELS].map(([k, t, fn]) => { const cs = clampFit(fn(cs0)), R = Math.max(1, ...cs.map(c => c.y + c.h)); return (
+        <button key={k} className={'ap-skel' + (sameLay(cs, cs0) ? ' on' : '') + (k === 'blip' ? ' rec' : '')} onClick={() => onChange([...cs, ...rest])} title={t}>
+          <i className="ap-skelf"><u />{cs.map(c => <b key={c.id} style={{ left: `${(c.x / LAY_COLS) * 100}%`, top: `${(c.y / R) * 100}%`, width: `${(c.w / LAY_COLS) * 100}%`, height: `${(c.h / R) * 100}%` }} />)}</i>
+          <small>{t}</small>
+        </button>); })}
+    </div>
+  );
+}
+// 더 넣을 수 있는 것 — 누르면 화면의 빈자리에 칸이 생김 (다른 컴포넌트 위로는 안 올라감)
+function MoreRow({ more, comps, onChange }) {
+  const left = more.filter(t => !comps.some(c => c.t === t));
+  const add = t => onChange(placeNew(comps, { id: 'c' + Date.now(), t, add: true }));
+  if (!left.length) return null;
+  return <div className="ap-laymore">{left.map(t => <button key={t} onClick={() => add(t)}>＋ {t}</button>)}</div>;
+}
+/* 말한 사람 필터 (12-15): 02 맥락설계 왼쪽 필터설계 맨 위에서 만들고 고침 — 예: '[이름]이 말한 것만 보기'.
+   만든 필터를 단톡방 · 문자 칸에 적용하고 칸마다 [이름](파라미터)을 그 대화에 있는 사람 중에서 고름 → 그 칸 맨 위에 필터 칩이 뜨고, 켜면 그 사람 말만 보임.
+   필터는 ctx.filters에 남아 화면설계 · 맥락설계 · 완성본 · 새창 모두 같은 상태 */
+const SPK_ME = '나';
+const speakersOf = v => (v?.k !== 'chat' ? [] : v.app === 'sms' ? [v.room, SPK_ME] : [...new Set(v.msgs.map(m => m[0]).filter(w => w !== 'me' && w !== 'them')), SPK_ME]);
+const whoKey = (v, name) => (name === SPK_ME ? 'me' : v.app === 'sms' && name === v.room ? 'them' : name);
+const batchim = w => { const ch = (w || '').trim().slice(-1).charCodeAt(0); return ch >= 0xac00 && ch <= 0xd7a3 ? (ch - 0xac00) % 28 > 0 : false; };
+const fillName = (label, name) => label.replace(/\[이름\](이|가|은|는|을|를)?/g, (_, j) => name + (!j ? '' : (j === '이' || j === '가') ? (batchim(name) ? '이' : '가') : (j === '은' || j === '는') ? (batchim(name) ? '은' : '는') : (batchim(name) ? '을' : '를')));
+// 칸 하나에 걸린 필터 → 칩 목록 + 걸러진 걸음
+const chatFilter = (ctx, comp, step) => {
+  const fs = (ctx?.filters || []).filter(f => f.apply?.[comp.id]?.p);
+  if (!step?.v || step.v.k !== 'chat' || !fs.length) return { chips: [], step };
+  const on = fs.filter(f => f.apply[comp.id].on).map(f => whoKey(step.v, f.apply[comp.id].p));
+  const chips = fs.map(f => ({ id: f.id, label: fillName(f.label, f.apply[comp.id].p), on: !!f.apply[comp.id].on }));
+  return { chips, step: on.length ? { ...step, v: { ...step.v, msgs: step.v.msgs.filter(m => on.includes(m[0])) } } : step };
+};
+const toggleChip = (ctx, compId, fid) => setCtxFilters((ctx.filters || []).map(f => (f.id === fid ? { ...f, apply: { ...f.apply, [compId]: { ...f.apply[compId], on: !f.apply[compId].on } } } : f)));
+function FilterChips({ ctx, comp, chips }) {
+  if (!chips.length) return null;
+  return (
+    <div className="ap-fchips" onPointerDown={e => e.stopPropagation()}>
+      {chips.map(ch => <button key={ch.id} className={ch.on ? 'on' : ''} aria-pressed={ch.on} onClick={() => toggleChip(ctx, comp.id, ch.id)}><i>{ch.on ? '●' : '○'}</i>{ch.label}</button>)}
+    </div>
+  );
+}
+function SpeakerFilters({ c }) {
+  const fs = c.filters || [];
+  const chats = c.comps.filter(x => isComp(x) && c.steps.find(s => s.id === x.from)?.v?.k === 'chat');
+  const [q, setQ] = useState('');
+  const set = next => setCtxFilters(next);
+  const patch = (id, p) => set(fs.map(f => (f.id === id ? { ...f, ...p } : f)));
+  // 말로 쓴 기준 → 필터. '민호가 말한 것만 보기'처럼 이름이 있으면 [이름]으로 바꾸고 그 사람이 있는 대화 칸에 그 이름으로 걸어 둠
+  const make = raw => {
+    const t = raw.trim(); if (!t) return;
+    const all = [...new Set(chats.flatMap(x => speakersOf(c.steps.find(s => s.id === x.from).v)))].sort((p, q2) => q2.length - p.length);
+    const who = all.find(n => t.includes(n));
+    const label = t.includes('[이름]') ? t : who ? t.replace(who, '[이름]').replace(/\[이름\](이|가)\s/, '[이름]이 ') : t;
+    const apply = {};
+    if (who) chats.forEach(x => { if (speakersOf(c.steps.find(s => s.id === x.from).v).includes(who)) apply[x.id] = { p: who, on: false }; });
+    set([...fs, { id: 'f' + Date.now(), label, apply }]); setQ('');
+  };
+  return (
+    <section className="ap-spk" aria-label="필터 만들기">
+      {fs.map(f => (
+        <div key={f.id} className="ap-fcard">
+          <div className="ap-fname">
+            <input key={f.label} defaultValue={f.label} spellCheck="false" aria-label="필터 이름" placeholder="[이름]이 말한 것만 보기"
+              onBlur={e => { const v = e.currentTarget.value.trim(); if (v && v !== f.label) patch(f.id, { label: v }); }}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
+            <button className="x" onClick={() => set(fs.filter(x => x.id !== f.id))} aria-label="필터 지우기">×</button>
+          </div>
+          <small className="ap-fk">적용할 곳 · [이름]은 칸마다 그 대화에 있는 사람</small>
+          {chats.map(x => { const st = c.steps.find(s => s.id === x.from), a = f.apply[x.id], names = speakersOf(st.v); return (
+            <div key={x.id} className={'ap-frowf' + (a ? ' on' : '')}>
+              <input type="checkbox" checked={!!a} aria-label={nameOf(x, c.steps) + '에 적용'} onChange={() => { const ap = { ...f.apply }; if (a) delete ap[x.id]; else ap[x.id] = { p: names[0], on: false }; patch(f.id, { apply: ap }); }} />
+              <i className={'g5-s g5s-' + st.s}>{G5MARK[st.s] || ''}</i>
+              <span className="nm">{nameOf(x, c.steps)}</span>
+              {a && <select value={a.p} aria-label="[이름]" onChange={e => patch(f.id, { apply: { ...f.apply, [x.id]: { ...a, p: e.target.value } } })}>{names.map(n => <option key={n} value={n}>{n}</option>)}</select>}
+              {a && <em>칸 위 칩: {fillName(f.label, a.p)}</em>}
+            </div>); })}
+          {!chats.length && <small className="ap-fnone">적용할 수 있는 대화 칸이 없어요</small>}
+        </div>
+      ))}
+      <form className="ap-fmake" onSubmit={e => { e.preventDefault(); make(q); }}>
+        <b>필터 만들기</b>
+        <div className="ap-fmakein">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="기준을 말해주세요 — 예: 민호가 말한 것만 보기" spellCheck="false" aria-label="필터 기준" />
+          <button type="submit" disabled={!q.trim()} aria-label="만들기">↑</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/* 대화 칸 (12-15): 단톡방 · 문자는 스크롤 없이 대화 전체를 길게 — 내가 설계한 칸 크기에 맞춰 통째로 줄여 넣음 (폭은 칸에 꽉) */
+function FitView({ step }) {
+  const box = useRef(null), inner = useRef(null);
+  useLayoutEffect(() => {
+    const b = box.current, el = inner.current; if (!b || !el) return;
+    const fit = () => {
+      const W = b.clientWidth, H = b.clientHeight; if (!W || !H) return;
+      let k = 1;
+      for (let n = 0; n < 5; n++) { el.style.width = W / k + 'px'; const nk = Math.min(1, H / el.scrollHeight); if (Math.abs(nk - k) < .004) { k = nk; break; } k = nk; }
+      el.style.width = W / k + 'px'; el.style.transform = `scale(${k})`;
+    };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(b);
+    return () => ro.disconnect();
+  }, [step]);
+  return <div className="ap-fit" ref={box}><div className="ap-fiti" ref={inner}><StepView step={step} /></div></div>;
+}
+/* 청사진 — 고정 화면(1200×800)을 줌으로 맞춤. 칸은 12×12 격자에 스냅.
+   mode: sketch = intention (글자만, 끌기 · 삼각형으로 크기) · design = 01 화면설계 (피그마처럼: 컴포넌트 추가 · 도형 · 타이틀 · 크기 조절, 안의 데이터는 그대로 조작) ·
+         data = 02 전체 화면 · live = Publish 뒤 (칸을 누르면 그 컴포넌트 화면). 요소 종류: comp(걸음 데이터) · shape(사각형/원) · text(타이틀) */
+function Blueprint({ mode, comps, steps = [], nav = [], title, ctx, onChange, picked, onPick, below }) { // below = 아래에 남길 px — 있으면 화면 높이를 남은 공간까지 늘림
+  const sketch = mode === 'sketch', design = mode === 'design', editable = sketch || design, live = mode === 'live';
+  const wrap = useRef(null), moved = useRef(false);
+  const [fitK, setFitK] = useState(.6);
+  const [artH, setArtH] = useState(ART_H); // 화면 높이 — fill이면 보드 아래 여백까지 (폭 1200은 그대로)
+  const [zoom, setZoom] = useState(null); // null = 맞춤
+  const [drag, setDrag] = useState(null); // { id, mode: 'move' | 'size', x0, y0, ox, oy, ow, oh }
+  const [sel, setSel] = useState(null); // 고른 요소
+  const [edit, setEdit] = useState(null); // 타이틀 글 고치는 중
+  const [over, setOver] = useState(null); // live: 겹쳐 뜬 컴포넌트 id
+  const [ctxm, setCtxm] = useState(null); // 우클릭 메뉴 { id, x, y }
+  const [draw, setDraw] = useState(null); // design: 빈 곳 드래그로 그리는 칸 { x0, y0, x, y, w, h, done }
+  useLayoutEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const board = el.closest('.mk-board');
+    const f = () => {
+      const fk = Math.min(1, (el.clientWidth - 2) / ART_W); setFitK(fk);
+      if (below == null || !board) return;
+      const br = board.getBoundingClientRect(), top = el.getBoundingClientRect().top - br.top + board.scrollTop;
+      const avail = board.clientHeight - top - below;
+      setArtH(Math.max(ART_H, Math.round(avail / (fk * .9))));
+    };
+    f(); const ro = new ResizeObserver(f); ro.observe(el); if (board) ro.observe(board);
+    return () => ro.disconnect();
+  }, [below]);
+  const rh = (artH - BAR - FOOT - PAD * 2) / ROWS; // 한 줄 높이
+  const k = zoom ?? fitK * .9; // 처음부터 100%가 아니라 90%로
+  const stepOf = c => steps.find(s => s.id === c.from);
+  const down = (e, c, m) => { if (!editable || e.button) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); moved.current = false; setSel(c.id); setDrag({ id: c.id, mode: m, x0: e.clientX, y0: e.clientY, ox: c.x, oy: c.y, ow: c.w, oh: c.h }); };
+  const move = e => {
+    if (!drag) return;
+    const dx = Math.round((e.clientX - drag.x0) / (COLW * k)), dy = Math.round((e.clientY - drag.y0) / (rh * k));
+    if (dx || dy) moved.current = true;
+    onChange(comps.map(c => {
+      if (c.id !== drag.id) return c;
+      if (drag.mode === 'move') return { ...c, x: Math.max(0, Math.min(LAY_COLS - c.w, drag.ox + dx)), y: Math.max(0, Math.min(ROWS - c.h, drag.oy + dy)) };
+      return { ...c, w: Math.max(1, Math.min(LAY_COLS - c.x, drag.ow + dx)), h: Math.max(1, Math.min(ROWS - c.y, drag.oh + dy)) };
+    }));
+  };
+  const up = () => setDrag(null);
+  // 빈 화면을 끌어서 칸을 그림 → 놓으면 무엇을 채울지(컴포넌트 · 사각형 · 원 · 타이틀) 고르는 메뉴
+  const gridPt = (e, el) => { const r = el.getBoundingClientRect(); return { cx: Math.max(0, Math.min(LAY_COLS, (e.clientX - r.left) / (COLW * k))), cy: Math.max(0, Math.min(ROWS, (e.clientY - r.top) / (rh * k))) }; };
+  const drawBox = (a, b) => { const x = Math.floor(Math.min(a.cx, b.cx)), y = Math.floor(Math.min(a.cy, b.cy)); return { x, y, w: Math.max(1, Math.min(LAY_COLS - x, Math.ceil(Math.max(a.cx, b.cx)) - x)), h: Math.max(1, Math.min(ROWS - y, Math.ceil(Math.max(a.cy, b.cy)) - y)) }; };
+  const drawDown = e => { if (!design || e.button || e.target !== e.currentTarget) return; e.preventDefault(); e.stopPropagation(); setSel(null); e.currentTarget.setPointerCapture?.(e.pointerId); const p = gridPt(e, e.currentTarget); setDraw({ a: p, ...drawBox(p, p) }); };
+  const drawMove = e => { if (!draw || draw.done) return; const p = gridPt(e, e.currentTarget); setDraw(d => d && ({ ...d, ...drawBox(d.a, p) })); };
+  const drawUp = () => { if (draw && !draw.done) setDraw(d => ({ ...d, done: true })); };
+  const fill = el => { // 그린 칸이 다른 컴포넌트와 겹치면 그 크기로 빈자리를 찾아 넣음
+    const { x, y, w, h } = draw, id = (el.kind || 'c') + Date.now(), it = { id, ...el };
+    const over = isComp(it) && comps.filter(isComp).some(c => x < c.x + c.w && c.x < x + w && y < c.y + c.h && c.y < y + h);
+    onChange(over ? placeNew(comps, it, w, h) : [...comps, { ...it, x, y, w, h }]); setSel(id); setDraw(null);
+  };
+  const remove = id => { onChange(comps.filter(c => c.id !== id)); setSel(null); };
+  const patch = (id, p) => onChange(comps.map(c => (c.id === id ? { ...c, ...p } : c)));
+  // 이름은 양쪽이 같이: 걸음이 있으면 걸음 이름(왼쪽 맥락도 바뀜), 없으면 칸 이름
+  const rename = (c, name) => { const v = name.trim(); if (!v || v === nameOf(c, steps)) return; if (c.from && steps.some(x => x.id === c.from)) setCtxSteps(steps.map(x => (x.id === c.from ? { ...x, a: v } : x))); else patch(c.id, { t: v }); };
+  const dup = c => { const { x: _x, y: _y, w, h, ...rest } = c; onChange(isComp(c) ? placeNew(comps, { ...rest, id: 'c' + Date.now() }, w, h) : [...comps, { ...c, id: 'c' + Date.now(), y: freeY(comps, h) }]); };
+  const onCtx = (e, c) => { if (!editable) return; e.preventDefault(); e.stopPropagation(); const r = wrap.current.getBoundingClientRect(); setSel(c.id); setCtxm({ id: c.id, x: e.clientX - r.left, y: e.clientY - r.top }); };
+  const unused = steps.filter(s => !comps.some(c => c.from === s.id));
+  // 컴포넌트는 서로 겹칠 수 없음 (A 위에 B 불가) — 겹친 것은 빨갛게 표시 (도형 · 타이틀은 배경이라 제외)
+  const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const cps = comps.filter(c => kindOf(c) === 'comp');
+  const clash = new Set(cps.flatMap(a => cps.filter(b => b.id !== a.id && hits(a, b)).length ? [a.id] : []));
+  const ov = over && comps.find(c => c.id === over);
+  const navs = nav.filter(t => t !== title); // 로고(제목)와 같은 줄은 메뉴에 두 번 안 띄움
+  const zoomTo = v => setZoom(Math.max(.3, Math.min(1.5, Math.round(v * 10) / 10)));
+  return (
+    <div className={'ap-lay ap-' + mode} ref={wrap}>
+      <div className="ap-layscroll" onPointerDown={() => editable && setSel(null)}>
+        {/* 줌은 내 화면 영역 안 오른쪽 위 */}
+        <div className="ap-laysize" style={{ width: ART_W * k, height: artH * k }}>
+          <div className="ap-zoom" onPointerDown={e => e.stopPropagation()}><button onClick={() => zoomTo(k - .1)} aria-label="축소">−</button><button onClick={() => setZoom(null)} title="90%로">{Math.round(k * 100)}%</button><button onClick={() => zoomTo(k + .1)} aria-label="확대">＋</button></div>
+          <div className="ap-layframe" style={{ width: ART_W, height: artH, transform: `scale(${k})` }}>
+            {/* 공통 뼈대 ① 상단바: 로고 = 제목 · 메뉴 = intention 줄들 */}
+            <div className="ap-laybar"><b>{title}</b>{navs.map(t => <em key={t}>{t}</em>)}<i>{live ? 'blip.app' : '내 화면'}</i></div>
+            {/* ② 본문 칸들 (12×12 격자) */}
+            <div className={'ap-laygrid' + (editable ? ' grid' : '') + (design ? ' draw' : '')} style={{ height: ROWS * rh }} onPointerDown={drawDown}
+              onPointerMove={editable ? e => { move(e); drawMove(e); } : undefined} onPointerUp={editable ? () => { up(); drawUp(); } : undefined} onPointerCancel={editable ? () => { up(); drawUp(); } : undefined}>
+              {draw && <div className="ap-drawbox" style={{ left: draw.x * COLW, top: draw.y * rh, width: draw.w * COLW - 8, height: draw.h * rh - 8 }} />}
+              {draw?.done && (
+                <div className="ap-drawm" style={draw.y + draw.h > ROWS / 2 ? { left: Math.min(draw.x * COLW, ART_W - 300), top: draw.y * rh - 4, transform: 'translateY(-100%)' } : { left: Math.min(draw.x * COLW, ART_W - 300), top: (draw.y + draw.h) * rh + 4 }} onPointerDown={e => e.stopPropagation()} role="menu">
+                  <small>여기에 채울 것</small>
+                  {unused.map(st => <button key={st.id} onClick={() => fill({ t: st.a, from: st.id })}><i className={'g5-s g5s-' + st.s}>{G5MARK[st.s] || ''}</i>{st.a}</button>)}
+                  <button onClick={() => fill({ t: '새 컴포넌트', add: true })}><span className="n">＋</span>빈 컴포넌트</button>
+                  <div className="ap-drawk">
+                    <button onClick={() => fill({ kind: 'shape', shape: 'rect', fill: FILLS[0] })}>▭ 사각형</button>
+                    <button onClick={() => fill({ kind: 'shape', shape: 'circle', fill: FILLS[1] })}>○ 원</button>
+                    <button onClick={() => fill({ kind: 'text', text: '타이틀', size: 'm' })}><b>T</b> 타이틀</button>
+                    <button className="x" onClick={() => setDraw(null)} aria-label="취소">×</button>
+                  </div>
+                </div>
+              )}
+              {comps.map((c, i) => {
+                const kind = kindOf(c), st = stepOf(c), hit = picked && st && st.id === picked, on = editable && sel === c.id;
+                const style = { left: c.x * COLW, top: c.y * rh, width: c.w * COLW - 8, height: c.h * rh - 8 };
+                const grip = editable && <span className="rs" onPointerDown={e => down(e, c, 'size')} aria-hidden="true" />; // 오른쪽 아래 직각삼각형 = 크기 조절
+                const insp = on && design && (
+                  <div className="ap-insp" onPointerDown={e => e.stopPropagation()}>
+                    {kind === 'shape' && FILLS.map(f => <button key={f} className={'sw' + (c.fill === f ? ' on' : '')} style={{ background: f }} onClick={() => patch(c.id, { fill: f })} aria-label="색" />)}
+                    {kind === 'shape' && <button onClick={() => patch(c.id, { shape: c.shape === 'rect' ? 'circle' : 'rect' })} title="모양 바꾸기">{c.shape === 'rect' ? '○' : '▭'}</button>}
+                    {kind === 'text' && ['s', 'm', 'l'].map(z => <button key={z} className={(c.size || 'm') === z ? 'on' : ''} onClick={() => patch(c.id, { size: z })}>{z.toUpperCase()}</button>)}
+                    <button className="x" onClick={() => remove(c.id)} aria-label="빼기">×</button>
+                  </div>
+                );
+                if (kind === 'shape') return (
+                  <div key={c.id} className={'ap-el ap-shape ' + c.shape + (on ? ' on' : '')} style={{ ...style, background: c.fill }} onPointerDown={e => down(e, c, 'move')} onContextMenu={e => onCtx(e, c)}>{insp}{grip}</div>
+                );
+                if (kind === 'text') return (
+                  <div key={c.id} className={'ap-el ap-text ' + (c.size || 'm') + (on ? ' on' : '')} style={style} onPointerDown={e => { if (edit !== c.id) down(e, c, 'move'); }} onDoubleClick={() => editable && setEdit(c.id)} onContextMenu={e => onCtx(e, c)}>
+                    {edit === c.id
+                      ? <input autoFocus defaultValue={c.text} spellCheck="false" aria-label="타이틀" onPointerDown={e => e.stopPropagation()} onBlur={e => { patch(c.id, { text: e.currentTarget.value }); setEdit(null); }} onKeyDown={e => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') e.currentTarget.blur(); }} />
+                      : <span>{c.text}</span>}
+                    {insp}{grip}
+                  </div>
+                );
+                const name = nameOf(c, steps);
+                const cls = 'ap-comp' + (drag?.id === c.id ? ' drag' : '') + (c.add ? ' add' : '') + (hit ? ' hit' : '') + (on ? ' on' : '') + (clash.has(c.id) ? ' clash' : '');
+                const nameEl = edit === c.id // 이름 고치기: 두 번 누르거나 우클릭 → 왼쪽 맥락 이름도 같이 바뀜
+                  ? <input className="ap-ren" autoFocus defaultValue={name} spellCheck="false" aria-label="이름 고치기" onPointerDown={e => e.stopPropagation()} onBlur={e => { rename(c, e.currentTarget.value); setEdit(null); }} onKeyDown={e => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') e.currentTarget.blur(); }} />
+                  : <span className="t" onDoubleClick={() => editable && setEdit(c.id)} title={editable ? '두 번 누르면 이름을 고쳐요' : undefined}>{name}</span>;
+                if (sketch) return (
+                  <div key={c.id} className={cls} style={style} onPointerDown={e => down(e, c, 'move')} onContextMenu={e => onCtx(e, c)} title={clash.has(c.id) ? '겹쳐 있어요 — 컴포넌트는 서로 위에 올 수 없어요' : '끌어서 옮기기 · 오른쪽 아래 삼각형으로 크기 · 우클릭으로 더'}>
+                    {clash.has(c.id) && <b className="ap-clash">겹침</b>}
+                    <span className="n">{i + 1}</span>{nameEl}
+                    <button className="x" onPointerDown={e => e.stopPropagation()} onClick={() => remove(c.id)} aria-label="이 컴포넌트 빼기">×</button>
+                    {grip}
+                  </div>
+                );
+                return ( // design · data · live: 칸마다 실제 데이터. 머리를 끌면 옮김 · 머리를 누르면 고름 (안의 재구성은 그대로 조작)
+                  <div key={c.id} className={cls} style={style} role={live ? 'button' : undefined} title={live ? '누르면 이 컴포넌트 화면' : undefined}
+                    onClickCapture={live ? e => { if (e.target.closest('.ap-fchips')) return; e.stopPropagation(); setOver(c.id); } : undefined} onContextMenu={e => onCtx(e, c)}>
+                    {clash.has(c.id) && <b className="ap-clash">겹침 — 위에 올 수 없어요</b>}
+                    <header className="ap-ctab" onPointerDown={e => down(e, c, 'move')} onClick={() => { if (!moved.current) onPick?.(c, st); }}>
+                      <span className="n">{i + 1}</span>{nameEl}{st && <i className={'g5-s g5s-' + st.s}>{G5MARK[st.s] || ''}</i>}
+                    </header>
+                    {st?.v ? (() => { const fv = chatFilter(ctx, c, st); return (
+                      <div className={'ap-bpd' + (fv.chips.length ? ' hasf' : '')}>
+                        <FilterChips ctx={ctx} comp={c} chips={fv.chips} />
+                        {st.v.k === 'chat' ? <div className="ap-bpdb"><FitView step={fv.step} /></div> : <StepView step={st} />}
+                      </div>); })() : <p className="ap-bpnone" role="button" onPointerDown={e => e.stopPropagation()} onClick={() => (design ? setOver(c.id) : onPick?.(c, st))}>아직 비어 있어요 › 누르면 웹에서 찾아요</p>}
+                    {insp}{grip}
+                  </div>
+                );
+              })}
+            </div>
+            {/* ③ 푸터 */}
+            <div className="ap-layfoot">{live ? `blip.app/${title}` : '푸터'}</div>
+          </div>
+        </div>
+      </div>
+      {/* 컴포넌트 우클릭 (12-15): 조작할 수 있는 것들 — 빈칸선언 대신 얹어 보는 UX */}
+      {ctxm && (() => {
+        const c = comps.find(x => x.id === ctxm.id); if (!c) return null;
+        const kind = kindOf(c), close = () => setCtxm(null);
+        const it = (t, fn, cls) => <button key={t} className={cls} onClick={() => { fn(); close(); }}>{t}</button>;
+        return (<>
+          <div className="ap-veil" onPointerDown={close} onContextMenu={e => { e.preventDefault(); close(); }} />
+          <div className="ap-ctxm" role="menu" style={{ left: ctxm.x, top: ctxm.y }} onPointerDown={e => e.stopPropagation()}>
+            <small>{kind === 'comp' ? nameOf(c, steps) : kind === 'shape' ? (c.shape === 'rect' ? '사각형' : '원') : '타이틀'}</small>
+            {kind === 'comp' && it('이름 바꾸기', () => setEdit(c.id))}
+            {kind === 'text' && it('글 고치기', () => setEdit(c.id))}
+            {kind === 'comp' && !sketch && it('이 컴포넌트 화면 열기', () => setOver(c.id))}
+            {kind === 'comp' && it(c.w === LAY_COLS ? '폭 절반으로' : '가로 꽉 채우기', () => patch(c.id, c.w === LAY_COLS ? { w: 6 } : { x: 0, w: LAY_COLS }))}
+            {kind === 'shape' && it('색 바꾸기', () => patch(c.id, { fill: FILLS[(FILLS.indexOf(c.fill) + 1) % FILLS.length] }))}
+            {kind === 'shape' && it(c.shape === 'rect' ? '원으로' : '사각형으로', () => patch(c.id, { shape: c.shape === 'rect' ? 'circle' : 'rect' }))}
+            {kind === 'text' && it('크기 바꾸기', () => patch(c.id, { size: { s: 'm', m: 'l', l: 's' }[c.size || 'm'] }))}
+            {it('맨 앞으로', () => onChange([...comps.filter(x => x.id !== c.id), c]))}
+            {it('복제', () => dup(c))}
+            {it(kind === 'comp' && c.from ? '화면에서 빼기 — 맥락엔 남아요' : '빼기', () => remove(c.id), 'dg')}
+          </div>
+        </>);
+      })()}
+      {ov && createPortal( // 보드 안은 transform이 있어 fixed가 어긋남 — body에 띄움
+        <div className="ap-over" onClick={() => setOver(null)}>
+          <div className={'ap-overbox' + (stepOf(ov)?.v ? '' : ' ap-winbox')} onClick={e => e.stopPropagation()}>
+            <WinHead name={nameOf(ov, steps)} onPrev={() => setOver(winStep(comps, ov.id, -1))} onNext={() => setOver(winStep(comps, ov.id, 1))} onClose={() => setOver(null)} />
+            <CompScreen key={ov.id} comp={ov} step={stepOf(ov)} c={ctx} onDone={() => setOver(null)} />
+          </div>
+        </div>, document.body
+      )}
+    </div>
+  );
+}
+
+/* 새창 머리 (12-15): 컴포넌트 이름을 가운데, 양옆 ‹ › 로 화면의 다른 컴포넌트로 넘어감 · 오른쪽 끝 닫기 */
+const winList = cs => cs.filter(isComp);
+const winStep = (cs, id, d) => { const l = winList(cs), i = l.findIndex(x => x.id === id); return l[(i + d + l.length) % l.length]?.id; };
+function WinHead({ name, sub, onPrev, onNext, onClose }) {
+  return (
+    <header className="ap-winh">
+      <span />
+      <div className="ap-winnav">
+        <button onClick={onPrev} aria-label="이전 컴포넌트">‹</button>
+        <span className="ap-wint"><b>{name}</b>{sub && <small>{sub}</small>}</span>
+        <button onClick={onNext} aria-label="다음 컴포넌트">›</button>
+      </div>
+      <button className="x" onClick={onClose} aria-label="닫기">×</button>
+    </header>
+  );
+}
+
+/* 컴포넌트 화면 (12-15): 그 컴포넌트가 보여줄 콘텐츠 — 파티룩이면 카테고리 + 상품 페이지 캐러셀 · 시트/todo면 고칠 수 있게 ·
+   비었으면(화면설계에서 추가한 예산 · 음식 메뉴 정하기 …) 디깅 브라우저 — 찾은 화면을 넣으면 컴포넌트 이름은 그대로, 출처가 작게 */
+function CompScreen({ comp, step, c, onDone, scene }) {
+  if (step?.v) { const fv = chatFilter(c, comp, step); return <div className="ap-cs"><FilterChips ctx={c} comp={comp} chips={fv.chips} /><StepView step={fv.step} onEdit={fv.step === step ? v => setCtxSteps(c.steps.map(s => (s.id === step.id ? { ...s, v } : s))) : undefined} /></div>; }
+  const name = nameOf(comp, c.steps);
+  const put = x => { const st = { ...x, a: name, r: [x.a, x.r].filter(Boolean).join(' · ') }; setCtxSteps([...c.steps, st]); setCtxComps(c.comps.map(k => (k.id === comp.id ? { ...k, from: st.id } : k))); onDone?.(); };
+  return <div className="ap-cs ap-csdig"><WebWin key={scene ?? 'web'} name={name} onPut={put} scene={scene} /></div>;
+}
+
+/* 02 맥락설계 (12-15): 화면설계에서 만든 전체 화면이 보이고, 오른쪽 위 드롭다운에 컴포넌트 이름들 —
+   고르면 그 컴포넌트 화면과 거기서 보여줄 콘텐츠(파티룩 = DJ복장 · 파티복장, 상품 페이지를 옆으로 넘김) · Publish = 나만의 웹 */
+function CtxDesignSlot({ M }) {
+  const c = M.ctx, nav = purBullets().map(x => x.t);
+  const [sel, setSel] = useState(null); // 고른 컴포넌트 id · null = 전체 화면
+  const [dd, setDd] = useState(false);
+  const [scene, setScene] = useState(0); // 예산 컴포넌트: ‹ › = 같은 타이틀 · 다른 웹 화면 (SCENES)
+  useEffect(() => setScene(0), [sel]);
+  const [win, setWin] = useState(false); // 새창으로 열었는지 (빈 컴포넌트를 눌러서) — 새창 안에서 ‹ › 로 넘겨도 새창 유지
+  const comp = c.comps.find(x => x.id === sel);
+  const step = comp && c.steps.find(s => s.id === comp.from);
+  const dig = !!comp && (win || !step?.v); // 비어 있는 컴포넌트 → 새창(모달)으로 디깅 브라우저, 뒤에는 전체 화면 그대로
+  const empty = x => !c.steps.find(s => s.id === x.from)?.v;
+  return (
+    <section className="mk-slot ap-slot ap-screen" style={{ '--c': '#2b2a27' }}>
+      <header>
+        <b>맥락설계</b>
+        <span className="mk-sub">{comp ? `${nameOf(comp, c.steps)} — 이 화면에서 보여줄 것들` : `${c.guess} — 전체 화면 · 오른쪽 위에서 컴포넌트를 골라요`}</span>
+        <span className="sp" />
+        <div className="ap-dd">
+          <button className={'ap-ddb' + (dd ? ' on' : '')} onClick={() => setDd(d => !d)} aria-expanded={dd} aria-haspopup="menu">{comp ? nameOf(comp, c.steps) : '전체 화면'}<i>▾</i></button>
+          {dd && (<>
+            <div className="ap-veil" onClick={() => setDd(false)} />
+            <div className="ap-ddm" role="menu">
+              <button className={!sel ? 'on' : ''} onClick={() => { setSel(null); setWin(false); setDd(false); }}>전체 화면</button>
+              {c.comps.map((x, i) => kindOf(x) === 'comp' && <button key={x.id} className={sel === x.id ? 'on' : ''} onClick={() => { setSel(x.id); setWin(false); setDd(false); }}><span className="n">{i + 1}</span>{nameOf(x, c.steps)}{empty(x) && <em className="ap-ddnone">비어 있음 · 디깅</em>}</button>)}
+            </div>
+          </>)}
+        </div>
+      </header>
+      <div className="ap-ctxsplit ap-filtsplit">
+        {/* 필터설계 (12-15): 필터 컴포넌트 미리보기(일정 · 시간 · 금액 · 인원) + 말로 기준 만들기 */}
+        <FilterDesign bottom={<SpeakerFilters c={c} />} />
+        <div className="ap-filtr">
+          {comp && !dig
+            ? <CompScreen comp={comp} step={step} c={c} />
+            : <Blueprint mode="data" below={120} comps={c.comps} steps={c.steps} nav={nav} title={c.guess} ctx={c} onChange={setCtxComps} onPick={(k, st) => { setSel(k.id); setWin(!st?.v); }} />}
+        </div>
+      </div>
+      {!(comp && !dig) && <button className="g5-create ap-create ap-pub" onClick={() => publishWeb(true)}>{M.pub ? '> publish 다시' : '> publish'}</button>}
+      {dig && createPortal( // 새창(모달) 브라우저 — 넣으면 닫히고 전체 화면의 그 칸이 채워짐
+        <div className="ap-over" onClick={() => { setSel(null); setWin(false); }}>
+          <div className="ap-overbox ap-winbox" onClick={e => e.stopPropagation()}>
+            {(() => {
+              const nm = nameOf(comp, c.steps), deck = BUDGET.test(nm), go = d => (deck ? setScene(s => (s + d + SCENES.length) % SCENES.length) : (setWin(true), setSel(winStep(c.comps, comp.id, d))));
+              return (<>
+                <WinHead name={nm} sub={deck ? SCENES[scene].t : null} onPrev={() => go(-1)} onNext={() => go(1)} onClose={() => { setSel(null); setWin(false); }} />
+                <CompScreen key={comp.id} comp={comp} step={step} c={c} scene={deck ? scene : undefined} onDone={() => { setSel(null); setWin(false); }} />
+              </>);
+            })()}
+          </div>
+        </div>, document.body)}
+    </section>
+  );
+}
+
+/* 03 완성본 (12-15): 맥락설계에서 publish하면 생김 — 설계한 화면을 전체보기로 (칸을 누르면 그 컴포넌트 화면이 새창으로) */
+function FinalSlot({ M }) {
+  const c = M.ctx;
+  return (
+    <section className="mk-slot ap-slot ap-final" style={{ '--c': '#2b2a27' }}>
+      <header><b>완성본</b><span className="mk-sub">{c.guess}</span><span className="sp" /><button className="mk-ch" onClick={() => publishWeb(false)}>다시 고치기</button></header>
+      <Blueprint mode="live" below={24} comps={c.comps} steps={c.steps} nav={purBullets().map(x => x.t)} title={c.guess} ctx={c} onChange={setCtxComps} />
+    </section>
+  );
+}
+
+/* intention 상세정보 입력 (12-15): 불릿 글자가 아니라 고칠 수 있는 입력 칸을 가진 컴포넌트 — 보면 여기서 조작할 의지가 생기게.
+   목적 · 의도 줄(purBullets) + 히스토리에서 미리 채운 항목(detail: 언제 · 어디서 · 누구랑 …) + ＋ 항목 · 직접 의도 */
+function IntentForm({ c, lines, onLine, onDel, onAdd, onSave }) {
+  const det = c.detail || [];
+  // 저장 (12-15): 값이 달라진 채 저장하면 그 값으로 맥락 · 뒷단 화면 · 콘텐츠를 다시 불러옴
+  const sig = JSON.stringify([lines.map(x => x.t), det]);
+  const [base, setBase] = useState(sig); // 마지막으로 저장한 값
+  const [st, setSt] = useState(null); // null | 'busy' | '저장 시각'
+  const dirty = sig !== base;
+  const [want, setWant] = useState(0); // 저장을 누름 → 입력 칸 블러가 반영된 다음 렌더에서 저장
+  useEffect(() => { if (want) save(); }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = () => {
+    if (st === 'busy') return;
+    if (!dirty) { setSt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })); return; }
+    setSt('busy'); onSave?.(true);
+    setTimeout(() => { setBase(sig); setSt(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })); onSave?.(false); }, 1200);
+  };
+  const set = next => setCtxDetail(next);
+  const commit = e => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') e.currentTarget.blur(); };
+  return (
+    <div className="ap-form">
+      <header>
+        <b>{c.guess} 상세정보 입력</b><small>이것을 기반으로 데이터를 더 불러올거에요</small>
+        <button className={'ap-fsave' + (dirty ? ' dirty' : '') + (st === 'busy' ? ' busy' : '')} onMouseDown={e => e.preventDefault()} onClick={() => { document.activeElement?.blur?.(); setWant(w => w + 1); }}>
+          {st === 'busy' ? '불러오는 중…' : dirty ? '저장' : st ? `✓ 저장됨 ${st}` : '저장'}
+        </button>
+      </header>
+      {lines.map((x, i) => (
+        <div key={x.id} className="ap-frow">
+          <span className="k">{i === 0 ? '목적' : '의도'}</span>
+          <input key={x.t} defaultValue={x.t} spellCheck="false" aria-label="의도" onKeyDown={commit}
+            onBlur={e => { const v = e.currentTarget.value.trim(); if (v && v !== x.t) onLine(x, v); }} />
+          <button className="x" onClick={() => onDel(x)} aria-label="이 줄 빼기">×</button>
+        </div>
+      ))}
+      {det.map(([k, v], i) => (
+        <div key={i} className="ap-frow">
+          <input className="k" defaultValue={k} placeholder="항목" spellCheck="false" aria-label="항목" onKeyDown={commit}
+            onBlur={e => { const nv = e.currentTarget.value; if (nv !== k) set(det.map((d, j) => (j === i ? [nv, d[1]] : d))); }} />
+          <input defaultValue={v} placeholder="내용" spellCheck="false" aria-label="내용" onKeyDown={commit}
+            onBlur={e => { const nv = e.currentTarget.value; if (nv !== v) set(det.map((d, j) => (j === i ? [d[0], nv] : d))); }} />
+          <button className="x" onClick={() => set(det.filter((_, j) => j !== i))} aria-label="이 항목 빼기">×</button>
+        </div>
+      ))}
+      <div className="ap-frow add">
+        <button className="k" onClick={() => set([...det, ['', '']])} title="항목 추가">＋ 항목</button>
+        <input placeholder="직접 의도를 더 넣어주세요 · Enter" spellCheck="false" aria-label="의도 더 넣기"
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.value.trim()) { onAdd(e.currentTarget.value); e.currentTarget.value = ''; } }} />
+      </div>
+    </div>
+  );
+}
+
+/* intention 먼저 (12-14): create 직후 화면. ① 목적 한 문장 ② 블립이 히스토리를 어떻게 엮었는지(남긴 걸음 + 이유 · 뺀 기록)
+   ③ '이 의도가 맞나요?' — 맞아요 = 01 히스토리로 · 고칠게요 = 같은 자리에서 목적 편집 */
+/* intention 첫 화면 (12-14): 목적 줄들(블립 짐작 + 추가 디깅 + 직접 입력 — 한 목록) · persona 한 줄 ·
+   엮은 히스토리(콘텐츠 바로 아래 이유, 생략은 그 자리 ＋) · 맨 아래 create 하나 → 01·02가 열림 */
+function IntentCheck({ M }) {
+  const c = M.ctx;
+  const kept = c.steps, cut = c.extras || [];
+  const lines = purBullets();
+  const [ren, setRen] = useState(null); // 맥락 이름 고치는 중
+  const [refetch, setRefetch] = useState(false); // 상세정보 저장 → 맥락 · 화면을 다시 불러오는 중
+  const [gap, setGap] = useState([]);
+  const renameStep = (st, v) => { v = v.trim(); if (v && v !== st.a) setCtxSteps(kept.map(s => (s.id === st.id ? { ...s, a: v } : s))); };
+  // (12-15) 추가 디깅 · persona 영역은 뺌 — 직접 넣은 의도만 맥락 맨 끝에 걸음으로 (맥락 페이지에서 같이 보이게)
+  const addOwn = t => {
+    const v = t.trim(); if (!v) return;
+    purPush(v);
+    if (!kept.some(st => st.id === 'own:' + v)) setCtxSteps([...kept, { id: 'own:' + v, s: 'bl', a: v, r: '직접 넣은 의도 — 맥락에서 ＋로 채워요', own: true }]);
+  };
+  const delLine = x => { purDel(x.id); const ids = ['dg:' + x.t, 'own:' + x.t]; if (kept.some(st => ids.includes(st.id))) setCtxSteps(kept.filter(st => !ids.includes(st.id))); };
+  // 생략 기록은 원래 자리(at) 앞 걸음 위에 — 그 걸음이 빠졌으면 다음 남은 걸음, 없으면 맨 끝
+  const gapOf = e => { for (let i = e.at ?? c.flowLen; i < (c.flowLen ?? kept.length); i++) { const k = kept.findIndex(st => st.id === 'st' + i); if (k >= 0) return k; } return kept.length; };
+  const Gap = ({ k }) => {
+    const xs = cut.filter(e => gapOf(e) === k); if (!xs.length) return null;
+    const on = gap.includes(k);
+    return (<>
+      <li className="ap-gap"><button onClick={() => setGap(v => (on ? v.filter(x => x !== k) : [...v, k]))} aria-expanded={on}
+        title={on ? '접기' : `블립이 생략한 기록 ${xs.length}개 보기`}>{on ? '−' : '＋'}</button></li>
+      {on && xs.map(e => (
+        <li key={'x' + e.a} className="ap-skip">
+          <span className="n" />
+          <i className={'g5-s g5s-' + e.s}>{G5MARK[e.s] || ''}</i>
+          <span className="tx"><b>{e.a}</b><small>블립이 생략 · {e.why}</small></span>
+        </li>
+      ))}
+    </>);
+  };
+  return (
+    <div className="ap-int">
+      <h1 className="ap-ttl">intention</h1>
+      {/* 12-15: 불릿 글자 대신 입력 칸 컴포넌트 */}
+      <IntentForm c={c} lines={lines} onLine={(x, v) => purSet(x.id, v)} onDel={delLine} onAdd={addOwn} onSave={setRefetch} />
+
+      {/* 12-15: persona · 추가 디깅은 뺌. 청사진이 있으면 두 열 — 왼쪽 = 맥락(이름 고치기 · 화면에서 빼기/넣기) · 더 넣을 수 있는 것, 오른쪽 = 레이아웃(뼈대 + 내 화면) */}
+      <div className={'ap-intgrid' + (c.comps ? ' two' : '') + (refetch ? ' ap-refetch' : '')}>
+        <div className="ap-intl">
+          <section className="ap-sec">
+            <h2>맥락 <small>{refetch ? '상세정보에 맞춰 다시 불러오는 중…' : '히스토리 기반으로 가져왔어요'}</small></h2>
+            <ol className="ap-steps">
+              {kept.map((st, i) => { const onScr = !c.comps || c.comps.some(k => k.from === st.id); return (
+                <Fragment key={st.id}>
+                  <Gap k={i} />
+                  <li className={(st.dig || st.own ? 'ap-digst' : '') + (onScr ? '' : ' off')}>
+                    <span className="n">{i + 1}</span>
+                    <i className={'g5-s g5s-' + st.s}>{G5MARK[st.s] || ''}</i>
+                    <span className="tx">
+                      {ren === st.id
+                        ? <input className="ap-ren" autoFocus defaultValue={st.a} spellCheck="false" aria-label="이름 고치기" onBlur={e => { renameStep(st, e.currentTarget.value); setRen(null); }} onKeyDown={e => { if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') e.currentTarget.blur(); }} />
+                        : <b onClick={() => c.comps && setRen(st.id)} title={c.comps ? '누르면 이름을 고쳐요 — 화면의 칸 이름도 같이' : undefined}>{(st.dig || st.own) && <em className="g5x-digtag">{st.dig ? '추가 디깅' : '직접 추가'}</em>}{st.a}</b>}
+                      {st.r && <small>{st.r}</small>}
+                    </span>
+                    {c.comps && (onScr
+                      ? <button className="x" onClick={() => setCtxComps(c.comps.filter(k => k.from !== st.id))} title="화면에서 빼기 — 맥락엔 남아요" aria-label="화면에서 빼기">×</button>
+                      : <button className="put" onClick={() => setCtxComps(placeNew(c.comps, { id: 'c' + Date.now(), t: st.a, from: st.id }))}>＋ 화면에</button>)}
+                  </li>
+                </Fragment>); })}
+              <Gap k={kept.length} />
+            </ol>
+          </section>
+          {c.comps && (c.more || []).some(t => !c.comps.some(k => k.t === t)) && (
+            <section className="ap-sec">
+              <h2>맥락 추가 <small>누르면 내 화면의 빈자리에</small></h2>
+              <MoreRow more={c.more || []} comps={c.comps} onChange={setCtxComps} />
+            </section>
+          )}
+        </div>
+        {c.comps && (
+          <section className="ap-sec ap-intr">
+            <h2>레이아웃 <small>뼈대로 한 번에 — 끌어서 옮기고, 삼각형으로 크기 · 우클릭으로 더</small></h2>
+            <Skels comps={c.comps} steps={c.steps} onChange={setCtxComps} />
+            <Blueprint mode="sketch" comps={c.comps} steps={kept} nav={lines.map(x => x.t)} title={c.guess} onChange={setCtxComps} />
+          </section>
+        )}
+      </div>
+
+      {/* > sketch (12-15): 누르면 01 화면설계 · 02 맥락설계가 열림 */}
+      <CreateBtn key={M.intentOk ? 'again' : 'first'} className="ap-create" label="> sketch" phases={['의도 읽는 중', '공통 뼈대 찾는 중', '청사진 그리는 중']} done="✓ 화면설계와 맥락설계를 열어요" onDone={() => confirmIntent(true)} />
+    </div>
   );
 }
 
@@ -1052,7 +1816,7 @@ function PurposeEdit({ M }) {
   const [opn, setOpn] = useState(['who']); // 펼친 칸 · '무엇을 위한'은 누구를 정한 뒤 사용자가 엶
   const op = k => opn.includes(k), tg = k => setOpn(o => (o.includes(k) ? o.filter(x => x !== k) : [...o, k]));
   const wrap = useRef(null);
-  const down = e => {
+  const _down = e => {
     // 칸 사이 빈 곳에서만 빈칸을 그림. 칸(제목줄 등) 위에서 시작하면 클릭이 칸에 그대로 가야 열고 닫힘
     if (e.button !== 0 || (e.target !== e.currentTarget && !e.target.classList.contains('mk-qs-hint'))) return;
     e.stopPropagation(); // 화면 전체 빈칸선언 대신 이 칸의 빈칸선언
@@ -1063,7 +1827,7 @@ function PurposeEdit({ M }) {
     addEventListener('pointermove', mv); addEventListener('pointerup', up);
   };
   return (
-    <div className="mk-qs rows" ref={wrap} onPointerDown={down}>
+    <div className="mk-qs rows" ref={wrap} /* 빈칸선언 잠시 꺼 둠 (12-15): onPointerDown={down} */>
       <PurposeBrief M={M} />
       {/* 12-07 타겟 오디언스(누구를 위해)는 잠시 꺼 둠
       <WhoPicker M={M} open={op('who')} toggle={() => tg('who')} /> */}
@@ -1593,7 +2357,7 @@ export default function MakeBoard({ contents, nav }) {
   // 빈칸선언: 재료 · 결과 칸의 빈 곳을 끌어 사각형을 그리면 → 그 자리에서 규칙 한 줄
   const [blank, setBlank] = useState(null); // { x, y, w, h, open, where }
   useEffect(() => { if (!blank?.open) return; const c = e => { if (!e.target.closest('.mk-blank-pop')) setBlank(null); }; addEventListener('pointerdown', c); return () => removeEventListener('pointerdown', c); }, [blank?.open]);
-  const blankDown = (e, where) => {
+  const _blankDown = (e, where) => { // (12-15) 지금은 호출하는 곳이 주석 — 코드는 남겨 둠 (다시 켤 때 이름을 blankDown으로)
     if (e.button !== 0 || e.target !== e.currentTarget) return;
     const r = ref.current.getBoundingClientRect(), st = ref.current.scrollTop, o = { x: e.clientX - r.left, y: e.clientY - r.top + st };
     const mv = ev => { const x = ev.clientX - r.left, y = ev.clientY - r.top + st; setBlank({ x: Math.min(o.x, x), y: Math.min(o.y, y), w: Math.abs(x - o.x), h: Math.abs(y - o.y), where }); };
@@ -1606,7 +2370,7 @@ export default function MakeBoard({ contents, nav }) {
   const _startRun = () => { const u = untouched(); if (u.length) setAskRun(u); else startWork(); };
   const plan = M && (M.phase === 'plan' || M.phase === 'planrun');
   const covers = M ? coverList(M) : [];
-  const selId = !M ? null : plan ? (M.purFocus ? 'purpose' : covers[Math.min(M.focus, covers.length - 1)].id) : (M.cell || 'out');
+  const selId = !M ? null : plan ? (M.finalOn && M.pub ? 'final' : M.purFocus ? 'purpose' : covers[Math.min(M.focus, covers.length - 1)].id) : (M.cell || 'out');
   useEffect(() => { ref.current?.querySelector('.mk-slot')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [selId]);
   useEffect(() => {
     const close = e => { if (!e.target.closest?.('.mk-ctx, .mk-bv')) { setCtx(null); setSctx(null); if (!e.target.closest?.('[data-item]')) setBv(null); } };
@@ -1643,9 +2407,16 @@ export default function MakeBoard({ contents, nav }) {
   /* 아래: 고른 칸 (길게 열림) */
   const slot = () => {
     if (selId === 'ctx') return <CtxSlot M={M} />;
+    if (selId === 'final') return <FinalSlot M={M} />; // 03 완성본 (12-15)
+    if (selId === 'check' && M.ctx?.comps) return <CtxDesignSlot M={M} />; // 청사진이 있으면 02 = 맥락설계 (전체 화면 + 컴포넌트 드롭다운) → Publish (12-15)
+    if (selId === 'purpose' && M.ctx?.steps?.length) return ( // create 뒤에 돌아와도 같은 intention 첫 화면 (12-14)
+      <section className="mk-slot ap-slot" style={{ '--c': '#2b2a27' }}><IntentCheck M={M} /></section>
+    );
     if (selId === 'purpose') return (
       <section className="mk-slot" style={{ '--c': '#2b2a27' }}>
         {M.phase === 'planrun' ? <div className="mk-ghost lines">{[80, 64].map((w, i) => <i key={i} style={{ width: w + '%' }} />)}</div> : <PurposeEdit M={M} />}
+        {/* 목적 상세 불릿 (12-11) — 커버 슬라이더가 빠지며 intention 칸 아래로 옮김 (12-14) */}
+        {M.phase !== 'planrun' && <div className="mk-purwrap"><span className="mk-k">목적 상세</span><PurBullets /></div>}
       </section>
     );
     if (selId === 'out') return null;
@@ -1677,7 +2448,7 @@ export default function MakeBoard({ contents, nav }) {
     const own = g.nodes.filter(n => n.own);
     const r = !plan && s.status === 'open' ? ready(s) : null;
     return (
-      <section className={'mk-slot ' + (plan ? 'plan' : s.status) + (s.id === 'gather' || s.id === 'source' ? ' fill mk-gdrop' : '')} style={{ '--c': s.c }} {...((s.id === 'gather' || s.id === 'source') ? gdrop : {})} onPointerDown={e => (s.id === 'gather' || s.id === 'check') && blankDown(e, s.id)} onContextMenu={e => { if (e.target.closest('input, textarea, [data-item]') || s.status === 'done') return; e.preventDefault(); const r = ref.current.getBoundingClientRect(); setSctx({ id: s.id, x: e.clientX - r.left, y: e.clientY - r.top + ref.current.scrollTop }); }}>
+      <section className={'mk-slot ' + (plan ? 'plan' : s.status) + (s.id === 'gather' || s.id === 'source' ? ' fill mk-gdrop' : '')} style={{ '--c': s.c }} {...((s.id === 'gather' || s.id === 'source') ? gdrop : {})} /* 빈칸선언은 잠시 꺼 둠 (12-15): 컴포넌트 우클릭 UX를 얹어서 같이 봄 — onPointerDown={e => (s.id === 'gather' || s.id === 'check') && blankDown(e, s.id)} */ onContextMenu={e => { if (e.target.closest('input, textarea, [data-item]') || s.status === 'done') return; e.preventDefault(); const r = ref.current.getBoundingClientRect(); setSctx({ id: s.id, x: e.clientX - r.left, y: e.clientY - r.top + ref.current.scrollTop }); }}>
         <header>
           <b>{s.t}</b>{s.id !== 'check' && <span className="mk-sub" title={why(s.id)[0]}>{s.ag} ⓘ</span>}
           <span className="sp" />
@@ -1708,8 +2479,43 @@ export default function MakeBoard({ contents, nav }) {
   };
 
   return (
-    <div className={'mk-board' + (nav && !hist && selId === 'check' ? ' full' : '')} ref={ref}>
-      <div className="mk-board-h">
+    <div className={'mk-board' + (plan && !nav ? ' rail' : '') + (nav && !hist && selId === 'check' ? ' full' : '')} ref={ref}>
+      {/* 생성화면 세로 레일 (12-14): I intention · 01 히스토리 · 02 화면 — 접혀 있다가 hover 시 가로로 늘어남 (IG 웹 UI식).
+          커버 슬라이더 대신 — 오른쪽 화면을 넓게 씀 */}
+      {plan && !nav && (() => {
+        const items = [
+          // 청사진이 있으면 (12-15) 01 = 화면설계 (컴포넌트 · 연동 · 생성) · 02 = 맥락설계 (전체 화면 + 컴포넌트별 콘텐츠)
+          { id: 'ctx', n: '01', t: M.ctx?.comps ? '화면설계' : '맥락', s: M.ctx?.comps ? `컴포넌트 ${M.ctx.steps.length}개 · 연동 · 생성` : M.ctx?.steps?.length ? `${M.ctx.steps.length}걸음 · 생략 ${M.ctx.extras?.length || 0}개` : '아직 빈 맥락' },
+          { id: 'check', n: '02', t: M.ctx?.comps ? '맥락설계' : '화면', s: M.ctx?.comps ? `칸 ${M.ctx.comps.length}개 · 컴포넌트별 콘텐츠` : M.brief?.done ? '걸음이 프레임으로' : '실행하면 열려요' },
+          ...(M.pub ? [{ id: 'final', n: '03', t: '완성본', s: '설계한 화면 전체보기' }] : []), // publish하면 생김
+        ];
+        const railOpen = M.intentOk || !!M.ctx?.declared; // 검색으로 들어오면 intention 확인 단계 없이 바로 열림 · sketch를 누르면 01 · 02 함께 열림
+        const go = id => {
+          setHist(false);
+          if (id === 'purpose') return openPurpose(true);
+          if (id === 'final') return openFinal(true);
+          const i = covers.findIndex(c => c.id === id);
+          if (i >= 0) setFocus(i);
+        };
+        return (
+          <nav className="mkr" aria-label="생성 단계">
+            <button className="mkr-home" onClick={closeMake} title="홈으로" aria-label="홈으로">
+              <span className="n"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M2.5 7.2 8 2.6l5.5 4.6V13a.8.8 0 0 1-.8.8H9.6V10H6.4v3.8H3.3a.8.8 0 0 1-.8-.8V7.2z" /></svg></span>
+              <span className="tx"><b>홈</b></span>
+            </button>
+            {/* 맥락(목적)은 따로 칸이 없음 — 맨 위 intention이 곧 맥락. 누르면 목적 편집 */}
+            <button className={'mkr-brand' + (selId === 'purpose' ? ' on' : '')} onClick={() => go('purpose')} title="intention — 누르면 고쳐요"><span className="n">I</span><span className="tx"><b>intention</b><small>{purBullets().map(x => x.t).join(' · ') || M.brief?.title || M.topic || ''}</small></span></button>
+            {items.map(x => (
+              <button key={x.id} className={(selId === x.id ? 'on' : '') + (railOpen ? '' : ' lock')} disabled={!railOpen}
+                onClick={() => go(x.id)} aria-current={selId === x.id ? 'page' : undefined} title={railOpen ? undefined : 'intention에서 sketch하면 열려요'}>
+                <span className="n">{x.n}</span>
+                <span className="tx"><b>{x.t}</b><small>{x.s}</small></span>
+              </button>
+            ))}
+          </nav>
+        );
+      })()}
+      {!M.ctx?.comps && <div className="mk-board-h">
         {plan && nav && (
           /* 2-2 · 위 네비바: 목적 – 재료 – 결과 · HISTORY (실행 전엔 회색 기운 · 눌러 볼 수는 있음) */
           <span className="mk22-brand"><i>B</i>{(M.brief?.title || M.brief?.dt || M.topic || '').toUpperCase()}</span>
@@ -1735,7 +2541,7 @@ export default function MakeBoard({ contents, nav }) {
             ? <button className={'mk-btn run' + (matChanged() ? ' dirty' : '')} disabled={!matChanged()} onClick={reflow} title={matChanged() ? '바뀐 재료에 맞춰 목적과 결과 화면을 다시 설계해요' : '재료가 바뀌면 누를 수 있어요'}>↻ 반영{M.brief.ver > 1 && <small>{M.brief.ver - 1}</small>}</button>
             : <button className={'mk-btn run' + (briefReady() ? ' dirty' : '')} disabled={!briefReady() || !!M.brief?.busy} onClick={() => runBrief()} title={briefReady() ? '의도에 맞춰 아이템을 가져오고 화면을 설계해요' : '콘텐츠 제목과 의도를 적으면 눌러요'}>▶ 실행</button>}
         </>); })() : <span className="mk-k">{M.phase === 'done' ? '완성' : '작업 중'}</span>}
-      </div>
+      </div>}
       {!plan && <section className="mk-macro">
         <Graph ids={macroIds} label={macroLabel} edges={M.macro} state={macroState} sel={selId} fixed={['purpose', 'out']} onPick={pickMacro}
           onConnect={(a, b) => wire('macro', a, b)} onCut={(a, b) => cut('macro', a, b)} W={68} H={34} G={20} />
@@ -1753,8 +2559,8 @@ export default function MakeBoard({ contents, nav }) {
         {blank.open && <div className="mk-blank-pop" onPointerDown={e => e.stopPropagation()}><RuleAsk where={blank.where} M={M} onDone={() => setBlank(null)} /></div>}
       </div>}
       {(() => {
-        const body = nav && hist ? null : plan && selId !== 'purpose' && selId !== 'ctx' && !M.brief?.done
-          ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '아래 목적 줄에서 의도를 적고 실행하면 열려요'}</span></div>
+        const body = nav && hist ? null : plan && selId !== 'purpose' && selId !== 'ctx' && !M.brief?.done && !M.ctx?.comps
+          ? <div className="mk-locked" inert>{slot()}<span className="mk-locked-t">{M.brief?.busy ? '의도에 맞춰 화면을 설계하는 중…' : '맨 위 intention에서 의도를 적고 실행하면 열려요'}</span></div>
           : slot();
         return body; // 2-2: 재료/도구 패널은 뺌 — 재료에선 오른쪽 반이 디깅 화면 (App)
       })()}

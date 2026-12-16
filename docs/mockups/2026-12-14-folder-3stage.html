@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Blip — 폴더 3단변신 · 버전1 자유 배치 (시연)</title>
+<style>
+/* ============ 캔버스: 화면을 양옆으로 나누지 않음 — 폴더가 자유롭게 놓임 ============ */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, 'Apple SD Gothic Neo', 'SF Pro Text', sans-serif;
+  color: #1d1d1f; background: #f6f4f0; overflow: hidden; user-select: none;
+}
+.blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .5; pointer-events: none; }
+.b1 { width: 560px; height: 560px; left: -140px; top: -180px; background: #f3d9b8; }
+.b2 { width: 520px; height: 520px; right: -120px; bottom: -200px; background: #d8cef0; }
+.hint { position: fixed; left: 28px; top: 22px; z-index: 5; font-size: 12px; color: #8a8782; line-height: 1.7; }
+.hint b { font-size: 13px; color: #1d1d1f; display: block; letter-spacing: .02em; }
+.hint em { font-style: normal; color: #b48a4a; font-weight: 700; }
+.demo-tag { position: fixed; right: 28px; top: 24px; z-index: 5; font-size: 11px; color: #b0aca4; border: 1px solid #e4dfd6; border-radius: 99px; padding: 4px 10px; background: #fff; }
+
+/* ============ 폴더 카드: [미리보기 5/8][제목][긴 create] — 여백 없음 ============ */
+.fo { position: absolute; width: 248px; height: 306px; cursor: pointer; transition: width .42s cubic-bezier(.2,1,.25,1), height .42s cubic-bezier(.2,1,.25,1), transform .3s, opacity .3s, filter .3s; z-index: 10; }
+.fo.lift { z-index: 60; }
+body.focusmode .fo:not(.lift) { opacity: .38; filter: blur(2px) saturate(.8); }
+
+/* 미리보기 스택 = 5/8 (306px 중 191px) · 뒤에 겹친 종이 2장이 좌측상단으로 빼꼼 */
+.fo-stack { position: absolute; left: 0; right: 0; top: 0; height: 191px; transition: opacity .25s; }
+.sheet { position: absolute; inset: 0; border-radius: 14px 14px 0 0; background: #fff; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.09), 0 10px 26px rgba(0,0,0,.15); transition: transform .3s cubic-bezier(.2,1,.3,1); }
+.sheet.bk1 { transform: translate(-8px, -8px) rotate(-1.4deg); background: #f2efe8; }
+.sheet.bk2 { transform: translate(-16px, -15px) rotate(-3deg); background: #e9e5db; }
+.fo:not(.s1):not(.s2):hover .sheet.f { transform: translateY(-5px); }
+.fo:not(.s1):not(.s2):hover .sheet.bk1 { transform: translate(-11px, -11px) rotate(-2.2deg); }
+.fo:not(.s1):not(.s2):hover .sheet.bk2 { transform: translate(-21px, -19px) rotate(-4.2deg); }
+.sheet .cnt { position: absolute; right: 8px; top: 8px; z-index: 3; font-style: normal; font-size: 9.5px; font-weight: 800; color: #1d1d1f; background: rgba(255,255,255,.92); border-radius: 99px; padding: 2px 7px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); opacity: 0; transition: opacity .2s; }
+.fo:hover .sheet .cnt { opacity: 1; }
+
+/* 제목 한 줄 — 그 외 요소 없음 */
+.fo-title { position: absolute; left: 0; right: 0; top: 191px; height: 46px; display: flex; align-items: center; padding: 0 14px; background: linear-gradient(180deg, #2b2b2f, #222225); color: #fff; font-weight: 800; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .25s; box-shadow: 0 14px 30px rgba(0,0,0,.22); }
+.fo-title input { width: 100%; border: 0; border-bottom: 1.5px solid rgba(255,255,255,.35); background: none; color: #fff; font: 800 12.5px inherit; padding: 2px 0 4px; outline: none; }
+.fo-title input::placeholder { color: rgba(255,255,255,.4); font-weight: 600; }
+
+/* 긴 create — 폴더 맨 아래, 가로 꽉 참 */
+.fo-create { position: absolute; left: 0; right: 0; bottom: 0; height: 69px; border: 0; border-radius: 0 0 14px 14px; background: #1d1d1f; border-top: 1px solid rgba(255,255,255,.14); color: #fff; font: 800 13px inherit; cursor: pointer; transition: opacity .25s, background .2s; box-shadow: 0 14px 30px rgba(0,0,0,.22); }
+.fo-create:hover { background: #000; }
+.fo-create .lb { position: relative; z-index: 2; }
+/* 소화 = 뱀이 삼키듯 (12-14): 버튼 폭·크기는 그대로. 윤곽이 불룩하게 밀리며 파일이 버튼 '안에서' 지나감 */
+.fo-create.run, .dg.run { background: transparent !important; box-shadow: none !important; color: #6b6560; cursor: default; }
+.fo-create.ok { background: #1f9d55; }
+.snake { position: absolute; left: 0; pointer-events: none; z-index: 1; overflow: visible; }
+
+/* --- 2·3단 공통: 유리 패널 (제자리에서 커짐) --- */
+.fo-panel {
+  position: absolute; inset: 0; border-radius: 22px; overflow: hidden; opacity: 0; pointer-events: none;
+  background: rgba(255,255,255,.78); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 30px 70px rgba(0,0,0,.18);
+  transition: opacity .3s .1s; display: flex; flex-direction: column;
+}
+.fo.s1, .fo.s2 { cursor: default; }
+.fo.s1 { width: 400px; height: 560px; }
+.fo.s2 { width: 764px; height: 560px; }
+.fo.s1 .fo-stack, .fo.s1 .fo-title, .fo.s1 .fo-create,
+.fo.s2 .fo-stack, .fo.s2 .fo-title, .fo.s2 .fo-create { opacity: 0; pointer-events: none; }
+.fo.s1 .fo-panel, .fo.s2 .fo-panel { opacity: 1; pointer-events: auto; }
+
+.fo-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.fo-head b { font-size: 13.5px; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fo-x { border: 0; background: rgba(0,0,0,.06); color: #6b6560; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 12px; }
+.fo-x:hover { background: #1d1d1f; color: #fff; }
+.stg { display: flex; gap: 4px; padding: 0 16px 10px; }
+.stg i { font-style: normal; font-size: 10.5px; font-weight: 800; color: #9a958c; border-radius: 99px; padding: 4px 10px; background: rgba(0,0,0,.05); cursor: pointer; }
+.stg i.on { background: #1d1d1f; color: #fff; }
+
+/* 몸통: 왼쪽 = 히스토리 목록 (+ create) · 오른쪽 = 맥락 (3단에서 미닫이로 열림) */
+.fo-body { flex: 1; min-height: 0; display: flex; }
+.lcol { width: 100%; flex: 0 0 auto; display: flex; flex-direction: column; min-height: 0; transition: width .4s cubic-bezier(.2,1,.25,1); }
+.fo.s2 .lcol { width: 400px; }
+.hist { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 16px 6px; }
+.dgwrap { padding: 8px 16px 14px; }
+.dg { position: relative; width: 100%; height: 42px; border: 0; border-radius: 99px; background: #1d1d1f; color: #fff; font: 800 12.5px inherit; cursor: pointer; }
+.dg:hover { background: #000; }
+.dg .lb { position: relative; z-index: 2; }
+.dg.ok { background: #1f9d55 !important; color: #fff; }
+
+.hrow { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(0,0,0,.05); align-items: start; }
+.hrow:first-child { border-top: 0; }
+.hrow b { font-size: 12px; font-weight: 700; line-height: 1.4; display: block; }
+.hrow small { display: block; font-size: 10.5px; color: #8a8782; margin-top: 2px; line-height: 1.5; }
+.hrow small.why { color: #c0392b; }
+/* 생략 기록 = 걸음 사이 원래 자리에 흐리게 (12-14) */
+.hrow.skip > .mk { opacity: .4; }
+.hrow.skip b { color: #a8a49c; font-weight: 600; }
+.hrow.skip .thumb { opacity: .55; }
+.hrow .thumb { grid-column: 2; margin-top: 6px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.mk { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 900; color: #fff; font-style: normal; }
+.ro-note { font-size: 10.5px; color: #b0aca4; padding: 8px 0 2px; }
+.omit-k { font-size: 10.5px; font-weight: 800; color: #9a958c; letter-spacing: .06em; padding: 12px 0 2px; }
+
+/* 맥락 패널 (3단) */
+.ctx { flex: 1; min-width: 0; border-left: 1px solid rgba(0,0,0,.07); padding: 2px 18px 14px; overflow-y: auto; opacity: 0; transition: opacity .3s .15s; background: rgba(255,255,255,.5); }
+.fo.s2 .ctx { opacity: 1; }
+.ctx .pk { font-size: 10.5px; font-weight: 800; color: #9a958c; letter-spacing: .06em; padding: 8px 0 4px; }
+.ctx .pur { font-size: 13px; font-weight: 800; line-height: 1.5; padding-bottom: 4px; }
+.ctx .pin { font-size: 11px; color: #8a8782; line-height: 1.55; padding-bottom: 8px; }
+.crow { display: grid; grid-template-columns: 18px 1fr; gap: 9px; padding: 7px 0; border-top: 1px solid rgba(0,0,0,.05); }
+.crow em { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; margin-top: 1px; }
+.crow b { font-size: 12px; font-weight: 700; line-height: 1.4; display: block; }
+.crow small { display: block; font-size: 10.5px; color: #b48a4a; margin-top: 2px; line-height: 1.5; }
+.blank { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 2px; border: 1.5px dashed #c9b37f; color: #8a6c33; border-radius: 10px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; background: rgba(255,250,240,.7); }
+.blank u { text-decoration: none; border-bottom: 2px solid #c9b37f; min-width: 52px; display: inline-block; color: #b48a4a; }
+.mkbtn { margin-top: 12px; width: 100%; border: 0; border-radius: 12px; background: #1d1d1f; color: #fff; font: 800 12.5px/1 inherit; padding: 12px 0; cursor: pointer; }
+.mkbtn:hover { background: #000; }
+
+/* 미니 재구성 (캡쳐 대용 — 전부 시연용) */
+.mini { background: #fff; font-size: 10px; height: 100%; }
+.mini .bar { display: flex; align-items: center; gap: 6px; padding: 7px 9px; font-weight: 800; font-size: 10.5px; }
+.mini .hero { height: 96px; display: grid; place-items: center; font-size: 38px; }
+.mini .cap { padding: 7px 9px 8px; line-height: 1.5; color: #3d3a35; font-size: 10.5px; }
+.mini .cap b { font-weight: 800; }
+.mini .rows { padding: 2px 9px 8px; display: grid; gap: 4px; }
+.mini .rows span { display: flex; justify-content: space-between; gap: 8px; color: #55504a; font-size: 10.5px; }
+.mini .rows span u { text-decoration: none; color: #8a8782; flex: 0 0 auto; }
+.mini .yt { position: relative; height: 96px; display: grid; place-items: center; color: #fff; font-size: 34px; }
+.mini .yt i { position: absolute; right: 6px; bottom: 6px; font-style: normal; font-size: 9px; background: rgba(0,0,0,.8); border-radius: 3px; padding: 1px 4px; }
+.mini .g { color: #4285f4; font-weight: 900; font-size: 13px; }
+.mini .res b { display: block; color: #1a0dab; font-weight: 700; }
+.mini .res { padding: 4px 9px 8px; display: grid; gap: 6px; line-height: 1.45; color: #55504a; font-size: 10.5px; }
+.mini .nv { background: #03c75a; color: #fff; }
+.demo { position: absolute; right: 6px; bottom: 6px; z-index: 2; font-size: 8.5px; font-weight: 800; color: #8a8782; background: rgba(255,255,255,.9); border-radius: 99px; padding: 2px 6px; pointer-events: none; }
+.hrow .demo { top: 6px; bottom: auto; }
+.empty-peek { display: grid; place-items: center; height: 100%; color: #b0aca4; font-size: 11px; background: repeating-linear-gradient(45deg, #faf8f4, #faf8f4 8px, #f1ede5 8px, #f1ede5 16px); }
+
+/* 우클릭 메뉴 + 디깅 */
+.menu { position: fixed; z-index: 90; background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 16px 40px rgba(0,0,0,.18); padding: 5px; display: none; }
+.menu button { display: flex; gap: 8px; align-items: center; width: 100%; border: 0; background: none; font: 600 12.5px inherit; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: #1d1d1f; }
+.menu button:hover { background: #f2efe9; }
+.dig { display: grid; gap: 8px; padding: 10px 0; }
+.dig button { border: 1px solid rgba(0,0,0,.12); background: #fff; border-radius: 10px; padding: 10px 12px; font: 700 12px inherit; color: #1d1d1f; cursor: pointer; text-align: left; }
+.dig button small { display: block; font-size: 10px; color: #8a8782; font-weight: 600; margin-top: 2px; }
+.dig button:hover { border-color: #1d1d1f; }
+</style>
+</head>
+<body>
+<span class="blob b1"></span><span class="blob b2"></span>
+<div class="hint">
+  <b>Blip — 폴더 3단변신 · 버전1 자유 배치</b>
+  폴더에 올리면 뒤에 겹친 기록이 보이고, <em>스크롤</em>하면 맨 앞 장이 넘어가요 (5/8 미리보기)<br>
+  미리보기·제목 클릭 = <em>히스토리보기 → 맥락보기</em> · <em>create</em> = 히스토리를 소화해서 맥락 만들기<br>
+  빈 곳 <em>우클릭 = 새 맥락 생성</em> · 미리보기 상태에선 끌어서 자유 배치 · Esc = 접기
+</div>
+<span class="demo-tag">시연용 재구성 — 실제 데이터 아님</span>
+<div class="menu" id="menu"><button id="mkctx">📁&nbsp; 새 맥락 생성</button></div>
+<div id="desk" style="position:fixed;inset:0;"></div>
+
+<script>
+/* ---------- 시연 데이터: blip-react startData의 루트 3개를 그대로 축약 (지어낸 수치 없음) ---------- */
+const MARK = { ig: ['#d6249f', 'ig'], yt: ['#ff0000', '▶'], nv: ['#03c75a', 'N'], gg: ['#4285f4', 'G'], web: ['#6a1b9a', 'W'], bl: ['#111', 'b'], al: ['#8a7a5c', 'A'], gl: ['#b4883c', 'G'] };
+const mini = {
+  ig: d => `<div class="mini"><div class="bar"><span>🖤</span>${d.who}</div><div class="hero" style="background:${d.bg}">${d.img}</div><div class="cap"><b>좋아요 ${d.likes}</b> · ${d.cap}</div></div>`,
+  yt: d => `<div class="mini"><div class="yt" style="background:${d.bg}">${d.img}<i>${d.dur}</i></div><div class="cap"><b>${d.title}</b></div><div class="cap" style="padding-top:0;color:#8a8782">${d.ch} · 조회수 ${d.views}</div></div>`,
+  gg: d => `<div class="mini"><div class="bar"><span class="g">G</span>${d.q}</div><div class="res">${d.res.map(r => `<span><b>${r[0]}</b>${r[1]}</span>`).join('')}</div></div>`,
+  nv: d => `<div class="mini"><div class="bar nv">N &nbsp;${d.q}</div><div class="rows">${(d.rows || []).map(r => `<span>${r[0]}<u>${r[1]}</u></span>`).join('')}</div></div>`,
+  web: d => `<div class="mini"><div class="bar">${d.brand}</div><div class="hero" style="background:${d.bg}">${d.hero}</div><div class="rows">${d.items.map(r => `<span>${r[0]}<u>${r[1]}</u></span>`).join('')}</div></div>`,
+  bl: d => `<div class="mini"><div class="bar">● blip — ${d.title}</div><div class="rows">${d.items.map(r => `<span>${r}</span>`).join('')}</div></div>`,
+};
+const R = [
+  {
+    id: 'hj', t: '한정선 · 판교 현대백화점 루트', x: .14, y: .3, r: -1.6,
+    pur: '집에서 판교현백 한정선 최적루트 + 사야 하는 메뉴 정리', pin: '시간순이 아니라 ‘가기 전에 한 장’ 목적에 맞춰 블립이 엮은 순서 — 끌어서 고칠 수 있어요 (시연)',
+    pool: [
+      { s: 'ig', a: '강민경 인스타그램 — 스케줄 중에 먹고 있는 거', sub: '강민경의 영상을 이번주에 2개 봤어요. 특히 강민경의 식당 영상들을 봤어요.', v: mini.ig({ who: 'kang.minkyung', img: '🥣', bg: 'linear-gradient(160deg,#ece4f6,#d8cef0)', likes: '84,302', cap: '촬영 틈에 블루베리 요거트' }) },
+      { s: 'yt', a: '한정선 판교 현대백화점 웨이팅 영상', sub: '체다는 평균적으로 20분 이상이라고 하면 그 곳을 가지 않아요. 한정선은 그 이상이에요.', v: mini.yt({ title: '판교 현백 한정선 웨이팅 실화… 오픈 30분 전 도착', ch: '판교먹보', views: '21만회', dur: '8:42', img: '🏬', bg: 'linear-gradient(160deg,#3a3f4a,#20242c)' }) },
+      { s: 'yt', a: '한정선 블루베리 요거트 먹방', sub: '먹방은 보통 1분 안에 넘기는데, 이 영상은 12:05를 끝까지 봤어요.', v: mini.yt({ title: '한정선 블루베리 요거트 먹방 🫐 바닥까지', ch: '요거트홀릭', views: '48만회', dur: '12:05', img: '🫐', bg: 'linear-gradient(160deg,#4a4458,#2b2736)' }) },
+      { s: 'nv', a: '한정선 판교점 가는 거리 확인', sub: '집에서 출발하면 차로 20분, 회사에서는 버스로 15분이에요.', v: mini.nv({ q: '한정선 현대백화점판교점 길찾기', rows: [['대중교통 26분', '1,650원'], ['자동차 18분', '3.2km'], ['도보 52분', '4,921걸음']] }) },
+      { s: 'nv', a: '네이버 지도 — 한정선 후기', sub: '후기에서는 별점보다 품절·웨이팅 얘기를 먼저 봐요. 리뷰 세 개가 다 오픈런을 말해요.', v: mini.nv({ q: '한정선 판교 · ★4.6', rows: [['블루베리 요거트는 오픈런 필수', '★★★★★'], ['웨이팅 50분 · 포장 추천', '★★★★'], ['쑥 요거트도 꼭', '★★★★★']] }) },
+      { s: 'yt', a: '궤도의 우주과학 짤', why: '3초 이하로 시청, 한정선 맥락과 맞지 않음', v: mini.yt({ title: '무중력에서 요거트는? (쇼츠)', ch: '궤도', views: '-', dur: '0:58', img: '🪐', bg: 'linear-gradient(160deg,#2b3350,#161b2e)' }) },
+      { s: 'yt', a: '체다베이커리 찹쌀떡 먹방', why: '한정선 브랜드가 아님', v: mini.yt({ title: '체다베이커리 찹쌀떡 먹방 — 쫀득 주의', ch: '먹요정', views: '6.2만회', dur: '9:12', img: '🍡', bg: 'linear-gradient(160deg,#5a5244,#332e25)' }) },
+      { s: 'ig', a: '한정선 공식 계정 — 메뉴 사진', why: '같은 가게 반복 확인 — 대표 걸음만 남김', v: mini.ig({ who: 'hanjungsun.official', img: '🍧', bg: 'linear-gradient(160deg,#f3ece2,#e7dccb)', likes: '3,214', cap: '이번 주 메뉴판 — 블루베리 · 쑥 · 흑임자' }) },
+      { s: 'nv', a: '현대백화점 판교점 주차 정보', why: '체류 8초 — 보조 정보로 접음', v: mini.nv({ q: '현대백화점 판교점 주차', rows: [['30분 무료 · 구매 시 2시간', ''], ['주말엔 오전 10시 전 입차', '']] }) },
+      { s: 'yt', a: '판교 디저트 브이로그', why: '여러 가게 묶음 영상 — 한정선 부분만 반영', v: mini.yt({ title: '판교 디저트 다 먹어봄 (한정선 · 소운 · 르쁘앙)', ch: '디저트로그', views: '9.8만회', dur: '15:20', img: '🧁', bg: 'linear-gradient(160deg,#5a4a52,#352b31)' }) },
+    ],
+    ctx: [
+      { t: '한정선 판교점 가는 거리', w: '가기 전에 한 장 — 출발지·거리부터' },
+      { t: '웨이팅 영상', w: '몇 시에 도착할지 정하려고' },
+      { t: '먹방 + 후기', w: '꼭 사야 하는 메뉴 추리기' },
+      { t: '강민경 인스타그램', w: '왜 끌렸는지 — 글의 도입으로' },
+    ],
+    blank: '출발 시각은요? <u>&nbsp;</u>',
+  },
+  {
+    id: 'fu', t: '18평 신혼집 가구쇼핑 루트', x: .48, y: .12, r: 1.4,
+    pur: '신혼집 가구 최종 후보판', pin: '알로소 소파와 글로비안 조명을 예산 안에서 한 판에 — 블립이 엮은 순서 (시연)',
+    pool: [
+      { s: 'al', a: 'alloso.co.kr — 디딤 · 사티 소파 구경', sub: '12/04 · 거실 소파부터', v: mini.web({ brand: 'ALLOSO', hero: '🛋️', bg: 'linear-gradient(160deg,#efece6,#e2ddd3)', items: [['디딤 3인 소파 · 패브릭', '1,890,000원'], ['사티 소파 · 아이보리', '2,140,000원']] }) },
+      { s: 'gl', a: 'globian.co.kr — 루이스폴센 샹들리에', sub: '12/04 · 50~100만 원만 걸러 둠', v: mini.web({ brand: 'GLOBIAN', hero: '💡', bg: 'linear-gradient(160deg,#efe8dc,#e5d9c4)', items: [['루이스폴센 PH 5', '998,000원'], ['판텔라 250 테이블', '742,000원']] }) },
+      { s: 'bl', a: '좋아요 5개로 추림', sub: '12/04 · 알로소 2 · 글로비안 3', v: mini.bl({ title: '좋아요 5', items: ['디딤 3인 소파', '사티 소파', 'PH 5 · 판텔라 250 · 아르코'] }) },
+      { s: 'bl', a: '‘18평 신혼집 가구쇼핑’ 모음으로 엮음', sub: '12/04 · 피드에 올림', v: mini.bl({ title: '모음', items: ['디딤 3인 소파', '루이스폴센 PH 5', '판텔라 250'] }) },
+      { s: 'gg', a: '3인 소파 폭 실측 가이드 검색', why: '구매 결정과 직접 안 이어져 접음', v: mini.gg({ q: '3인 소파 폭 실측 가이드', res: [['3인 소파 사이즈 고르는 법', '거실 폭 3.6m면 소파 2.2m 상한']] }) },
+      { s: 'al', a: '알로소 쇼룸 위치 확인', why: '다음 날 기록 — 이 루트 밖', v: mini.web({ brand: 'ALLOSO 쇼룸', hero: '📍', bg: 'linear-gradient(160deg,#efece6,#e2ddd3)', items: [['서울 논현 쇼룸', '화–일 10:30–19:00'], ['판교 현백 6층', '']] }) },
+    ],
+    ctx: [
+      { t: '좋아요 5개로 추림', w: '후보판의 뼈대 — 여기서 시작' },
+      { t: '알로소 소파 2종', w: '가격·폭 비교가 먼저' },
+      { t: '글로비안 조명 3종', w: '소파와 톤 맞춰 보기' },
+      { t: '모음으로 엮음', w: '최종 한 판 — 피드 공개' },
+    ],
+    blank: '예산 상한은요? <u>&nbsp;</u>',
+  },
+  {
+    id: 'nl', t: '네덜란드 여행 계획 루트', x: .28, y: .58, r: 2.2,
+    pur: '네덜란드 여행 계획', pin: '튤립 개장 기간에 맞춰 날짜 · 동선 · 숙소를 — 블립이 엮은 순서 (시연)',
+    pool: [
+      { s: 'ig', a: '암스테르담 운하 릴스 저장', sub: '11/30 · 4월에 갈 수 있을까', v: mini.ig({ who: 'amsterdam.canals', img: '🛶', bg: 'linear-gradient(160deg,#f3d9b8,#d98f5f)', likes: '52,007', cap: '해 질 녘 운하 — 4월의 암스테르담' }) },
+      { s: 'yt', a: '‘네덜란드 3박 4일’ 브이로그', sub: '11/30', v: mini.yt({ title: '네덜란드 3박 4일 — 암스테르담 · 쿠켄호프', ch: '유럽소도시', views: '102만회', dur: '21:14', img: '🌷', bg: 'linear-gradient(160deg,#4a5a3f,#2c3626)' }) },
+      { s: 'gg', a: '쿠켄호프 튤립 개장 기간 검색', sub: '12/01 · 여행 날짜를 여기에 맞출지', v: mini.gg({ q: '쿠켄호프 튤립 개장 기간', res: [['Keukenhof 공식', '3월 중순~5월 중순 · 예매 필수'], ['튤립 시즌 총정리', '절정은 4월 중순']] }) },
+      { s: 'gg', a: '스히폴 공항 → 시내 기차 노선 확인', sub: '12/01', v: mini.gg({ q: '스히폴 암스테르담 중앙역 기차', res: [['NS 네덜란드 철도', '15~17분 · 10분 간격']] }) },
+      { s: 'nv', a: '지도에 숙소 후보 3곳 핀', sub: '12/02 · 운하 안쪽이냐 역 근처냐', v: mini.nv({ q: '암스테르담 숙소 후보 · 핀 3', rows: [['카날 하우스 호텔', '운하 안쪽'], ['센트랄 역 앞 호스텔', '역 5분'], ['요르단 지구 아파트', '주방 있음']] }) },
+      { s: 'gg', a: '암스테르담 4월 날씨 검색', why: '날짜 확정 전 참고용 — 접음', v: mini.gg({ q: '암스테르담 4월 날씨', res: [['기후 평균', '낮 12~14도 · 비 자주']] }) },
+      { s: 'ig', a: '자전거 투어 릴스 저장', why: '동선과 무관한 저장 — 접음', v: mini.ig({ who: 'bike.amsterdam', img: '🚲', bg: 'linear-gradient(160deg,#d8e4d0,#a8c49a)', likes: '18,440', cap: '자전거로 도는 요르단 지구 골목' }) },
+    ],
+    ctx: [
+      { t: '쿠켄호프 개장 기간', w: '날짜가 모든 것의 기준' },
+      { t: '공항 → 시내 기차', w: '도착 날 동선 고정' },
+      { t: '숙소 후보 3곳 핀', w: '날짜 → 동선 다음에 숙소' },
+      { t: '브이로그 동선', w: '하루 코스의 참고 틀' },
+    ],
+    blank: '여행 날짜는요? <u>&nbsp;</u>',
+  },
+];
+
+/* 생략 기록을 원래 자리로 — startData extras의 at 기준 순서 */
+const ORDER = {
+  hj: ['강민경', '궤도', '체다', '웨이팅 영상', '판교 디저트', '먹방', '공식 계정', '가는 거리', '주차', '후기'],
+  fu: ['alloso', '실측', 'globian', '쇼룸', '좋아요', '모음으로'],
+  nl: ['운하', '브이로그', '쿠켄호프', '스히폴', '날씨', '숙소', '자전거'],
+};
+R.forEach(d => { const o = ORDER[d.id]; d.pool.sort((a, b) => o.findIndex(k => a.a.includes(k)) - o.findIndex(k => b.a.includes(k))); });
+
+/* ---------- 렌더 ---------- */
+const desk = document.getElementById('desk');
+const el = h => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
+const mkRow = p => `
+  <div class="hrow${p.why ? ' skip' : ''}">
+    <i class="mk" style="background:${MARK[p.s][0]}">${MARK[p.s][1]}</i>
+    <span><b>${p.a}</b><small class="${p.why ? 'why' : ''}">${p.why ? '블립이 생략 · ' + p.why : p.sub || ''}</small>
+      <span class="thumb" style="position:relative"><span class="demo">시연용 재구성</span>${p.v}</span>
+    </span>
+  </div>`;
+
+function makeFolder(d) {
+  const f = el(`
+  <div class="fo" id="fo-${d.id}" style="transform:rotate(${d.r}deg)">
+    <span class="fo-stack">
+      <span class="sheet bk2"></span><span class="sheet bk1"></span>
+      <span class="sheet f"><span class="inner"></span><span class="demo">시연용 재구성</span><em class="cnt"></em></span>
+    </span>
+    <span class="fo-title"><b class="tt">${d.t}</b></span>
+    <button class="fo-create"><span class="lb">&gt; create</span></button>
+    <div class="fo-panel">
+      <div class="fo-head"><b>${d.t}</b><button class="fo-x" title="접기">✕</button></div>
+      <div class="stg"><i data-s="0">미리보기</i><i data-s="1" class="on">히스토리보기</i><i data-s="2">맥락보기</i></div>
+      <div class="fo-body">
+        <div class="lcol">
+          <div class="hist">
+            <div class="ro-note">풀 히스토리 · 읽기 전용 — 흐린 줄은 블립이 생략한 기록 (원래 자리 그대로)</div>
+            ${d.pool.map(mkRow).join('')}
+          </div>
+          <div class="dgwrap">
+            <button class="dg"><span class="lb">&gt; create — 히스토리를 소화해서 맥락 만들기</span></button>
+          </div>
+        </div>
+        <div class="ctx">
+          <div class="pk">짐작한 목적</div>
+          <div class="pur">${d.pur}</div>
+          <div class="pin">${d.pin}</div>
+          <div class="pk">블립이 엮은 순서</div>
+          ${d.ctx.map((c, i) => `<div class="crow"><em>${i + 1}</em><span><b>${c.t}</b><small>${c.w}</small></span></div>`).join('')}
+          <div class="blank">빈칸 — ${d.blank}</div>
+          <button class="mkbtn">&gt; 만들기로 — 이 맥락 그대로 (시연)</button>
+        </div>
+      </div>
+    </div>
+  </div>`);
+  wire(f, d);
+  return f;
+}
+
+/* 소화 = 뱀이 삼키듯 (12-14): 버튼 크기는 그대로. 윤곽(테두리)이 가우시안으로 불룩 밀리고,
+   파일(기록)은 버튼 '안에서' 실루엣으로 왼→오 — 지나는 기록의 마크 색이 비쳐 보임 */
+function digest(btn, pool, onOk) {
+  if (btn.classList.contains('run') || btn.classList.contains('ok') || !pool.length) return;
+  const W = btn.offsetWidth, H = btn.offsetHeight;
+  btn.classList.add('run');
+  const lb = btn.querySelector('.lb');
+  const NS = 'http://www.w3.org/2000/svg', PAD = 22;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'snake');
+  svg.setAttribute('width', W); svg.setAttribute('height', H + PAD * 2);
+  svg.setAttribute('viewBox', `0 ${-PAD} ${W} ${H + PAD * 2}`);
+  svg.style.top = -PAD + 'px';
+  const skin = document.createElementNS(NS, 'path');
+  skin.setAttribute('fill', '#eceae5'); skin.setAttribute('stroke', '#d9d3c7'); skin.setAttribute('stroke-width', '1.5');
+  const food = document.createElementNS(NS, 'rect');
+  food.setAttribute('rx', 7); food.setAttribute('opacity', '.22');
+  svg.appendChild(skin); svg.appendChild(food); btn.prepend(svg);
+  const pill = btn.classList.contains('dg'); // 패널 버튼 = 알약 · 폴더 얼굴 버튼 = 사각(아래만 둥글)
+  const rT = pill ? H / 2 : 0, rB = pill ? H / 2 : 14;
+  const t0 = performance.now(), DUR = 2400, SIG = 26;
+  const x0 = Math.max(rT, rB) + 18, x1 = W - Math.max(rT, rB) - 18;
+  const tick = now => {
+    const p = Math.min(1, (now - t0) / DUR), e2 = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const cx = x0 + (x1 - x0) * e2;
+    const amp = 10 * Math.max(0, Math.min(1, p / .12, (1 - p) / .12));
+    const g = x => amp * Math.exp(-((x - cx) ** 2) / (2 * SIG * SIG));
+    let d = `M ${rT} 0 `;
+    for (let x = rT; x <= W - rT; x += 4) d += `L ${x} ${(-g(x)).toFixed(2)} `;
+    d += pill
+      ? `A ${rT} ${rT} 0 0 1 ${W - rT} ${H} `
+      : `L ${W} 0 L ${W} ${H - rB} A ${rB} ${rB} 0 0 1 ${W - rB} ${H} `;
+    for (let x = W - rB; x >= rB; x -= 4) d += `L ${x} ${(H + g(x)).toFixed(2)} `;
+    d += pill ? `A ${rB} ${rB} 0 0 1 ${rT} 0 Z` : `A ${rB} ${rB} 0 0 1 0 ${H - rB} L 0 0 Z`;
+    skin.setAttribute('d', d);
+    const it = pool[Math.min(pool.length - 1, Math.floor(e2 * pool.length))];
+    food.setAttribute('fill', it ? MARK[it.s][0] : '#999');
+    food.setAttribute('x', (cx - 12).toFixed(1)); food.setAttribute('width', 24);
+    food.setAttribute('y', 5); food.setAttribute('height', H - 10);
+    lb.textContent = `히스토리 ${pool.length}개 소화중 · ${Math.round(e2 * 100)}%`;
+    if (p < 1) requestAnimationFrame(tick);
+    else { svg.remove(); btn.classList.remove('run'); btn.classList.add('ok'); lb.textContent = '✓ 맥락이 만들어졌어요'; setTimeout(onOk, 650); }
+  };
+  requestAnimationFrame(tick);
+}
+
+function wire(f, d) {
+  let stage = 0, idx = 0, moved = false;
+  const inner = f.querySelector('.sheet.f .inner'), cnt = f.querySelector('.cnt');
+  const pool = d.pool;
+  const setPeek = () => {
+    inner.innerHTML = pool[idx] ? pool[idx].v : '<div class="empty-peek">아직 기록이 없어요</div>';
+    cnt.textContent = pool.length ? `${idx + 1}/${pool.length}` : '';
+  };
+  setPeek();
+  const setStage = s => {
+    stage = s;
+    f.classList.toggle('s1', s === 1); f.classList.toggle('s2', s === 2);
+    f.classList.toggle('lift', s > 0);
+    document.body.classList.toggle('focusmode', !!document.querySelector('.fo.s1, .fo.s2'));
+    f.querySelectorAll('.stg i').forEach(i => i.classList.toggle('on', +i.dataset.s === s));
+    if (s > 0) {
+      const w = s === 2 ? 764 : 400, h = 560, r = desk.getBoundingClientRect();
+      const x = parseFloat(f.style.left), y = parseFloat(f.style.top);
+      f.style.left = Math.max(16, Math.min(x, r.width - w - 16)) + 'px';
+      f.style.top = Math.max(16, Math.min(y, r.height - h - 16)) + 'px';
+      f.style.transform = 'rotate(0deg)';
+    } else f.style.transform = `rotate(${d.r}deg)`;
+  };
+  f.setStage = setStage;
+  // 긴 create (폴더 얼굴): 소화 → 바로 맥락보기 · 이미 소화했으면 바로 열기
+  const face = f.querySelector('.fo-create');
+  face.addEventListener('click', e => {
+    e.stopPropagation();
+    if (face.classList.contains('ok')) { setStage(2); return; }
+    if (!pool.length) { setStage(1); return; } // 새 맥락: 디깅부터
+    digest(face, pool, () => { face.querySelector('.lb').textContent = '✓ 맥락 열기'; setStage(2); });
+  });
+  // 패널 안 create도 동일
+  const dg = f.querySelector('.dg');
+  dg.addEventListener('click', e => { e.stopPropagation(); digest(dg, pool, () => setStage(2)); });
+  // 클릭 = 다음 단 (미리보기·제목에서) · 패널 조작 요소는 제외
+  f.addEventListener('click', e => {
+    if (moved) { moved = false; return; }
+    if (e.target.closest('.fo-x')) { setStage(0); return; }
+    const chip = e.target.closest('.stg i'); if (chip) { setStage(+chip.dataset.s); return; }
+    if (e.target.closest('.mkbtn, .dig button, .dg, .fo-create, input')) return;
+    if (stage === 0) setStage(1);
+    else if (stage === 1 && !e.target.closest('.hist')) setStage(2);
+    else if (stage === 2 && !e.target.closest('.hist, .ctx')) setStage(0);
+  });
+  // hover 중 휠 = 맨 앞 장 넘겨보기 (미리보기에서만)
+  f.addEventListener('wheel', e => {
+    if (stage !== 0 || !pool.length) return;
+    e.preventDefault();
+    idx = Math.max(0, Math.min(pool.length - 1, idx + (e.deltaY > 0 ? 1 : -1)));
+    setPeek();
+  }, { passive: false });
+  // 미리보기에선 끌어서 자유 배치
+  f.addEventListener('pointerdown', e => {
+    if (stage !== 0 || e.button !== 0) return;
+    const drag = { x0: e.clientX, y0: e.clientY, l: parseFloat(f.style.left), t: parseFloat(f.style.top) };
+    const mv = ev => {
+      const dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+      if (Math.abs(dx) + Math.abs(dy) > 5) moved = true;
+      if (moved) { f.style.left = drag.l + dx + 'px'; f.style.top = drag.t + dy + 'px'; }
+    };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
+}
+
+R.forEach(d => {
+  const f = makeFolder(d);
+  f.style.left = innerWidth * d.x + 'px'; f.style.top = innerHeight * d.y + 'px';
+  desk.appendChild(f);
+});
+
+/* ---------- 우클릭 = 새 맥락 생성 (새 폴더 문법) ---------- */
+const menu = document.getElementById('menu');
+let menuAt = null, nNew = 0;
+desk.addEventListener('contextmenu', e => {
+  if (e.target.closest('.fo')) return;
+  e.preventDefault();
+  menuAt = { x: e.clientX, y: e.clientY };
+  menu.style.display = 'block'; menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
+});
+addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) menu.style.display = 'none'; });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { menu.style.display = 'none'; document.querySelectorAll('.fo.s1, .fo.s2').forEach(f => f.setStage(0)); }
+});
+document.getElementById('mkctx').addEventListener('click', () => {
+  menu.style.display = 'none';
+  const d = {
+    id: 'new' + (++nNew), t: '', r: -1.2,
+    pur: '(선언한 문장이 목적이 돼요)', pin: '아직 기록이 없어요 — 아래 빈칸부터 채우며 디깅을 시작해요 (시연)',
+    pool: [], ctx: [], blank: '누구를 위해? <u>&nbsp;</u> &nbsp; 꼭 들어갈 것? <u>&nbsp;</u>',
+  };
+  const f = makeFolder(d);
+  f.style.left = Math.min(menuAt.x, innerWidth - 280) + 'px';
+  f.style.top = Math.min(menuAt.y, innerHeight - 330) + 'px';
+  f.querySelector('.fo-title .tt').outerHTML = '<input placeholder="맥락을 선언하세요" aria-label="새 맥락 이름">';
+  f.querySelector('.fo-create .lb').textContent = '디깅 시작';
+  f.querySelector('.hist').innerHTML = `
+    <div class="ro-note">아직 기록이 없어요 — 여기서부터 디깅</div>
+    <div class="dig">
+      <button>🌐 웹에서 찾기<small>레거시 웹을 열고, 보고 있는 화면째로 넣어요</small></button>
+      <button>✦ 재료 생성<small>프롬프트 한 줄 → 블립이 구조화해서 같이 다듬어요</small></button>
+      <button>🧭 히스토리 연결<small>나중에 생긴 기록을 이 맥락에 붙여요</small></button>
+    </div>`;
+  f.querySelector('.dgwrap').style.display = 'none';
+  desk.appendChild(f);
+  const inp = f.querySelector('input');
+  inp.focus();
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && inp.value.trim()) {
+      const name = inp.value.trim();
+      inp.outerHTML = `<b class="tt">${name}</b>`;
+      f.querySelector('.fo-head b').textContent = name;
+      f.querySelector('.pur').textContent = name;
+    }
+    e.stopPropagation();
+  });
+});
+</script>
+</body>
+</html>

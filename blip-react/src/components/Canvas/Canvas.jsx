@@ -450,7 +450,7 @@ export default function Canvas({ layers, pos, setPos, onAdd, onDup, onPub, onAct
                 <span className="cv-grip" onPointerDown={e => moveItem(e, it.id)} title="잡아서 옮기기">⠿</span>
                 <button className="cv-item-x" onClick={() => setItems(a => a.filter(x => x.id !== it.id))} aria-label="지우기">×</button>
                 <img src={it.src} alt={it.made ? '의도 적용 결과' : '올린 사진'} draggable="false" />
-                {it.made && <span className="cv-ph-badge">의도 적용 · 시연 결과</span>}
+                {it.made && <span className="cv-ph-badge">의도 적용</span>}
               </div>
             );
           }

@@ -1,0 +1,72 @@
+/* 레거시 웹 (웹에서 찾기 탭) · lw- 접두사 */
+.lw { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; border: 1px solid #e5e5ea; border-radius: 12px; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
+.lw-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #f2f2f4; border-bottom: 1px solid #e3e3e8; }
+.lw-dots { display: flex; gap: 6px; }
+.lw-dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+.lw-dots i:nth-child(2) { background: #febc2e; } .lw-dots i:nth-child(3) { background: #28c840; }
+.lw-nav { border: 0; background: none; font-size: 22px; line-height: 1; color: #333; cursor: pointer; padding: 0 4px; }
+.lw-nav:disabled { color: #c7c7cc; cursor: default; }
+.lw-url { flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 8px; background: #fff; font-size: 13px; color: #3a3a3c; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lw-url i { font-style: normal; font-size: 11px; }
+.lw-ph { color: #8e8e93; }
+.lw-put { border: 0; border-radius: 999px; padding: 7px 14px; background: #0a84ff; color: #fff; font: 600 13px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; cursor: pointer; white-space: nowrap; }
+.lw-put:disabled { background: #e5e5ea; color: #8e8e93; cursor: default; }
+.lw-view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.lw-map { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lw-map[hidden] { display: none; }
+.lw-map > .mm5 { margin-top: 0; }
+.lw-empty { margin: auto; color: #8e8e93; font-size: 14px; }
+.lw-page { padding: 24px; display: flex; justify-content: center; }
+.lw-page .g5v { max-width: 720px; width: 100%; }
+.mm5-leaf.go { cursor: pointer; }
+.mm5-leaf.go:hover { box-shadow: 0 0 0 2px #0a84ff; }
+.lw-dock { gap: 12px; }
+.lw-dth { width: 44px; height: 44px; border-radius: 8px; flex: none; display: grid; place-items: center; font-size: 22px; }
+.lw-open { border: 1px solid #d1d1d6; background: #fff; border-radius: 999px; padding: 7px 14px; font: 600 13px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; cursor: pointer; white-space: nowrap; }
+
+/* 마켓 상품 페이지 — 실제 쇼핑몰 상세 모양 그대로 */
+.lw-shop { color: #333; font-size: 14px; }
+.lw-sh { border-bottom: 1px solid #eee; box-shadow: 0 3px 4px rgba(0,0,0,.04); }
+.lw-sh-top { display: flex; justify-content: flex-end; gap: 14px; padding: 8px 40px 0; font-size: 12px; color: #333; }
+.lw-sh-top span:first-child { color: #5f0080; }
+.lw-sh-mid { display: flex; align-items: center; gap: 20px; padding: 14px 40px 10px; }
+.lw-logo { color: #5f0080; font-size: 26px; font-weight: 800; letter-spacing: -1px; }
+.lw-sh-tabs { display: flex; gap: 14px; font-size: 17px; }
+.lw-sh-tabs b { color: #5f0080; } .lw-sh-tabs i { font-style: normal; color: #b5b5b5; font-weight: 600; }
+.lw-sh-q { flex: 1; max-width: 400px; display: flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid #5f0080; border-radius: 6px; }
+.lw-sh-q input { flex: 1; border: 0; outline: 0; font-size: 14px; background: none; }
+.lw-sh-q i { font-style: normal; color: #5f0080; font-size: 20px; }
+.lw-sh-ic { margin-left: auto; font-size: 20px; letter-spacing: 10px; }
+.lw-sh-nav { display: flex; align-items: center; gap: 36px; padding: 10px 40px 12px; font-size: 15px; font-weight: 600; }
+.lw-sh-nav em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; color: #5f0080; border: 1px solid #ddd; border-radius: 999px; padding: 5px 12px; }
+.lw-pd { display: flex; gap: 56px; padding: 28px 40px; }
+.lw-pd-img { flex: 0 0 360px; height: 460px; overflow: hidden; background: #f4f4f4; }
+.lw-pd-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lw-pd-info { flex: 1; min-width: 0; }
+.lw-pd-ship { color: #999; font-size: 14px; font-weight: 600; }
+.lw-pd-info h1 { margin: 6px 0 4px; font-size: 24px; font-weight: 600; line-height: 1.35; color: #333; letter-spacing: -.3px; }
+.lw-pd-sub { margin: 0; color: #b5b5b5; font-size: 14px; }
+.lw-pd-price { margin-top: 18px; display: flex; align-items: baseline; gap: 6px; }
+.lw-pd-price em { font-style: normal; color: #fa622f; font-size: 28px; font-weight: 700; margin-right: 6px; }
+.lw-pd-price b { font-size: 28px; font-weight: 700; }
+.lw-pd-price span { font-size: 18px; font-weight: 600; }
+.lw-pd-was { display: block; color: #b5b5b5; font-size: 15px; margin-top: 2px; }
+.lw-pd-tbl { display: grid; grid-template-columns: 128px 1fr; margin: 20px 0 0; border-top: 1px solid #f4f4f4; }
+.lw-pd-tbl dt, .lw-pd-tbl dd { margin: 0; padding: 15px 0; border-bottom: 1px solid #f4f4f4; font-size: 14px; line-height: 1.45; }
+.lw-pd-tbl dt { color: #666; }
+.lw-pd-tbl dd { color: #333; }
+.lw-pd-opt { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid #f4f4f4; }
+.lw-pd-qty { display: inline-flex; align-items: center; gap: 14px; width: max-content; border: 1px solid #ddd; border-radius: 3px; padding: 2px 4px; }
+.lw-pd-qty button { border: 0; background: none; font-size: 16px; cursor: pointer; padding: 0 4px; }
+.lw-pd-sum { margin-top: 24px; text-align: right; font-size: 13px; font-weight: 600; }
+.lw-pd-sum b { font-size: 30px; margin-left: 8px; }
+.lw-pd-btns { display: flex; gap: 8px; margin-top: 18px; }
+.lw-ghost { width: 56px; height: 56px; border: 1px solid #ddd; border-radius: 3px; background: #fff; font-size: 20px; cursor: pointer; }
+.lw-cart { flex: 1; height: 56px; border: 0; border-radius: 3px; background: #5f0080; color: #fff; font: 600 16px/1 -apple-system, "Apple SD Gothic Neo", sans-serif; cursor: pointer; }
+.lw-rv { padding: 0 40px 40px; }
+.lw-rv h3 { font-size: 18px; margin: 12px 0; }
+.lw-rv div { padding: 14px 0; border-top: 1px solid #f4f4f4; }
+.lw-rv b { font-size: 13px; } .lw-rv p { margin: 6px 0 0; }
+/* 웹 탭이 열려 있으면 폴더 본문을 화면 높이만큼 */
+.mk-fbody:has(.mk-fmain:not([hidden]) > .lw) { height: max(var(--g5-fullh, 520px), calc(100vh - 320px)); }
+.mk-fmain > .lw { border: 0; border-radius: 0; }

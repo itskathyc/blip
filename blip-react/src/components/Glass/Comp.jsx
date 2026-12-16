@@ -167,7 +167,6 @@ export default function Comp(props) {
               );
             })}
           </div>
-          <p className="g4c-demo">시연용 카탈로그 — 실제 사용자 · 서비스 아님</p>
         </div>
       )}
     </div>

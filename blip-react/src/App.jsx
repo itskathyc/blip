@@ -765,6 +765,8 @@ export default function App({ variant, handMode = false, flipbook = false, versi
   const mk = version === 2 || v22 ? mkAll : null; // 버전 2에서만 (버전 1 = 기존 디깅/생산 그대로)
   // 2-2: 재료에선 반반 — 왼쪽 작업 화면 · 오른쪽 디깅 화면 (버전 2의 왼쪽에서 뜨던 그 화면)
   const v22Split = !!(mk && v22 && mk.phase !== 'planrun' && mk.brief?.done && (mk.src || coverList(mk)[mk.focus]?.id === 'gather'));
+  // 12-14 · 생성화면(계획)은 세로 레일 + 오른쪽 화면 전체: 왼쪽 디깅 pane을 접음 (재료 소스를 열면 다시 벌어짐)
+  const mkRail = !!(mk && !v22 && (mk.phase === 'plan' || mk.phase === 'planrun') && !mk.src && !mk.tgt);
   const startWithIntent = t => {
     updateProject(a => ({ ...a, title: t })); // 의도가 곧 이 판의 이름
     const at = askIntent?.at;
@@ -1651,7 +1653,7 @@ export default function App({ variant, handMode = false, flipbook = false, versi
           post={postFns} batch={batch} perCol={PER_COL} onImport={() => setImporting(true)} />}
       {wins.map(w => <MiniWin key={w.id} win={w} peel={peel} onMove={(id, x, y) => setWins(ws => ws.map(o => (o.id === id ? { ...o, x: clampWin(x, !!o.exp), y } : o)))} onClose={id => setWins(ws => ws.filter(o => o.id !== id))} />)}
       {A && history && <BlipHistory turns={turns} tileByKey={tileByKey} onRecall={recallA} onRecallMany={recallMany} onClose={() => setHistory(false)} />}
-      <main className={'work' + (A ? ' a-work' : '') + (digOpen ? '' : ' dig-closed') + (resizing ? ' resizing' : '') + (mk && v22 ? ' v22' : '') + (v22Split ? ' v22-split' : '')} style={mk && v22 ? { gridTemplateColumns: '1fr' } : workStyle} ref={workRef}>
+      <main className={'work' + (A ? ' a-work' : '') + (digOpen ? '' : ' dig-closed') + (resizing ? ' resizing' : '') + (mk && v22 ? ' v22' : '') + (v22Split ? ' v22-split' : '') + (mkRail ? ' mk-rail' : '')} style={mk && v22 ? { gridTemplateColumns: '1fr' } : mkRail ? { gridTemplateColumns: '0fr 1fr' } : workStyle} ref={workRef}>
         {/* 가운데 선의 영역 조절은 꺼 둠 (2026-11-23 사용자 요청: 선 위를 스치기만 해도 파란 선이 생겨 불편). 다시 켜려면 아래 주석을 풀기
         {A && !(handMode && hand) && (
           / * 가운데 선: 잡고 옆으로 끌면 왼쪽·오른쪽 비율이 그만큼 바뀜. 두 번 누르면 반반 * /

@@ -23,11 +23,11 @@ export default function Shop(props) {
   const [feat, setFeat] = useState(null); // 눌러서 불러온 내 버튼
   const [addr, setAddr] = useState(set?.g?.addr || '');
   const [qty, setQty] = useState(1);
-  const fake = () => say('시연용 가짜 쇼핑몰이에요 — 아래 버튼 그룹을 봐 주세요');
+  const fake = () => say('아래 버튼 그룹을 봐 주세요');
   const legacy = () => say('레거시 버튼 그룹이에요 — 우클릭 → 컴포넌트 교체로 내 세트로 바꿔 보세요');
   const heart = () => {
-    if (applied && set?.h?.mode === 'custom') say('찜 서랍 ‘다음에 살 빵’에 담았어요 — 내가 정한 찜 동작 (시연)');
-    else say('찜 목록에 담았어요 (시연)');
+    if (applied && set?.h?.mode === 'custom') say('찜 서랍 ‘다음에 살 빵’에 담았어요 — 내가 정한 찜 동작');
+    else say('찜 목록에 담았어요');
   };
 
   return (
@@ -103,7 +103,7 @@ export default function Shop(props) {
                 <span key={v} className="g4f-part"><i>{k}</i>{v}</span>
               ))}
             </span>
-            <small className="g4c-demo">내가 만들어 새로 넣은 버튼 — 시연 데이터</small>
+            <small className="g4c-demo">내가 만들어 새로 넣은 버튼</small>
             <button className="g4c-make sm" onClick={() => setFeat(null)}>닫기</button>
           </div>
         </div>
@@ -116,7 +116,7 @@ export default function Shop(props) {
               <>
                 <span className="g4c-k">받는 곳 — 내가 정한 디폴트</span>
                 <input value={addr} spellCheck="false" aria-label="받는 곳 주소" onChange={e => setAddr(e.target.value)} placeholder="주소를 적어 주세요" />
-                {set.g.loadBtn && <button className="g4-ch sm" onClick={() => { setAddr(set.g.addr || '느꾸맨 집 — 서울 마포구 성미산로 12'); say('주소록에서 불러왔어요 (시연)'); }}>주소 불러오기</button>}
+                {set.g.loadBtn && <button className="g4-ch sm" onClick={() => { setAddr(set.g.addr || '느꾸맨 집 — 서울 마포구 성미산로 12'); say('주소록에서 불러왔어요'); }}>주소 불러오기</button>}
               </>
             ) : (
               <>
@@ -124,7 +124,7 @@ export default function Shop(props) {
                 <span className="g4f-ui"><span className="g4f-part"><i>목록</i>받는 사람 고르기</span><span className="g4f-part"><i>버튼</i>대화방 멤버 중 선택</span></span>
               </>
             )}
-            <button className="g4c-make sm" onClick={() => { say(`선물 주문 완료 — ${set.g.mode === 'custom' ? (addr.trim() || '주소 미입력') : '고른 친구'}에게 (시연)`); setSheet(null); }}>선물 보내기</button>
+            <button className="g4c-make sm" onClick={() => { say(`선물 주문 완료 — ${set.g.mode === 'custom' ? (addr.trim() || '주소 미입력') : '고른 친구'}에게`); setSheet(null); }}>선물 보내기</button>
           </div>
         </div>
       )}
@@ -145,7 +145,7 @@ export default function Shop(props) {
                 <span className="g4f-ui"><span className="g4f-part"><i>결제</i>간편결제</span><span className="g4f-part"><i>결제</i>일반결제</span><span className="g4f-part"><i>금액</i>총 결제 금액 {won(PRICE * qty)}</span></span>
               </>
             )}
-            <button className="g4c-make sm" onClick={() => { say(`${won(PRICE * qty)} 결제 완료 — ${set.p.mode === 'custom' ? (set.p.card || '기본 결제') : '기본 결제'} (시연)`); setSheet(null); }}>{won(PRICE * qty)} 결제</button>
+            <button className="g4c-make sm" onClick={() => { say(`${won(PRICE * qty)} 결제 완료 — ${set.p.mode === 'custom' ? (set.p.card || '기본 결제') : '기본 결제'}`); setSheet(null); }}>{won(PRICE * qty)} 결제</button>
           </div>
         </div>
       )}

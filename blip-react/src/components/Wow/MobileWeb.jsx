@@ -21,7 +21,6 @@ export default function MobileWeb({ onBack, onToast }) {
       <header className="mw-top">
         <button onClick={onBack} aria-label="피드로">‹</button>
         <span className="mw-url">bread-market.com/product/바게트-키트</span>
-        <em className="mw-demo">시연용 가짜 쇼핑몰</em>
       </header>
       <div className="mw-body">
         <div className="mw-fig"><span>🥖</span><small>르뺑 베이커리 › 모든 빵의 본질을 탐구하는</small></div>
@@ -41,7 +40,7 @@ export default function MobileWeb({ onBack, onToast }) {
       {/* 구매 버튼 그룹 — 꾹 누르면 컴포넌트 교체 (생산자 화면과 같은 액션) */}
       <div className={'mw-acts' + (mine ? ' mine' : '')} onPointerDown={down} onPointerUp={up} onPointerLeave={up} onContextMenu={e => { e.preventDefault(); setSheet('swap'); }}
         title="꾹 누르면 이 자리를 내 컴포넌트로 바꿀 수 있어요">
-        <button className="mw-sq" onClick={() => onToast?.(mine ? '찜 서랍 ‘다음에 살 빵’에 담았어요 (시연)' : '찜 목록에 담았어요 (시연)')} aria-label="찜">♡</button>
+        <button className="mw-sq" onClick={() => onToast?.(mine ? '찜 서랍 ‘다음에 살 빵’에 담았어요' : '찜 목록에 담았어요')} aria-label="찜">♡</button>
         {mine ? (
           <>
             <button className="mw-gift" onClick={() => setSheet('gift')}>🎁 선물하기</button>
@@ -61,7 +60,7 @@ export default function MobileWeb({ onBack, onToast }) {
           <div className="mw-sheet">
             <b>🔌 컴포넌트 교체</b><small>하트 · 알림 · 장바구니 그룹</small>
             <label className="mw-radio"><input type="radio" name="mw-swap" checked={!mine} onChange={() => { setMine(false); setSheet(null); }} />원래 버튼 그룹<small>♡ · 🔔 · 장바구니 담기</small></label>
-            <label className="mw-radio"><input type="radio" name="mw-swap" checked={mine} onChange={() => { setMine(true); setSheet(null); dispatchEvent(new CustomEvent('blip:act', { detail: { label: '컴포넌트 교체 · 구매 버튼 그룹 → 내 구매버튼 세트 (모바일)', kind: 'make', ctx: 'life' } })); }} />내 구매버튼 세트<small>🎁 선물하기 · 바로구매 — 생산자 화면에서 만든 세트 (시연)</small></label>
+            <label className="mw-radio"><input type="radio" name="mw-swap" checked={mine} onChange={() => { setMine(true); setSheet(null); dispatchEvent(new CustomEvent('blip:act', { detail: { label: '컴포넌트 교체 · 구매 버튼 그룹 → 내 구매버튼 세트 (모바일)', kind: 'make', ctx: 'life' } })); }} />내 구매버튼 세트<small>🎁 선물하기 · 바로구매 — 생산자 화면에서 만든 세트</small></label>
             <button className="mw-close" onClick={() => setSheet(null)}>닫기</button>
           </div>
         </div>
@@ -71,7 +70,7 @@ export default function MobileWeb({ onBack, onToast }) {
           <div className="mw-sheet">
             <b>🎁 선물하기 — {NAME}</b>
             <span className="mw-krow">받는 곳 — 내가 정한 디폴트<b>느꾸맨 집 — 서울 마포구 성미산로 12</b></span>
-            <button className="mw-go" onClick={() => { onToast?.('선물 주문 완료 — 느꾸맨 집으로 (시연)'); setSheet(null); }}>선물 보내기</button>
+            <button className="mw-go" onClick={() => { onToast?.('선물 주문 완료 — 느꾸맨 집으로'); setSheet(null); }}>선물 보내기</button>
           </div>
         </div>
       )}
@@ -82,7 +81,7 @@ export default function MobileWeb({ onBack, onToast }) {
             <span className="mw-krow">상품금액<b>{won(PRICE * qty)}</b></span>
             <span className="mw-krow">결제수단 — 내가 정한 기본<b>현대카드</b></span>
             <span className="mw-limit">한도 1회 100,000원 — 넘으면 물어봐요</span>
-            <button className="mw-go" onClick={() => { onToast?.('결제 완료 — 현대카드 (시연)'); setSheet(null); }}>{won(PRICE * qty)} 결제</button>
+            <button className="mw-go" onClick={() => { onToast?.('결제 완료 — 현대카드'); setSheet(null); }}>{won(PRICE * qty)} 결제</button>
           </div>
         </div>
       )}

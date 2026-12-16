@@ -80,7 +80,7 @@ function TargetDig({ M }) {
 }
 
 /* 목적 상세 = 불릿 목록 (12-11): 더블클릭하면 그 자리에서 다시 타이핑 · 오른쪽 ×로 빼기 · 아래 ＋로 추가 */
-function PurBullets() {
+export function PurBullets() {
   const [edit, setEdit] = useState(null); // 편집 중 불릿 id
   const items = purBullets();
   const save = (id, v) => { purSet(id, v); setEdit(null); };
@@ -150,7 +150,8 @@ function Covers({ M }) {
   return (
     <div className="mk-left">
       <div className="mk-left-h">
-        <b>{planning ? '시작하기 전에 계획부터 세울게요' : '이렇게 진행해도 될까요?'}</b>
+        {/* '이렇게 진행해도 될까요?' 문구는 뺌 (12-14 사용자 요청) */}
+        {planning && <b>시작하기 전에 계획부터 세울게요</b>}
         {planning && <span className="mk-sub mk-mono">{M.planLogs[Math.min(M.pshown, M.planLogs.length - 1)]}…</span>}
       {!planning && (
         <div className="mk-addwrap">
@@ -764,6 +765,7 @@ export default function MakeLeft({ onSearch, contents }) {
   if (!M) return null;
   if (M.tgt && M.phase !== 'planrun') return <TargetDig M={M} />;
   if (M.src && M.phase !== 'planrun') return <Source M={M} contents={contents} />;
-  if (M.phase === 'planrun' || M.phase === 'plan') return <Covers M={M} />;
+  /* 12-14: 계획 화면의 커버 슬라이더(Covers)는 뺌 — 생성화면 네비는 MakeBoard의 세로 레일(01 히스토리 · 02 맥락 · 03 화면) */
+  if (M.phase === 'planrun' || M.phase === 'plan') return null;
   return <Dig M={M} onSearch={onSearch} />;
 }

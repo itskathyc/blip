@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Blip — 목적만 선언하고 레거시 웹 디깅하기 (크리스마스 케이크)</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, 'Apple SD Gothic Neo', 'SF Pro Text', sans-serif;
+  color: #1d1d1f; background: #f6f4f0; overflow: hidden; user-select: none; font-size: 13px;
+}
+.demo-tag { position: fixed; right: 22px; top: 16px; z-index: 90; font-size: 11px; color: #b0aca4; border: 1px solid #e4dfd6; border-radius: 99px; padding: 4px 10px; background: #fff; }
+
+/* ═════════ 0. 선언 화면 ═════════ */
+#s0 { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; transition: opacity .5s; }
+#s0.gone { opacity: 0; pointer-events: none; }
+.decl { width: 560px; text-align: center; }
+.decl p { color: #8a8782; margin-bottom: 18px; line-height: 1.7; }
+.decl p b { color: #1d1d1f; }
+.dbar { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 18px; padding: 10px 10px 10px 22px; box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 18px 40px rgba(0,0,0,.08); }
+.dbar input { flex: 1; border: 0; outline: 0; font-size: 18px; font-weight: 700; background: none; font-family: inherit; }
+.dgo { border: 0; border-radius: 12px; background: #1d1d1f; color: #fff; font-weight: 800; font-size: 13px; padding: 12px 18px; cursor: pointer; transition: transform .2s; font-family: inherit; }
+.dgo:hover { transform: scale(1.04); }
+.dgo.press { animation: press .5s forwards; }
+@keyframes press { 40% { transform: scale(.9); } 100% { transform: scale(30); opacity: 0; } }
+
+/* ═════════ 1. 디깅 화면 (설계도 → 화면) ═════════ */
+#dig { position: fixed; inset: 0; display: grid; grid-template-columns: 330px 1fr; grid-template-rows: 54px 1fr; opacity: 0; pointer-events: none; }
+#dig.on { opacity: 1; pointer-events: auto; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 22px; }
+.logo { width: 26px; height: 26px; border-radius: 8px; background: #1d1d1f; color: #fff; display: grid; place-items: center; font-weight: 900; }
+.pur { font-weight: 800; font-size: 15px; }
+.pur small { font-weight: 600; color: #8a8782; font-size: 12px; margin-left: 8px; }
+/* 폴더 탭 — 활성 탭이 흰 몸통(#dig)으로 오목하게 이어짐 */
+#dig { background: #fff; }
+.top { background: #f6f4f0; }
+.ftabs { margin-left: 22px; display: flex; align-items: flex-end; align-self: flex-end; height: 54px; }
+.ftabs i { font-style: normal; font-size: 12.5px; font-weight: 800; color: #9a968e; padding: 0 16px; height: 34px; line-height: 34px; border-radius: 14px 14px 0 0; position: relative; cursor: pointer; }
+.ftabs i.on { background: #fff; color: #1d1d1f; }
+.ftabs i.on::before, .ftabs i.on::after { content: ''; position: absolute; bottom: 0; width: 14px; height: 14px; }
+.ftabs i.on::after { right: -14px; background: radial-gradient(circle at 100% 0, transparent 13.6px, #fff 14.4px); }
+.ftabs i.on::before { left: -14px; background: radial-gradient(circle at 0 0, transparent 13.6px, #fff 14.4px); }
+.ftabs i.on:first-child::before { display: none; }
+.ftabs em { font-style: normal; color: #9a968e; font-weight: 800; padding: 0 8px; height: 34px; line-height: 34px; cursor: pointer; }
+.ftabs em:hover { color: #1d1d1f; }
+#dig.bp .ftabs i.on { background: transparent; } #dig.bp .ftabs i.on::before, #dig.bp .ftabs i.on::after { display: none; }
+
+/* 설계도 상태: 모든 블록은 점선 틀 + 이름표만, 내용은 숨김 */
+.blk { position: relative; transition: background .5s, box-shadow .5s, border-color .5s; }
+.blk > .bpl { position: absolute; left: 10px; top: -9px; font-size: 10px; font-weight: 800; color: #3b7bf0; background: #f6f4f0; padding: 0 5px; letter-spacing: .04em; opacity: 0; transition: opacity .3s; z-index: 3; }
+.blk > .in { transition: opacity .5s; }
+#dig.bp .blk { background: transparent !important; box-shadow: none !important; border: 1.5px dashed #3b7bf0 !important; }
+#dig.bp .blk > .in { opacity: 0; }
+#dig.bp .blk > .bpl { opacity: 1; }
+#dig.bp .blk.drawn { border-style: solid !important; }
+#dig .blk:not(.drawn) { clip-path: inset(0 100% 0 0); }
+#dig .blk.drawn { clip-path: inset(0 0 0 0); transition: clip-path .45s cubic-bezier(.3,1,.4,1), background .5s, box-shadow .5s, border-color .5s; }
+.grid-bg { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background-image: linear-gradient(#3b7bf012 1px, transparent 1px), linear-gradient(90deg, #3b7bf012 1px, transparent 1px); background-size: 22px 22px; }
+#dig.bp ~ .grid-bg { opacity: 1; }
+
+/* ── 왼쪽: 육하원칙 히스토리 맥락 ── */
+.ctx { padding: 6px 12px 16px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
+.ctx-h { font-size: 11px; color: #8a8782; font-weight: 700; margin: 4px 0 12px; line-height: 1.6; }
+.w { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); border: 1.5px solid transparent; }
+.w.hot { border-color: #b48a4a; background: #fffaf2; }
+.wk { display: flex; align-items: baseline; gap: 8px; }
+.wk b { font-size: 11px; font-weight: 900; color: #b48a4a; width: 44px; flex: none; }
+.wv { font-size: 14px; font-weight: 800; line-height: 1.35; flex: 1; }
+.wsrc { font-size: 10px; color: #a09c94; font-weight: 700; flex: none; }
+.wsub { font-size: 11.5px; color: #6d6a64; margin: 4px 0 0 52px; line-height: 1.5; }
+.alts { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 0 52px; }
+.alt { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: #f1eee8; color: #6d6a64; cursor: pointer; }
+.alt:hover { background: #e7e2d8; }
+.alt.on { background: #1d1d1f; color: #fff; }
+.alt.add { background: none; border: 1px dashed #cfc9bd; }
+.wpic { display: flex; gap: 8px; align-items: center; margin: 8px 0 0 52px; }
+.wpic i { width: 46px; height: 46px; border-radius: 9px; background-repeat: no-repeat; flex: none; }
+.wpic span { font-size: 11.5px; color: #6d6a64; line-height: 1.45; }
+.wnew { animation: pop .6s; }
+@keyframes pop { 0% { transform: scale(.96); background: #fff1d6; } 100% { transform: none; } }
+/* 걸음 사이 끼우기 자리 (드래그 중에만) */
+.gap { height: 10px; border-radius: 8px; transition: height .2s, background .2s; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: transparent; }
+body.dragging .gap { height: 26px; background: repeating-linear-gradient(90deg, #3b7bf022 0 8px, transparent 8px 14px); color: #3b7bf0; }
+.gap.over { background: #3b7bf0 !important; color: #fff !important; }
+.ref-step { background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 0 0 1px rgba(59,123,240,.35); display: flex; gap: 10px; align-items: center; animation: pop .6s; }
+.ref-step i { width: 40px; height: 40px; border-radius: 8px; flex: none; background-repeat: no-repeat; }
+.ref-step b { font-size: 10px; color: #3b7bf0; font-weight: 900; display: block; }
+.ref-step span { font-size: 12px; font-weight: 700; }
+body.dragging .w { outline: 1.5px dashed #b48a4a66; outline-offset: 2px; }
+.w.over { outline: 2.5px solid #b48a4a !important; background: #fff6e8; }
+.trace { margin-top: 14px; font-size: 11px; color: #8a8782; line-height: 1.7; border-top: 1px solid #e4dfd6; padding-top: 10px; }
+.trace b { color: #1d1d1f; font-weight: 800; }
+.trace div { animation: pop .6s; }
+
+/* ── 가운데: 상황 필터 + 핀 보드 ── */
+.main { display: flex; flex-direction: column; min-height: 0; padding: 6px 22px 0 10px; }
+.flt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 14px; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.flt .lb { font-size: 11px; font-weight: 800; color: #8a8782; margin-right: 4px; }
+.f { font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 99px; background: #f1eee8; color: #4a4741; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.f.on { background: #1d1d1f; color: #fff; }
+.f s { text-decoration: none; opacity: .5; font-size: 10px; }
+.f s:hover { opacity: 1; }
+.f.add { background: none; border: 1px dashed #cfc9bd; color: #8a8782; }
+.f.fresh { animation: pop .5s; }
+.fwhy { font-size: 11px; color: #a09c94; margin-left: auto; }
+.board { flex: 1; overflow-y: auto; margin-top: 12px; padding: 4px 2px 130px; columns: 4 200px; column-gap: 14px; }
+.pin { break-inside: avoid; margin-bottom: 14px; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.06); cursor: grab; transition: transform .25s, box-shadow .25s, opacity .3s; }
+.pin:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 14px 30px rgba(0,0,0,.12); }
+.pin.dim { opacity: .35; }
+.pin .ph { width: 100%; background-repeat: no-repeat; position: relative; }
+.pin .ph.ex { display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; text-align: center; padding: 18px; }
+.pin .ph .ex-t { position: absolute; left: 8px; top: 8px; font-size: 10px; background: rgba(0,0,0,.35); color: #fff; padding: 2px 7px; border-radius: 99px; }
+.pin .ph .match { position: absolute; right: 8px; top: 8px; font-size: 10px; font-weight: 800; background: #fff; color: #b48a4a; padding: 3px 8px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.pin .pb { padding: 10px 12px 12px; }
+.pin .src { font-size: 10.5px; color: #a09c94; font-weight: 700; }
+.pin .nm { font-size: 13.5px; font-weight: 800; margin: 3px 0 7px; }
+.kw { display: flex; flex-wrap: wrap; gap: 4px; }
+.kw span { font-size: 10.5px; color: #6d6a64; background: #f4f1ec; border-radius: 6px; padding: 2px 6px; }
+.kw span.hit { background: #f7ecdc; color: #8a5f1f; font-weight: 800; }
+
+/* ── 레퍼런스 선반 (아래) ── */
+.shelf { position: fixed; left: 352px; right: 22px; bottom: 14px; height: 96px; background: rgba(255,255,255,.92); backdrop-filter: blur(14px); border-radius: 18px; box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 16px 40px rgba(0,0,0,.1); display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 20; }
+.shelf .lb { font-size: 11px; font-weight: 900; color: #3b7bf0; width: 70px; line-height: 1.4; flex: none; }
+.shelf .lb small { display: block; color: #a09c94; font-weight: 600; }
+.shelf .slot { height: 68px; flex: 1; display: flex; gap: 10px; align-items: center; overflow-x: auto; border-radius: 12px; }
+.shelf .empty { color: #b0aca4; font-size: 12px; }
+body.dragging .shelf .slot { outline: 1.5px dashed #3b7bf0; outline-offset: 2px; }
+.shelf.over .slot { background: #3b7bf014; }
+.ref { height: 64px; width: 64px; border-radius: 10px; background-repeat: no-repeat; flex: none; position: relative; cursor: grab; box-shadow: 0 0 0 1px rgba(0,0,0,.08); animation: pop .5s; }
+.ref em { position: absolute; left: 0; right: 0; bottom: 0; font-style: normal; font-size: 9.5px; font-weight: 800; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.6)); padding: 10px 4px 3px; border-radius: 0 0 10px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp { border: 0; background: #1d1d1f; color: #fff; font-weight: 800; border-radius: 10px; padding: 9px 12px; font-size: 11.5px; font-family: inherit; cursor: pointer; flex: none; }
+.cmp:disabled { background: #d9d4ca; }
+
+/* ═════════ 2. 미리보기 서랍 (블립 안에서 읽기 → 쭉 내리면 원문·영상) ═════════ */
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 620px; background: #fff; z-index: 40; box-shadow: -20px 0 60px rgba(0,0,0,.14); transform: translateX(105%); transition: transform .45s cubic-bezier(.2,1,.3,1); display: flex; flex-direction: column; }
+.drawer.on { transform: none; }
+.dh { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid #efebe4; }
+.dh .x { border: 0; background: #f1eee8; width: 30px; height: 30px; border-radius: 9px; cursor: pointer; font-size: 14px; }
+.tabs { display: flex; gap: 4px; background: #f1eee8; border-radius: 10px; padding: 3px; margin-left: 6px; }
+.tabs i { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 6px 11px; border-radius: 8px; color: #6d6a64; cursor: pointer; }
+.tabs i.on { background: #fff; color: #1d1d1f; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.dh .act { margin-left: auto; display: flex; gap: 6px; }
+.dh .act button { border: 0; border-radius: 9px; padding: 8px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.b-hist { background: #b48a4a; color: #fff; }
+.b-shelf { background: #e8effd; color: #3b7bf0; }
+.dbody { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+.rd { padding: 22px 30px 30px; }
+.rd .meta { font-size: 11px; color: #a09c94; font-weight: 700; }
+.rd h2 { font-size: 21px; line-height: 1.35; margin: 6px 0 10px; letter-spacing: -.01em; }
+.rd .lead { font-size: 13px; color: #4a4741; line-height: 1.7; padding-left: 12px; border-left: 3px solid #efebe4; margin-bottom: 16px; }
+.rd img { width: 100%; border-radius: 12px; display: block; margin: 6px 0 6px; }
+.rd .cap { font-size: 11px; color: #a09c94; margin-bottom: 16px; }
+.rd p.t { font-size: 14px; line-height: 1.85; color: #2c2a27; margin-bottom: 14px; }
+mark { background: #fbe9c8; color: inherit; border-radius: 3px; padding: 0 2px; }
+mark[data-why]::after { content: attr(data-why); font-size: 10px; font-weight: 800; color: #b48a4a; margin-left: 4px; }
+body.raw mark { background: none; padding: 0; }
+body.raw mark::after { display: none; }
+.mine { background: #fffaf2; border: 1px solid #f0e0c4; border-radius: 14px; padding: 14px 16px; margin: 0 0 18px; }
+.mine > b { font-size: 11px; color: #b48a4a; font-weight: 900; display: block; margin-bottom: 6px; }
+.mine div { font-size: 13px; line-height: 1.75; }
+.mine div span { color: #8a8782; font-size: 11.5px; }
+body.raw .mine { display: none; }
+.more { text-align: center; font-size: 11.5px; color: #a09c94; padding: 10px 0 30px; }
+.more b { display: block; font-size: 18px; color: #cfc9bd; animation: bob 1.4s infinite; }
+@keyframes bob { 50% { transform: translateY(5px); } }
+/* 원문 + 영상 */
+.orig { background: #f6f4f0; padding: 20px 22px 40px; border-top: 1px solid #efebe4; }
+.orig h3 { font-size: 13px; font-weight: 900; margin-bottom: 4px; }
+.orig .sub { font-size: 11.5px; color: #8a8782; margin-bottom: 14px; }
+.og { display: grid; grid-template-columns: 1fr 210px; gap: 14px; align-items: start; }
+.browser { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 10px 24px rgba(0,0,0,.08); }
+.bbar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #efece6; font-size: 10.5px; color: #6d6a64; }
+.bbar i { width: 8px; height: 8px; border-radius: 50%; background: #d4cfc6; }
+.bbar span { margin-left: 8px; background: #fff; border-radius: 6px; padding: 3px 10px; flex: 1; }
+.legacy { height: 380px; overflow-y: auto; padding: 16px 18px; font-family: 'Apple SD Gothic Neo', sans-serif; }
+.legacy .lnav { display: flex; gap: 14px; font-size: 10.5px; font-weight: 700; color: #222; border-bottom: 2px solid #c8102e; padding-bottom: 8px; margin-bottom: 12px; }
+.legacy .lnav b { color: #c8102e; margin-right: auto; }
+.legacy .lcat { font-size: 10px; color: #c8102e; font-weight: 800; }
+.legacy h4 { font-size: 14px; margin: 4px 0 2px; }
+.legacy .ld { font-size: 10px; color: #999; margin-bottom: 10px; }
+.legacy p { font-size: 11px; line-height: 1.75; color: #444; margin-bottom: 8px; }
+.legacy img { width: 100%; margin: 6px 0; }
+.vid { border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 9 / 16; position: relative; }
+.vid iframe { width: 100%; height: 100%; border: 0; display: block; }
+.vlb { font-size: 10.5px; color: #8a8782; margin-top: 6px; line-height: 1.5; }
+/* 탭: 영상으로 → 영상이 위로 */
+body.vidfirst .rd { display: none; }
+body.vidfirst .more { display: none; }
+body.vidfirst .og { grid-template-columns: 210px 1fr; }
+body.vidfirst .og .vcol { order: -1; }
+
+/* 비교 오버레이 */
+.cmpv { position: fixed; inset: 0; background: rgba(246,244,240,.94); backdrop-filter: blur(6px); z-index: 60; display: none; place-items: center; }
+.cmpv.on { display: grid; }
+.cmpv .card { background: #fff; border-radius: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.15); padding: 22px 24px; width: min(1000px, 92vw); }
+.cmpv h3 { font-size: 15px; margin-bottom: 4px; }
+.cmpv .sub { font-size: 12px; color: #8a8782; margin-bottom: 16px; }
+.ctab { display: grid; gap: 1px; background: #efebe4; border-radius: 12px; overflow: hidden; }
+.ctab > div { background: #fff; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+.ctab .rh { font-weight: 900; color: #b48a4a; font-size: 11px; background: #fffaf2; }
+.ctab .ch i { display: block; width: 100%; height: 90px; border-radius: 9px; background-repeat: no-repeat; margin-bottom: 6px; }
+.ctab .ch b { font-size: 12.5px; }
+.cmpv .close { margin-top: 14px; border: 0; background: #1d1d1f; color: #fff; border-radius: 10px; padding: 10px 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+
+.toast { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -80px); background: #1d1d1f; color: #fff; font-size: 12px; font-weight: 700; padding: 10px 16px; border-radius: 12px; z-index: 99; transition: transform .35s cubic-bezier(.2,1,.3,1); }
+.toast.on { transform: translate(-50%, 0); }
+.ghost { position: fixed; pointer-events: none; z-index: 98; width: 70px; height: 70px; border-radius: 12px; background-repeat: no-repeat; box-shadow: 0 12px 30px rgba(0,0,0,.25); transition: all .55s cubic-bezier(.5,0,.2,1); }
+</style>
+</head>
+<body>
+<div class="demo-tag">투썸 공지(2026-11-19)·포스터·쇼츠 외 항목은 예시</div>
+
+<!-- ═════════ 0. 선언 ═════════ -->
+<section id="s0">
+  <div class="decl">
+    <p>히스토리 사이에서든, 아무것도 없는 때든 — <b>목적만</b> 선언합니다.<br>블립은 검색결과가 아니라 <b>이 목적의 설계도</b>로 데려갑니다.</p>
+    <div class="dbar">
+      <input id="q" value="크리스마스 케이크" />
+      <button class="dgo" id="go">설계해서 찾기 ↵</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ 1. 디깅 ═════════ -->
+<section id="dig" class="bp">
+  <header class="top blk" data-bp="목적">
+    <span class="bpl">목적</span>
+    <div class="in" style="display:flex;align-items:center;gap:12px">
+      <span class="logo">B</span>
+      <span class="pur">크리스마스 케이크 <small>목적 · 히스토리에서 맥락을 읽었어요</small></span>
+      <!-- 앱과 같은 폴더 문법: ＋ 소스 = 폴더, 위에 카테고리 탭 (12-14) -->
+      <span class="ftabs"><i class="on">웹에서 찾기</i><i>히스토리 상세</i><i>재료 생성</i><em title="최소화">—</em><em title="닫기">✕</em></span>
+    </div>
+  </header>
+
+  <aside class="ctx" id="ctx"></aside>
+
+  <main class="main">
+    <div class="flt blk" data-bp="상황 필터"><span class="bpl">상황에 맞춘 필터 — 맥락이 바뀌면 같이 바뀜</span>
+      <div class="in" id="flt" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%"></div>
+    </div>
+    <div class="board blk" data-bp="무엇을" id="boardWrap" style="border-radius:14px"><span class="bpl">무엇을 — 경험자·생산자의 원본을 핀으로</span>
+      <div class="in" id="board"></div>
+    </div>
+  </main>
+</section>
+<div class="grid-bg"></div>
+
+<div class="shelf blk" id="shelf" style="opacity:0"><span class="bpl">레퍼런스 선반</span>
+  <div class="lb">레퍼런스<small>아직 결정 전</small></div>
+  <div class="slot" id="slot"><span class="empty">핀을 여기로 끌어 두면 결정 없이 모아 둘 수 있어요 — 2개 이상이면 내 맥락으로 비교</span></div>
+  <button class="cmp" id="cmpBtn" disabled>내 맥락으로 비교</button>
+</div>
+
+<!-- ═════════ 2. 미리보기 서랍 ═════════ -->
+<aside class="drawer" id="drawer">
+  <div class="dh">
+    <button class="x" id="dx">✕</button>
+    <div class="tabs" id="tabs">
+      <i data-m="mine" class="on">내 맥락으로 읽기</i><i data-m="raw">원문 그대로</i><i data-m="vid">영상 먼저</i>
+    </div>
+    <div class="act">
+      <button class="b-shelf" id="toShelf">선반에 두기</button>
+      <button class="b-hist" id="toHist">무엇을에 꽂기</button>
+    </div>
+  </div>
+  <div class="dbody" id="dbody">
+    <article class="rd">
+      <div class="meta">투썸플레이스 · 신제품 소식 · 2026-11-19</div>
+      <h2>투썸플레이스, ‘2026 홀리데이 시즌 케이크’ 출시… 사전예약 진행</h2>
+      <div class="mine" id="mine"><b>내 맥락에서 이 글이 닿는 곳</b><div id="mineBody"></div></div>
+      <div class="lead">- 투썸만의 기술력으로 겨울을 형상화한 몰드 케이크부터 매년 찾는 베스트셀러까지, 눈길·입맛 모두 사로잡는 홀리데이 케이크 선봬<br>- 19일부터 투썸하트 앱서 사전예약 프로모션 개시… 쿠폰 및 제휴 할인 추가 제공으로 최대 9천원까지 구매 혜택 확대</div>
+      <img src="assets/twosome-holiday-2026.png" alt="투썸 홀리데이 케이크 포스터">
+      <div class="cap">투썸플레이스 홀리데이 라인업 포스터 — 윈터 딥 쇼콜라 · 브라우니 루돌프 · 화이트 스노우 생크림 · 패딩 베어 · 스트로베리 요거트 트리</div>
+      <p class="t">프리미엄 디저트 카페 투썸플레이스가 다가오는 크리스마스를 맞이해 투썸만의 노하우가 집약된 홀리데이 시즌 케이크 라인업을 선보이고, 자사 공식 앱 ‘투썸하트’를 통해 본격적인 사전예약에 돌입한다고 밝혔다.</p>
+      <p class="t">투썸플레이스는 매년 겨울 시그니처 제품인 ‘스초생’을 비롯한 다채로운 홀리데이 케이크 라인업으로 연말 디저트 시장을 이끌고 있다. 특히 지난해 크리스마스 시즌에는 역대 최대 홀케이크 판매량을 기록하며 괄목할 만한 성과를 거둔 가운데, 12월 예약 판매 매출이 전년 대비 약 13% 늘고 <mark data-why="언제">예약 고객의 73%가 이브와 당일 픽업을 선택</mark>하는 등 미리 크리스마스 케이크를 준비하는 소비자에게 많은 선택을 받은 것으로 나타났다.</p>
+      <p class="t">투썸플레이스는 올해도 고객들이 미리 연말을 준비하고 다양한 혜택을 누릴 수 있도록 사전예약 프로모션을 이어가는 한편, 홀리데이의 설렘을 일깨워줄 다채로운 케이크들을 선보인다. 이번 크리스마스 케이크 라인업은 앞서 선보인 ‘크초생(크림탑 스초생)’을 비롯해 총 9종으로, 감각적인 비주얼의 무스케이크부터 매년 찾게 되는 스테디셀러까지 고객 취향과 연말 파티 분위기에 맞춰 선택할 수 있도록 구성했다.</p>
+      <p class="t">특히, 투썸플레이스만의 입체형 몰드 기술을 적용한 무스 케이크는 곰돌이, 눈사람, 썰매 등 겨울을 물씬 느낄 수 있는 이미지를 케이크로 구현해 눈길을 끈다. 그중에서도 이번 시즌을 대표하는 ▲패딩 베어는 <mark data-why="누구랑">포근한 패딩을 입은 귀여운 곰돌이 모양</mark>을 정교하게 구현해, 크리스마스 특유의 따뜻한 감성과 시각적인 즐거움을 더했다. 케이크 안은 진한 초코크림과 바삭한 초코볼, 베리 무스가 조화롭게 어우러져 <mark data-why="누구랑">누구나 호불호 없이 즐길 수 있는</mark> 달콤하면서도 상큼한 풍미를 선사한다. 이와 함께 생딸기를 가득 싣고 달리는듯한 ▲스트로베리 썰매와 귀여운 눈사람 모양의 ▲윈터 스노우맨까지 홀리데이의 설렘을 담은 다채로운 라인업을 완성했다.</p>
+      <p class="t">프리미엄 원재료로 품격을 더하고, 2단 구성으로 비주얼부터 화려한 고품격 케이크도 선보인다. ▲윈터 딥 쇼콜라는 진한 가나슈와 데블스푸드 시트에 로투스 스프레드와 비스코프 크럼블을 더해 초콜릿 본연의 깊고 진한 매력을 끌어올렸으며, ▲윈터 레드 베리는 초코·라즈베리 무스가 조화로운 밸런스를 이루는 2단 케이크에 화려한 레드 글라사주 코팅을 입혀 파티 테이블의 격을 높여준다. 이 외에도 3년 연속 홀리데이 스테디셀러로 꼽히는 ▲스트로베리 요거트 트리와 ▲브라우니 루돌프, 머랭 스노우 베이비 장식으로 사랑스러움을 더한 ▲화이트 스노우 생크림 등 투썸의 클래식 인기 케이크도 연말 특유의 따뜻한 감성을 입고 새롭게 돌아왔다.</p>
+      <p class="t">투썸플레이스는 매년 뜨거운 호응을 얻고 있는 크리스마스 케이크 사전예약의 열기를 이어가고자, 올해는 고객 혜택을 한층 더 확대했다. <mark data-why="어떻게">11월 19일부터 12월 20일까지 투썸하트 앱을 통해</mark> 진행되는 ‘오늘부터 홀리데이, 사전예약’ 프로모션에서는 앞서 선보인 대표 신제품 ‘크초생(크림탑 스초생)’을 비롯해 12종을 대상으로 예약이 가능하며, <mark data-why="어떻게">모든 회원에게 10~15% 할인 쿠폰</mark>을 제공한다. 여기에 제휴 카드로 3만 원 이상 결제 시 3,000원 결제일 할인이 추가로 가능하여 최대 9,000원의 혜택을 누릴 수 있다. 또한 기프트카드로 3만원 이상 결제 시 1,500원 페이백 혜택도 준비되어 있다.</p>
+      <p class="t">사전 예약이 완료된 홀케이크는 <mark data-why="언제">12월 18일부터 31일까지 고객이 원하는 시간대에 지정한 매장에서 픽업</mark>할 수 있다. 자세한 내용은 투썸하트 앱 내 이벤트 페이지에서 확인할 수 있다.</p>
+      <p class="t">한편, 투썸플레이스는 지난 13일 시그니처 케이크 ‘스초생’의 새로운 라인업인 ‘크초생(크림탑 스초생)’을 선보였다. ‘크초생’은 진한 초콜릿과 풍성한 딸기가 어우러진 스초생만의 클래식한 매력에 바닐라빈의 깊은 풍미를 더해 더욱 특별해진 맛과 비주얼로 기존 스초생 팬층은 물론 크리스마스 케이크를 준비하는 소비자들에게 폭발적인 반응을 얻고 있다.</p>
+      <p class="t">투썸플레이스 관계자는 “어느덧 한 달 여 앞으로 다가온 크리스마스를 준비하며, ‘연말 케이크’ 하면 투썸을 떠올려주시는 고객분들께 특별한 설렘을 전하기 위해 비주얼부터 깊은 풍미까지 다채로운 시즌 케이크 라인업을 선보이게 됐다”며 “크리스마스를 기다리는 고객을 위해 준비한 더욱 커진 사전예약 혜택과 함께 겨울 내내 달콤하고 설레는 시간을 만끽하시길 바란다”고 전했다.</p>
+    </article>
+    <div class="more">여기까지가 블립 안에서 읽은 글이에요 · 내리면 원문과 영상<b>⌄</b></div>
+    <section class="orig" id="orig">
+      <h3>원문 보기 · 같이 보기</h3>
+      <div class="sub">원문은 원문대로 — 블립은 출처를 바꾸지 않아요. 옆에는 같은 대상을 다룬 영상을 같이 띄워요.</div>
+      <div class="og">
+        <div class="browser">
+          <div class="bbar"><i></i><i></i><i></i><span>🔒 twosome.co.kr · 신제품 소식</span></div>
+          <div class="legacy">
+            <div class="lnav"><b>A TWOSOME PLACE</b><span>MENU</span><span>STORE</span><span>NEWS</span><span>투썸하트</span></div>
+            <div class="lcat">신제품 소식</div>
+            <h4>투썸플레이스, ‘2026 홀리데이 시즌 케이크’ 출시… 사전예약 진행</h4>
+            <div class="ld">2026-11-19</div>
+            <img src="assets/twosome-holiday-2026.png" alt="">
+            <p>프리미엄 디저트 카페 투썸플레이스가 다가오는 크리스마스를 맞이해 투썸만의 노하우가 집약된 홀리데이 시즌 케이크 라인업을 선보이고, 자사 공식 앱 ‘투썸하트’를 통해 본격적인 사전예약에 돌입한다고 밝혔다.</p>
+            <p>… (원문 레이아웃 그대로 스크롤)</p>
+          </div>
+        </div>
+        <div class="vcol">
+          <div class="vid"><iframe src="https://www.youtube.com/embed/MoU1V2qz-ts" title="투썸플레이스 쇼츠" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+          <div class="vlb">YouTube 쇼츠 · 투썸플레이스<br>youtube.com/shorts/MoU1V2qz-ts</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div class="cmpv" id="cmpv"><div class="card">
+  <h3>내 맥락으로 비교</h3>
+  <div class="sub">가격순 정렬이 아니라 — 왼쪽 맥락의 칸마다 각 레퍼런스가 어떻게 닿는지</div>
+  <div class="ctab" id="ctab"></div>
+  <button class="close" id="cmpX">닫기</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ───────── 데이터 ───────── */
+const IMG = 'assets/twosome-holiday-2026.png', IW = 646, IH = 816;
+const T = '투썸플레이스 · 공지 2026-11-19';
+const PINS = [
+  { id: 'bear',  nm: '패딩 베어',            src: T, box: [280, 320, 250, 290], kw: ['캐릭터 모양', '아이 입맛', '호불호 없음', '초코·베리 무스', '사진발'], twosome: 1 },
+  { id: 'snow',  nm: '화이트 스노우 생크림', src: T, box: [40, 245, 240, 230],  kw: ['아이 입맛', '생크림', '나눠먹기 쉬운', '머랭 장식'], twosome: 1 },
+  { id: 'tree',  nm: '스트로베리 요거트 트리', src: T, box: [28, 500, 262, 300], kw: ['나눠먹기 쉬운', '생딸기', '3년 연속 스테디', '사진발'], twosome: 1 },
+  { id: 'rudolf',nm: '브라우니 루돌프',       src: T, box: [385, 120, 225, 260], kw: ['캐릭터 모양', '진한 맛', '스테디셀러'], twosome: 1 },
+  { id: 'choco', nm: '윈터 딥 쇼콜라',        src: T, box: [125, 60, 215, 205],  kw: ['진한 맛', '어른 입맛', '로투스·비스코프'], twosome: 1 },
+  { id: 'poster',nm: '투썸 홀리데이 라인업 전체', src: T, box: [0, 0, 646, 816], kw: ['9종 라인업', '사전예약 12/20까지', '픽업 12/18–31'], twosome: 1 },
+  { id: 'ex1', nm: '동네 베이커리 컵케이크 20구', src: '동네 베이커리 인스타 (예시)', ex: ['#c96f5a', '#e9b08a'], h: 150, kw: ['나눠먹기 쉬운', '개별 포장', '아이 입맛', '주문제작'] },
+  { id: 'ex2', nm: '유치원 파티 케이크 후기 — 반 아이 18명', src: '육아 블로그 후기 (예시)', ex: ['#6b8f71', '#b9d3a8'], h: 210, kw: ['나눠먹기 쉬운', '견과류 없음', '실사용 후기'] },
+  { id: 'ex3', nm: '2단 레드 글라사주 홀케이크', src: '파티 케이크 공방 (예시)', ex: ['#7b1f2a', '#d4505e'], h: 180, kw: ['화려한', '어른 입맛', '큰 사이즈'] },
+  { id: 'ex4', nm: '홈파티 케이크 토퍼 DIY', src: '살림 블로그 (예시)', ex: ['#3c4a6b', '#8ea2c9'], h: 130, kw: ['사진발', '집', '아이와 같이'] },
+];
+
+// 육하원칙 맥락 — 값은 히스토리·캘린더에서 읽은 '예시', 사용자가 바꿀 수 있음
+const SCN = {
+  kinder: { when: '12/23(수) 오전 · 해님유치원 크리스마스 파티', where: '해님유치원 (예시)', who: '딸 서아 반 아이 18명 + 선생님', why: '반 아이들과 나눠 먹을 케이크', filters: ['나눠먹기 쉬운', '아이 입맛', '캐릭터 모양', '12/23 전 픽업'], why2: '캘린더 일정 → 아이 18명 · 오전 행사' },
+  home:   { when: '12/25(금) 당일 저녁', where: '집', who: '가족 3명 (남편 · 딸 서아)', why: '우리 가족 크리스마스 저녁', filters: ['아이 입맛', '사진발', '12/24 픽업'], why2: '당일 집 저녁 → 소수 · 사진 남길 것' },
+  room:   { when: '12/27(일) 오후', where: '성수 파티룸 (예시)', who: '대학 동기 8명', why: '연말 모임 테이블 중심', filters: ['화려한', '어른 입맛', '큰 사이즈'], why2: '파티룸 · 어른 8명 → 테이블 중심' },
+};
+let scn = 'kinder';
+let activeF = new Set(SCN.kinder.filters);
+let what = null;           // 무엇을 칸에 꽂힌 것
+let howFrom = null;        // 꽂은 결과로 생긴 어떻게
+const refs = [];           // 선반
+const inserted = {};       // 걸음 사이 끼운 참고 (gap index → pin)
+const traces = [];
+
+/* ───────── 유틸 ───────── */
+const $ = s => document.querySelector(s);
+function crop(el, box, W, H) {
+  const [x, y, w, h] = box, s = Math.max(W / w, (H || W * h / w) / h);
+  el.style.backgroundImage = `url(${IMG})`;
+  el.style.backgroundSize = `${IW * s}px ${IH * s}px`;
+  el.style.backgroundPosition = `${-x * s}px ${-y * s}px`;
+}
+function thumb(el, p, W, H) {
+  if (p.ex) { el.style.background = `linear-gradient(135deg, ${p.ex[0]}, ${p.ex[1]})`; } else crop(el, p.box, W, H);
+}
+const byId = id => PINS.find(p => p.id === id);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+const now = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/* ───────── 왼쪽 맥락 ───────── */
+function W(key, label, val, src, sub, alts, extra = '') {
+  return `<div class="w blk${key === 'what' && what ? ' hot' : ''}" data-w="${key}" data-bp="${label}"><span class="bpl">${label}</span><div class="in">
+    <div class="wk"><b>${label}</b><div class="wv">${val}</div><span class="wsrc">${src}</span></div>
+    ${sub ? `<div class="wsub">${sub}</div>` : ''}${extra}
+    ${alts ? `<div class="alts">${alts}</div>` : ''}</div></div>`;
+}
+function gap(i) { return `<div class="gap" data-gap="${i}">여기 사이에 참고로 끼우기</div>${inserted[i] ? refStep(inserted[i]) : ''}`; }
+function refStep(id) { const p = byId(id); return `<div class="ref-step" data-ref="${id}"><i data-th="${id}"></i><div><b>참고 · 걸음 사이</b><span>${p.nm}</span></div></div>`; }
+
+function renderCtx() {
+  const s = SCN[scn];
+  const whenAlts = [['kinder', '12/23 유치원 파티'], ['home', '12/25 당일 집'], ['room', '12/27 파티룸']]
+    .map(([k, t]) => `<span class="alt${k === scn ? ' on' : ''}" data-scn="${k}">${t}</span>`).join('') + '<span class="alt add">＋ 직접</span>';
+  const whatVal = what ? byId(what).nm : '<span style="color:#b0aca4">아직 비어 있음 — 오른쪽에서 끌어 오세요</span>';
+  const whatExtra = what ? `<div class="wpic"><i data-th="${what}"></i><span>${byId(what).src}<br>${byId(what).kw.slice(0, 3).join(' · ')}</span></div>` : '';
+  const howVal = howFrom ? '투썸하트 앱 사전예약 · <u>12/20 마감</u>' : '아직 정하지 않음';
+  const howSub = howFrom ? '공지에서 읽음 → 10~15% 쿠폰 · 픽업 12/18–31 중 원하는 시간 — <b>' + (scn === 'room' ? '12/27 픽업 가능' : scn === 'home' ? '12/24 픽업 가능' : '12/22 저녁 픽업 → 12/23 오전 가져가기') + '</b>' : '무엇을이 정해지면 그 글에서 채워져요';
+  $('#ctx').innerHTML = `<div class="ctx-h">목적에 닿은 히스토리를 육하원칙으로 펼쳤어요.<br>칸을 바꾸면 오른쪽 필터와 핀이 같이 바뀝니다.</div>`
+    + W('when', '언제', s.when, '캘린더', '', whenAlts) + gap(0)
+    + W('where', '어디서', s.where, scn === 'home' ? '주소' : '캘린더', '', `<span class="alt on">${s.where.split(' (')[0]}</span><span class="alt">집</span><span class="alt add">＋</span>`) + gap(1)
+    + W('who', '누구랑', s.who, scn === 'kinder' ? '알림장' : '연락처', scn === 'kinder' ? '알림장: “견과류 알레르기 1명 있어요” (예시)' : '', '') + gap(2)
+    + W('what', '무엇을', whatVal, what ? '꽂음' : '', '', '', whatExtra) + gap(3)
+    + W('how', '어떻게', howVal, howFrom ? '원문' : '', howSub, '') + gap(4)
+    + W('why', '왜', s.why, '목적', s.why2, '')
+    + `<div class="trace" id="trace">${traces.map(t => `<div>${t}</div>`).join('') || '결정 기록은 여기 쌓여요 — 무엇을 언제 어디서 가져왔는지'}</div>`;
+  document.querySelectorAll('#ctx [data-th]').forEach(el => thumb(el, byId(el.dataset.th), el.offsetWidth || 46, el.offsetHeight || 46));
+  if (!$('#dig').classList.contains('bp')) document.querySelectorAll('#ctx .blk').forEach(b => b.classList.add('drawn'));
+  bindDrops();
+}
+
+/* ───────── 필터 + 보드 ───────── */
+function renderFlt(fresh) {
+  const s = SCN[scn];
+  $('#flt').innerHTML = `<span class="lb">이 상황의 조건</span>`
+    + s.filters.map(f => `<span class="f${activeF.has(f) ? ' on' : ''}${fresh ? ' fresh' : ''}" data-f="${f}">${f}<s data-x="${f}">✕</s></span>`).join('')
+    + `<span class="f add" id="fAdd">＋ 조건 추가</span><span class="fwhy">${s.why2}</span>`;
+}
+function score(p) { let n = 0; activeF.forEach(f => { if (p.kw.includes(f) || (f.includes('픽업') && p.twosome)) n++; }); return n; }
+function renderBoard() {
+  const list = PINS.slice().sort((a, b) => score(b) - score(a));
+  $('#board').innerHTML = list.map(p => {
+    const sc = score(p), h = p.ex ? p.h : Math.round(200 * p.box[3] / p.box[2]);
+    return `<div class="pin${activeF.size && sc === 0 ? ' dim' : ''}" draggable="true" data-pin="${p.id}">
+      <div class="ph${p.ex ? ' ex' : ''}" data-ph="${p.id}" style="height:${Math.min(h, 300)}px">${p.ex ? `<span class="ex-t">예시</span>${p.nm}` : ''}${sc ? `<span class="match">조건 ${sc}개 닿음</span>` : ''}</div>
+      <div class="pb"><div class="src">${p.src}</div><div class="nm">${p.nm}</div>
+      <div class="kw">${p.kw.map(k => `<span class="${activeF.has(k) ? 'hit' : ''}">${k}</span>`).join('')}</div></div></div>`;
+  }).join('');
+  document.querySelectorAll('[data-ph]').forEach(el => { const p = byId(el.dataset.ph); if (!p.ex) crop(el, p.box, el.offsetWidth || 200, el.offsetHeight); else el.style.background = `linear-gradient(135deg, ${p.ex[0]}, ${p.ex[1]})`; });
+  document.querySelectorAll('.pin').forEach(el => {
+    el.addEventListener('click', () => openDrawer(el.dataset.pin));
+    el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', el.dataset.pin); document.body.classList.add('dragging'); });
+    el.addEventListener('dragend', () => document.body.classList.remove('dragging'));
+  });
+}
+
+/* ───────── 드롭: ① 칸에 꽂기 ② 걸음 사이 끼우기 ③ 선반 ───────── */
+function zone(el, onDrop) {
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); document.body.classList.remove('dragging'); onDrop(e.dataTransfer.getData('text/plain')); });
+}
+function bindDrops() {
+  document.querySelectorAll('#ctx .w').forEach(el => zone(el, id => plant(id, el.dataset.w)));
+  document.querySelectorAll('#ctx .gap').forEach(el => zone(el, id => { inserted[el.dataset.gap] = id; traces.unshift(`<b>${now()}</b> 걸음 사이에 참고 ← ${byId(id).nm}`); renderCtx(); toast('참고로 끼웠어요 — 맥락 값은 그대로, 흐름 속에 근거로 남아요'); }));
+  document.querySelectorAll('#ctx [data-scn]').forEach(el => el.addEventListener('click', () => setScn(el.dataset.scn)));
+}
+function plant(id, key) {
+  if (!id) return;
+  if (key !== 'what' && key !== 'how') { toast('이 칸은 히스토리에서 온 값이에요 — 핀은 무엇을·어떻게 칸 또는 걸음 사이로'); return; }
+  what = id; const p = byId(id);
+  if (p.twosome) howFrom = id; else howFrom = null;
+  traces.unshift(`<b>${now()}</b> 무엇을 ← ${p.nm} <span>(${p.src})</span>${p.twosome ? ' → 어떻게·언제 칸이 원문에서 채워짐' : ''}`);
+  renderCtx();
+  const w = document.querySelector('[data-w="what"]'); w.classList.add('wnew');
+  if (howFrom) document.querySelector('[data-w="how"]').classList.add('wnew');
+  toast(p.twosome ? '꽂았어요 — 원문의 사전예약·픽업 정보가 어떻게 칸으로 흘러들어왔어요' : '꽂았어요');
+}
+zone($('#shelf'), id => addRef(id));
+function addRef(id) {
+  if (!id || refs.includes(id)) return;
+  refs.push(id);
+  $('#slot').innerHTML = refs.map(r => `<div class="ref" draggable="true" data-r="${r}"><em>${byId(r).nm}</em></div>`).join('');
+  document.querySelectorAll('.ref').forEach(el => {
+    thumb(el, byId(el.dataset.r), 64, 64);
+    el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', el.dataset.r); document.body.classList.add('dragging'); });
+    el.addEventListener('dragend', () => document.body.classList.remove('dragging'));
+    el.addEventListener('click', () => openDrawer(el.dataset.r));
+  });
+  $('#cmpBtn').disabled = refs.length < 2;
+}
+
+function setScn(k) {
+  scn = k; activeF = new Set(SCN[k].filters);
+  renderCtx(); renderFlt(true); renderBoard();
+  toast('상황이 바뀌어 조건이 다시 짜였어요 — 조건은 직접 끄고 더할 수 있어요');
+}
+$('#flt').addEventListener('click', e => {
+  const x = e.target.closest('[data-x]');
+  if (x) { SCN[scn].filters = SCN[scn].filters.filter(f => f !== x.dataset.x); activeF.delete(x.dataset.x); renderFlt(); renderBoard(); return; }
+  if (e.target.id === 'fAdd') { const v = prompt('조건 추가 (예: 견과류 없음)'); if (v) { SCN[scn].filters.push(v); activeF.add(v); renderFlt(); renderBoard(); } return; }
+  const f = e.target.closest('[data-f]'); if (!f) return;
+  activeF.has(f.dataset.f) ? activeF.delete(f.dataset.f) : activeF.add(f.dataset.f); renderFlt(); renderBoard();
+});
+
+/* ───────── 미리보기 서랍 ───────── */
+let cur = null;
+function openDrawer(id) {
+  cur = id; const p = byId(id);
+  if (!p.twosome) { toast('예시 핀 — 원문 연결은 투썸 공지만 시연해요'); return; }
+  const s = SCN[scn];
+  $('#mineBody').innerHTML = `<span>${s.when} · ${s.who}</span><br>`
+    + (scn === 'kinder' ? '사전예약은 <b>12/20까지</b>, 픽업은 12/18–31 중 원하는 시간 → 12/22 저녁 픽업이면 파티에 맞아요.<br>‘곰돌이 모양 · 호불호 없음’이 반 아이들 조건에 닿아요. 알림장의 견과류 1명은 원문에 성분 정보가 없어 <b>매장 확인 필요</b>.'
+      : scn === 'home' ? '사전예약 <b>12/20까지</b> → 12/24 픽업 가능. 고객 73%가 이브·당일 픽업 — 당일 현장 구매는 붐빌 수 있어요.'
+      : '사전예약 <b>12/20까지</b> → 12/27 픽업 가능. 어른 8명 테이블이면 2단 구성(윈터 딥 쇼콜라·윈터 레드 베리)이 원문에 있어요.');
+  $('#dbody').scrollTop = 0;
+  $('#drawer').classList.add('on');
+}
+$('#dx').onclick = () => $('#drawer').classList.remove('on');
+$('#tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-m]'); if (!t) return;
+  document.querySelectorAll('#tabs i').forEach(i => i.classList.toggle('on', i === t));
+  document.body.classList.toggle('raw', t.dataset.m === 'raw');
+  document.body.classList.toggle('vidfirst', t.dataset.m === 'vid');
+  $('#dbody').scrollTop = 0;
+});
+function fly(id, target, done) {
+  const g = document.createElement('div'); g.className = 'ghost'; thumb(g, byId(id), 70, 70);
+  const r0 = $('#drawer').getBoundingClientRect(); g.style.left = r0.left + 40 + 'px'; g.style.top = '80px'; document.body.appendChild(g);
+  const r1 = target.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => { g.style.left = r1.left + 20 + 'px'; g.style.top = r1.top + 10 + 'px'; g.style.transform = 'scale(.5)'; g.style.opacity = '.4'; }));
+  setTimeout(() => { g.remove(); done(); }, 560);
+}
+$('#toHist').onclick = () => { const id = cur; $('#drawer').classList.remove('on'); fly(id, document.querySelector('[data-w="what"]'), () => plant(id, 'what')); };
+$('#toShelf').onclick = () => { const id = cur; $('#drawer').classList.remove('on'); fly(id, $('#slot'), () => addRef(id)); };
+
+/* ───────── 비교 ───────── */
+$('#cmpBtn').onclick = () => {
+  const s = SCN[scn], rows = [['언제', s.when], ['누구랑', s.who], ['왜', s.why]];
+  const cell = (p, k) => {
+    if (k === '언제') return p.twosome ? '사전예약 12/20 · 픽업 12/18–31 <small>(원문)</small>' : '주문 마감 미확인 <small>(예시)</small>';
+    if (k === '누구랑') return p.kw.filter(x => ['아이 입맛', '나눠먹기 쉬운', '호불호 없음', '어른 입맛', '큰 사이즈', '캐릭터 모양'].includes(x)).join(' · ') || '—';
+    return p.kw.filter(x => activeF.has(x)).join(' · ') || '조건에 닿는 키워드 없음';
+  };
+  const cols = refs.length;
+  $('#ctab').style.gridTemplateColumns = `120px repeat(${cols}, 1fr)`;
+  $('#ctab').innerHTML = '<div class="rh">내 맥락</div>' + refs.map(r => `<div class="ch"><i data-th="${r}"></i><b>${byId(r).nm}</b></div>`).join('')
+    + rows.map(([k, v]) => `<div class="rh">${k}<br><span style="color:#8a8782;font-weight:600">${v}</span></div>` + refs.map(r => `<div>${cell(byId(r), k)}</div>`).join('')).join('');
+  $('#cmpv').classList.add('on');
+  document.querySelectorAll('#ctab [data-th]').forEach(el => thumb(el, byId(el.dataset.th), el.offsetWidth, 90));
+};
+$('#cmpX').onclick = () => $('#cmpv').classList.remove('on');
+
+/* ───────── 선언 → 설계도 애니메이션 → 화면 ───────── */
+renderCtx(); renderFlt(); renderBoard();
+$('#go').onclick = start;
+// ?auto=1 → 바로 설계도 애니메이션, ?auto=2 → 완성 후 서랍까지 (스크린샷용)
+const auto = new URLSearchParams(location.search).get('auto');
+if (auto) { setTimeout(start, 50); if (auto === '2') setTimeout(() => { plant('bear', 'what'); openDrawer('bear'); }, 3600); }
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+function start() {
+  $('#go').classList.add('press');
+  setTimeout(() => {
+    $('#s0').classList.add('gone'); $('#dig').classList.add('on');
+    // 설계도 틀이 순서대로 그려짐: 목적 → 언제…왜 → 필터 → 무엇을 보드 → 선반
+    const order = ['.top', ...[...document.querySelectorAll('#ctx .w')].map((_, i) => `#ctx .w:nth-of-type(${i + 1})`), '.flt', '#boardWrap'];
+    const blks = [$('.top'), ...document.querySelectorAll('#ctx .w'), $('.flt'), $('#boardWrap')];
+    blks.forEach((b, i) => setTimeout(() => b.classList.add('drawn'), 120 + i * 140));
+    const t = 120 + blks.length * 140 + 500;
+    setTimeout(() => { $('#shelf').style.opacity = 1; $('#shelf').classList.add('drawn'); }, t - 300);
+    // 틀이 다 그려지면 내용이 차오름 (설계도가 곧 화면)
+    setTimeout(() => { $('#dig').classList.remove('bp'); document.querySelectorAll('#ctx .blk').forEach(b => b.classList.add('drawn')); }, t + 200);
+    setTimeout(() => { renderBoard(); }, t + 260);
+  }, 380);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+/* 컴포넌트 디깅 브라우저 (12-15) — apw- 접두사. 새창(모달) 안에 뜨는 레거시 브라우저: 주소줄 · 첫 화면(검색창 + 숏컷) · 페이지 */
+.apw { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); height: 100%; min-height: 0; background: #fff; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+.apw-bar { display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #f1f1f3; border-bottom: 1px solid #dcdce0; }
+.apw-bar > button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; font-size: 18px; line-height: 1; color: #3a3a3c; cursor: pointer; }
+.apw-bar > button:hover { background: rgba(0, 0, 0, .06); }
+.apw-bar > button:disabled { color: #c7c7cc; cursor: default; background: none; }
+.apw-url { flex: 1; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px #d1d1d6; min-width: 0; }
+.apw-url:focus-within { box-shadow: inset 0 0 0 2px #007aff; }
+.apw-url i { font-style: normal; font-size: 12px; color: #8e8e93; }
+.apw-url input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 13px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1d1d1f; }
+.apw-put { height: 30px; padding: 0 14px; border: 0; border-radius: 9px; background: #1d1d1f; color: #fff; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: pointer; white-space: nowrap; }
+.apw-put:hover { background: #000; }
+.apw-body { overflow: auto; min-height: 0; background: #fff; }
+/* 첫 화면: 가운데 검색창 · 그 아래 숏컷 */
+.apw-start { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 40px 24px 80px; box-sizing: border-box; }
+.apw-logo { font: 700 44px/1 Georgia, 'Times New Roman', serif; letter-spacing: -.04em; color: #1d1d1f; }
+.apw-q { width: min(620px, 100%); display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 18px; border-radius: 26px; background: #fff; box-shadow: 0 0 0 1px #dadce0, 0 2px 8px rgba(0, 0, 0, .08); box-sizing: border-box; }
+.apw-q:focus-within { box-shadow: 0 0 0 1px #c7c7cc, 0 6px 18px rgba(0, 0, 0, .14); }
+.apw-q i { font-style: normal; font-size: 18px; color: #8e8e93; }
+.apw-q input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 16px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1d1d1f; }
+.apw-q button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #1d1d1f; color: #fff; font-size: 16px; cursor: pointer; }
+.apw-sc { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.apw-sc button { display: grid; justify-items: center; gap: 8px; width: 108px; padding: 14px 8px 12px; border: 0; border-radius: 16px; background: #f5f5f7; cursor: pointer; font: 600 12px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1d1d1f; }
+.apw-sc button:hover { background: #ebebf0; }
+.apw-sc i { font-style: normal; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); display: grid; place-items: center; font-size: 22px; }
+.apw-sc i.g { font: 800 20px Arial, sans-serif; color: #4285f4; }
+.apw-hint { font-size: 11.5px; color: #8e8e93; }
+/* 연동 앱 화면 (엑셀 · 시트 · 계좌) */
+.apw-app { padding: 16px; max-width: 760px; margin: 0 auto; }
+.apw-app .g5v { box-shadow: none; }
+.apw-app .g5v-crop { max-height: none; }
+/* Google 검색결과 */
+.apw-srch { max-width: 720px; padding: 14px 24px 40px; display: grid; gap: 14px; }
+.apw-gbar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-radius: 22px; box-shadow: 0 0 0 1px #dfe1e5; font-size: 15px; }
+.apw-g { font: 800 22px Arial, sans-serif; color: #4285f4; }
+.apw-gbar i { margin-left: auto; font-style: normal; color: #4285f4; font-size: 18px; }
+.apw-gtabs { display: flex; gap: 18px; font-size: 13px; color: #5f6368; border-bottom: 1px solid #ebebeb; padding: 0 4px 8px; }
+.apw-gtabs .on { color: #1a0dab; font-weight: 600; }
+.apw-gn { font-size: 12px; color: #70757a; }
+.apw-gr { display: grid; gap: 3px; }
+.apw-gr small { font-size: 12px; color: #202124; }
+.apw-gr b { font-size: 18px; font-weight: 400; color: #1a0dab; }
+.apw-gr p { margin: 0; font-size: 13.5px; color: #4d5156; line-height: 1.45; }
+.apw-gr[role=button] { cursor: pointer; }
+.apw-gr[role=button]:hover b { text-decoration: underline; }
+.apw-put { flex: none; }
+.apw-bar { min-width: 0; }
+.apw-bar > .apw-put { width: auto; flex: none; padding: 0 14px; font-size: 12.5px; color: #fff; background: #1d1d1f; }
+.apw-bar > .apw-put:hover { background: #000; }
+/* ── 블립 필터 (12-15) — 주소줄을 줄이고 그 오른쪽 한 줄에 필터 칩. apw-ln- 접두사 */
+.apw-url { flex: 0 1 300px; }
+.apw-bar { position: relative; z-index: 5; }
+.apw-ln { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; }
+.apw-ln-add { height: 30px; padding: 0 12px; border: 1px dashed #b8b8be; border-radius: 9px; background: none; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #6e6e73; cursor: pointer; }
+.apw-ln-add:hover:not(:disabled) { border-color: #1d1d1f; color: #1d1d1f; }
+.apw-ln-add:disabled { opacity: .4; cursor: default; }
+.apw-ln-chip { display: flex; align-items: center; max-width: 100%; height: 30px; border-radius: 9px; background: #1d1d1f; color: #fff; }
+.apw-ln-on { display: flex; align-items: center; gap: 7px; min-width: 0; height: 100%; padding: 0 4px 0 12px; border: 0; background: none; color: inherit; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: pointer; }
+.apw-ln-on i { font-style: normal; color: #ffd60a; }
+.apw-ln-on b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apw-ln-on small { font-size: 11px; color: #a1a1a6; font-variant-numeric: tabular-nums; }
+.apw-ln-x { width: 26px; height: 100%; border: 0; background: none; color: #a1a1a6; font-size: 15px; cursor: pointer; border-radius: 0 9px 9px 0; }
+.apw-ln-x:hover { color: #fff; }
+.apw-ln-pop { position: absolute; top: 38px; left: 0; width: 320px; display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 12px 32px rgba(0, 0, 0, .16); font-size: 13px; color: #1d1d1f; }
+.apw-ln-sent { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.apw-ln-sent input { width: 86px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: #f2f2f7; font: 700 15px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; text-align: right; color: #1d1d1f; outline: none; border-bottom: 2px solid #1d1d1f; border-radius: 7px 7px 2px 2px; }
+.apw-ln-sent input:focus { background: #e9f1ff; border-bottom-color: #007aff; }
+.apw-ln-ck { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.apw-ln-ck input { width: 16px; height: 16px; accent-color: #1d1d1f; margin: 0; }
+.apw-ln-ck b { margin-left: 2px; }
+.apw-ln-note, .apw-ln-h { font-size: 11.5px; color: #8e8e93; line-height: 1.4; }
+.apw-ln-lib { display: flex; flex-wrap: wrap; gap: 6px; }
+.apw-ln-lib button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: #1d1d1f; color: #fff; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: grab; }
+.apw-ln-lib button i { font-style: normal; color: #ffd60a; }
+.apw-ln-new { display: flex; gap: 6px; }
+.apw-ln-new input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px #d1d1d6; font: 500 13px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; outline: none; }
+.apw-ln-new input:focus { box-shadow: inset 0 0 0 2px #007aff; }
+.apw-ln-new.err input { box-shadow: inset 0 0 0 2px #ff3b30; }
+.apw-ln-new button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: #f2f2f7; font: 600 12.5px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: pointer; }
+.apw-ln-err { font-size: 11.5px; color: #ff3b30; }
+.apw-body { position: relative; }
+.apw-ln-drop { position: sticky; top: 0; height: 0; z-index: 4; pointer-events: none; }
+.apw-ln-drop b { position: absolute; inset: 12px 12px auto; height: 120px; display: grid; place-items: center; border: 2px dashed #1d1d1f; border-radius: 16px; background: rgba(255, 255, 255, .88); font-size: 15px; }
+/* 쿠팡 카드 안: 옵션가 · 판정불가 · 빈 결과 */
+.g5v-cpopt { font-size: 11px; color: #8e8e93; }
+.g5v-cpunk { justify-self: start; font-style: normal; font-size: 11px; font-weight: 600; color: #6e6e73; background: #f2f2f7; border-radius: 5px; padding: 2px 6px; }
+.g5v-cpnone { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: #8e8e93; font-size: 13px; }
+/* ＋ 필터 모달 (12-15) — 내 필터 · 추천 필터 · 새로 만들기. 끌기 시작하면 .away 로 비켜섬 */
+.apw { position: relative; }
+.apw-lm { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .28); transition: opacity .15s; }
+.apw-lm.away { opacity: 0; pointer-events: none; }
+.apw-lm-box { width: min(460px, calc(100% - 40px)); display: grid; gap: 16px; padding: 18px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
+.apw-lm-box header { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.apw-lm-box header b { font-size: 16px; }
+.apw-lm-box header small { grid-row: 2; font-size: 12px; color: #8e8e93; }
+.apw-lm-box header button { grid-row: 1 / 3; grid-column: 2; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f2f2f7; font-size: 16px; cursor: pointer; }
+.apw-lm-box section { display: grid; gap: 8px; }
+.apw-lm-box h6 { margin: 0; font-size: 12px; font-weight: 700; color: #6e6e73; }
+.apw-lm-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.apw-lm-chip { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: #1d1d1f; color: #fff; font: 600 13px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: grab; text-align: left; }
+.apw-lm-chip i { font-style: normal; color: #ffd60a; }
+.apw-lm-list.rec { display: grid; gap: 6px; }
+.apw-lm-list.rec .apw-lm-chip { background: #f5f5f7; color: #1d1d1f; padding: 8px 12px; box-shadow: inset 0 0 0 1px #e5e5ea; }
+.apw-lm-list.rec .apw-lm-chip i { color: #8e8e93; }
+.apw-lm-list.rec .apw-lm-chip small { margin-left: auto; font-size: 11.5px; font-weight: 500; color: #8e8e93; }
+.apw-lm-chip:hover { filter: brightness(.96); }
+/* 계좌 구매내역 불러오기 (예산 ‹ › 두 번째 화면) */
+.apw-gate { min-height: 100%; display: grid; place-items: center; padding: 40px 20px; box-sizing: border-box; background: #f7f7f9; }
+.apw-gatebox { width: min(380px, 100%); display: grid; justify-items: center; gap: 10px; padding: 32px 26px 24px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 10px 30px rgba(0, 0, 0, .06); text-align: center; }
+.apw-gateic { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 20px; background: #ffe812; font-size: 30px; }
+.apw-gatebox h4 { margin: 6px 0 0; font-size: 18px; }
+.apw-gatebox p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #6e6e73; }
+.apw-gatebox button { margin-top: 10px; width: 100%; height: 50px; border: 0; border-radius: 14px; background: #1d1d1f; color: #fff; font: 700 15px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; cursor: pointer; }
+.apw-gatebox button:hover { background: #000; }
+.apw-gatebox small { font-size: 11.5px; color: #aeaeb2; }

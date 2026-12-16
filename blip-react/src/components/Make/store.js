@@ -49,6 +49,7 @@ export function startMake(topic, media = null) {
     whoFocus: AUD_GUESS[reel ? 'reel' : 'map'][0],
     people: PEOPLE[reel ? 'reel' : 'map'].map(p => ({ ...p, traits: (TRAITS[p.id] || []).map(t => ({ t, src: '짐작' })) })), // 한 줄 얼굴(pin) + 내 연락처
     src: null, collect: [], pf: { on: [], custom: [] }, psel: [], csel: [],
+    intentOk: false, // 12-14: create 다음 화면은 intention부터 — 블립이 엮은 방식을 보여주고 '의도가 맞나요?'를 물음
   };
   // 카드의 가장 처음은 늘 맥락 (2026-12-11): 어떤 시작이든 [00 맥락]이 맨 앞 · 첫 화면.
   // 선언이 히스토리와 닿으면 Start가 setCtxTrail로 그 루트의 걸음을 덮어씀 — 아니면 빈 맥락으로 남음.
@@ -67,6 +68,20 @@ export function startMake(topic, media = null) {
 /* 맥락 카드 (2026-12-11): '맥락 확인'에서 넘어온 히스토리 걸음들 — 확인한 뒤에도 슬라이더 맨 앞 [00 맥락]으로 남아 계속 고칠 수 있음 */
 export function setCtxTrail(c) { if (!S) return; S.ctx = c; S.focus = 0; emit(); } // 첫 화면도 늘 맥락
 export function setCtxSteps(steps) { if (!S?.ctx) return; S.ctx = { ...S.ctx, steps }; emit(); }
+// 생산화면 intention의 화면 구성 (12-15): 사각형 컴포넌트 [{id, t, x, y, w, h, from?, add?}] — 끌어 옮기고 크기 바꾸고 제안을 더함
+export function setCtxComps(comps) { if (!S?.ctx) return; S.ctx = { ...S.ctx, comps }; emit(); }
+// 사용자가 만든 필터는 만들기를 닫아도 남음 (12-16) — 첫 화면 History · Voyage 의 Filter 줄에서 다시 씀
+const FKEY = 'blip:filters';
+let SAVED = (() => { try { return JSON.parse(localStorage.getItem(FKEY)) || []; } catch { return []; } })();
+export const savedFilters = () => SAVED;
+export function setCtxFilters(filters) {
+  SAVED = [...filters, ...SAVED.filter(x => !filters.some(f => f.id === x.id || f.label === x.label))];
+  try { localStorage.setItem(FKEY, JSON.stringify(SAVED)); } catch { /* 저장 안 돼도 화면은 그대로 */ }
+  if (!S?.ctx) return; S.ctx = { ...S.ctx, filters }; emit();
+} // 02 필터설계 (12-15) — [{ id, label, apply: { [compId]: { p: 이름, on } } }]
+export function publishWeb(on) { if (!S) return; S.pub = on; S.finalOn = on; emit(); } // 02 맥락설계에서 Publish → 03 완성본이 생기고 바로 열림 (false = 다시 고치기)
+export function openFinal(v = true) { if (!S) return; S.finalOn = v; if (v) S.purFocus = false; emit(); } // 03 완성본 보기
+export function setCtxDetail(detail) { if (!S?.ctx) return; S.ctx = { ...S.ctx, detail }; emit(); } // intention 상세정보 입력 칸 [[항목, 내용]]
 
 /* 블립 3 피드에서 저장한 글 (리믹스 재료) — BreadFeed의 keepSaved가 남김 */
 const savedPosts = () => { try { return JSON.parse(localStorage.getItem('blip.saved') || '[]'); } catch { return []; } };
@@ -172,7 +187,9 @@ export const PLAN_LOGS = ['다인의 지난 글 48편 읽는 중', '저장한 �
 /* ---------- 도우미 ---------- */
 // 카드는 2장 (12-11): 맥락 · 화면설계 — 재료는 맥락 안으로 들어가 카드가 아님 · 목적은 슬라이더 하단 줄 (openPurpose)
 export const coverList = M => [...(M.ctx ? [{ id: 'ctx', t: '맥락', ag: '히스토리', c: '#2b2a27' }] : []), ...M.stages.filter(s => !s.gone && s.id !== 'gather')];
-export function openPurpose(v = true) { if (!S) return; S.purFocus = v; emit(); }
+export function openPurpose(v = true) { if (!S) return; S.purFocus = v; if (v) S.finalOn = false; emit(); }
+// intention 확인 (12-14): 맞아요 → 01 히스토리로 · 고칠게요 → 같은 자리에서 목적 편집
+export function confirmIntent(go) { if (!S) return; S.intentOk = true; if (go) { S.purFocus = false; S.focus = 0; } emit(); }
 const chainOf = ids => ['purpose', ...ids, 'out'].slice(1).map((b, i, a) => [i ? a[i - 1] : 'purpose', b]);
 // 실행 순서 = 큰 단계 연결을 따라감 (목적에서 이어지지 않은 단계는 건너뜀)
 export const onStages = () => { const ids = S.stages.filter(s => s.on).map(s => s.id); return topo(['purpose', ...ids, 'out'], S.macro, 'purpose').filter(i => ids.includes(i)).map(i => S.stages.find(s => s.id === i)); };
@@ -265,7 +282,7 @@ export function tendencies() {
 const infer = (a, b) => (/\d/.test(b) && !/\d/.test(a) ? '밋밋해' : b.length < a.length * .8 ? '너무 길어' : '내 말투 아냐');
 
 /* ---------- 계획 ---------- */
-export function setFocus(i) { S.focus = i; S.src = null; S.purFocus = false; emit(); } // 단계를 고르면 왼쪽은 늘 절차 슬라이더부터
+export function setFocus(i) { S.focus = i; S.src = null; S.purFocus = false; S.finalOn = false; emit(); } // 단계를 고르면 왼쪽은 늘 절차 슬라이더부터
 export function openCell(id) { S.cell = S.cell === id ? null : id; emit(); }
 export function setPur(k, v) {
   if (QX[k].multi) S.pur.care = S.pur.care.includes(v) ? S.pur.care.filter(x => x !== v) : [...S.pur.care, v];
@@ -1251,6 +1268,13 @@ export function purSet(id, t) {
   if (!v) { purDel(id); return; }
   S.purList = S.purList.map(x => (x.id === id ? { ...x, t: v } : x));
   rec({ pid: '_all', where: '목적', kind: 'own', q: '목적 항목 고침', a: v, tend: 'own-words' });
+  emit();
+}
+export function setPurList(lines) { if (!S) return; S.purList = lines.map((t, i) => ({ id: 'pb' + i, t })); emit(); }
+export function purPush(t, by = 'own') {
+  const v = (t || '').trim(); if (!S || !v) return;
+  S.purList = [...purBullets(), { id: 'pb' + Date.now(), t: v, by }];
+  rec({ pid: '_all', where: '목적', kind: by === 'dig' ? 'decide' : 'own', q: by === 'dig' ? '추가 디깅' : '의도 더함', a: v, tend: 'own-words' });
   emit();
 }
 export function purAdd() {

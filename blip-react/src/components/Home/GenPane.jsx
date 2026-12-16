@@ -58,13 +58,13 @@ export default function GenPane({ onPut, onClose }) {
   };
   const put = () => onPut({
     id: 'gen' + Date.now(), s: 'bl', a: `만든 재료 — ${prompt}`, d: '재료 생성 · Canva (MCP)',
-    v: { k: 'bl', title: `만든 재료 — ${prompt}`, note: 'Canva (MCP) · 시연 — 질문과 고른 답이 그대로 결정 흔적', items: rows.map(r => `${r.q} · ${Array.isArray(r.val) ? r.val.join(' · ') : r.val}`) },
+    v: { k: 'bl', title: `만든 재료 — ${prompt}`, note: 'Canva (MCP) — 질문과 고른 답이 그대로 결정 흔적', items: rows.map(r => `${r.q} · ${Array.isArray(r.val) ? r.val.join(' · ') : r.val}`) },
   });
   return (
     <div className="g5-srcpane g5-gen">
       <div className="g5g-top">
         <b>✦ 재료 생성</b>
-        <div className="g5g-mcp" title="연결된 MCP 툴 — 시연">
+        <div className="g5g-mcp" title="연결된 MCP 툴">
           <i className="on">Canva ✓</i><i>Veo 3 ✓</i><i className="add">＋ MCP</i>
         </div>
         <button className="g5g-x" onClick={onClose} aria-label="닫기">✕</button>
@@ -100,10 +100,10 @@ export default function GenPane({ onPut, onClose }) {
               </div>
             )}
             {note && <small className="g5g-note">{note}</small>}
-            {busy && <div className="g5g-busy">✦ Canva가 만드는 중… <em>MCP · 시연</em></div>}
+            {busy && <div className="g5g-busy">✦ Canva가 만드는 중… <em>MCP</em></div>}
             {made && (
               <div className="g5g-row cur">
-                <span className="g5g-q">마음에 드는 걸 골라요 <em>— 4안 · 시연</em></span>
+                <span className="g5g-q">마음에 드는 걸 골라요 <em>— 4안</em></span>
                 <div className="g5g-thumbs">
                   {OUTS.map(([ic, bg], i) => (
                     <button key={i} className={'g5g-th' + (pick === i ? ' on' : '')} style={{ background: bg }} onClick={() => setPick(i)} aria-label={(i + 1) + '안'}>{ic}</button>

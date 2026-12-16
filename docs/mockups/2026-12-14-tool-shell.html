@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Blip — 툴 셸 제안 (포토샵·피그마 문법 · 시연)</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, 'Apple SD Gothic Neo', 'SF Pro Text', sans-serif;
+  background: #1e1e1e; color: #e4e4e4; font-size: 12px; overflow: hidden; user-select: none;
+}
+.app { display: grid; grid-template-rows: 44px 1fr 40px; grid-template-columns: 48px 248px 1fr 280px; height: 100vh; }
+
+/* ── 상단 바 ── */
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: #2c2c2c; border-bottom: 1px solid #1a1a1a; }
+.logo { width: 24px; height: 24px; border-radius: 7px; background: #fff; color: #111; display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+.doc { font-weight: 700; font-size: 12.5px; color: #fff; }
+.doc small { color: #9a9a9a; font-weight: 600; margin-left: 8px; }
+.top .sp { flex: 1; }
+.chip { border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 12px; color: #cfcfcf; font-weight: 700; font-size: 11.5px; background: none; }
+.chip.pri { background: #0d99ff; border-color: #0d99ff; color: #fff; }
+.demo-tag { font-size: 10.5px; color: #8a8a8a; border: 1px solid #3f3f3f; border-radius: 99px; padding: 3px 9px; }
+
+/* ── 왼쪽 도구 레일 ── */
+.rail { background: #2c2c2c; border-right: 1px solid #1a1a1a; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 10px; }
+.tool { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; color: #cfcfcf; cursor: pointer; }
+.tool.on { background: #0d99ff; color: #fff; }
+.tool:hover:not(.on) { background: #3a3a3a; }
+.rail .gap { height: 10px; }
+
+/* ── 재료(폴더) 패널 — 레이어 패널 문법 ── */
+.pane { background: #262626; border-right: 1px solid #1a1a1a; display: flex; flex-direction: column; min-height: 0; }
+.pane-h { display: flex; gap: 2px; padding: 8px 10px 0; }
+.pane-h i { font-style: normal; font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 7px 7px 0 0; color: #9a9a9a; cursor: pointer; }
+.pane-h i.on { background: #303030; color: #fff; }
+.rows { flex: 1; overflow-y: auto; background: #303030; margin: 0 10px 10px; border-radius: 0 8px 8px 8px; padding: 6px; }
+.fold { display: flex; align-items: center; gap: 7px; padding: 7px 8px; font-weight: 800; font-size: 11.5px; color: #fff; }
+.fold em { font-style: normal; color: #8f8f8f; font-weight: 600; }
+.lyr { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 22px; border-radius: 7px; cursor: pointer; color: #d6d6d6; }
+.lyr:hover { background: #3a3a3a; }
+.lyr.sel { background: #0d99ff33; outline: 1px solid #0d99ff; }
+.lyr.off { opacity: .42; }
+.lyr .eye { margin-left: auto; color: #8f8f8f; font-size: 11px; }
+.mk { width: 17px; height: 17px; border-radius: 5px; display: grid; place-items: center; font-size: 9px; font-weight: 900; color: #fff; font-style: normal; flex: 0 0 auto; }
+.lyr b { font-weight: 600; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub-k { padding: 8px 8px 3px; font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #8f8f8f; }
+
+/* ── 캔버스 ── */
+.canvas { position: relative; overflow: hidden; background: #1e1e1e; background-image: radial-gradient(#2d2d2d 1px, transparent 1px); background-size: 22px 22px; }
+.frame { position: absolute; width: 180px; border-radius: 14px; background: #fff; color: #1d1d1f; box-shadow: 0 0 0 1px #000, 0 18px 40px rgba(0,0,0,.5); overflow: hidden; }
+.frame .fn { position: absolute; top: -22px; left: 2px; font-size: 10.5px; font-weight: 700; color: #9a9a9a; white-space: nowrap; }
+.frame.sel { box-shadow: 0 0 0 1.5px #0d99ff, 0 18px 40px rgba(0,0,0,.5); }
+.frame.sel .fn { color: #0d99ff; }
+.hdl { position: absolute; width: 7px; height: 7px; background: #fff; border: 1.5px solid #0d99ff; }
+.mini { font-size: 9.5px; }
+.mini .bar { display: flex; gap: 5px; padding: 6px 8px; font-weight: 800; }
+.mini .hero { height: 74px; display: grid; place-items: center; font-size: 30px; }
+.mini .cap { padding: 5px 8px 8px; line-height: 1.45; color: #3d3a35; }
+.mini .rows2 { padding: 2px 8px 8px; display: grid; gap: 3px; color: #55504a; }
+.mini .rows2 span { display: flex; justify-content: space-between; }
+.mini .nv { background: #03c75a; color: #fff; }
+.mini .yt { position: relative; height: 74px; display: grid; place-items: center; color: #fff; font-size: 26px; }
+svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+svg.wires path { fill: none; stroke: #0d99ff; stroke-width: 2; }
+.zoom { position: absolute; right: 14px; bottom: 12px; background: #2c2c2c; border: 1px solid #3f3f3f; border-radius: 8px; padding: 5px 10px; font-weight: 700; color: #cfcfcf; }
+.canvas .hintc { position: absolute; left: 16px; top: 12px; font-size: 10.5px; color: #8f8f8f; line-height: 1.7; }
+.canvas .hintc b { color: #cfcfcf; }
+
+/* ── 오른쪽 인스펙터: 맥락 ── */
+.insp { background: #262626; border-left: 1px solid #1a1a1a; overflow-y: auto; padding: 12px 14px; }
+.ik { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #8f8f8f; padding: 10px 0 5px; }
+.pur { font-size: 12.5px; font-weight: 800; color: #fff; line-height: 1.5; }
+.field { background: #303030; border: 1px solid #3f3f3f; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 11px; line-height: 1.55; color: #d6d6d6; }
+.field.ed { border-style: dashed; color: #9fc5ef; }
+.crow { display: grid; grid-template-columns: 17px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #333; }
+.crow:first-of-type { border-top: 0; }
+.crow em { font-style: normal; width: 17px; height: 17px; border-radius: 50%; background: #0d99ff; color: #fff; font-size: 9.5px; font-weight: 800; display: grid; place-items: center; }
+.crow b { font-size: 11.5px; font-weight: 700; color: #ececec; display: block; }
+.crow small { display: block; font-size: 10px; color: #d8b57f; margin-top: 2px; }
+.blank { border: 1.5px dashed #b48a4a; color: #d8b57f; border-radius: 8px; padding: 7px 10px; margin-top: 8px; font-size: 11px; font-weight: 700; background: #b48a4a14; }
+.mkbtn { margin-top: 12px; width: 100%; border: 0; border-radius: 9px; background: #0d99ff; color: #fff; font: 800 12px inherit; padding: 11px 0; cursor: pointer; }
+
+/* ── 하단: 선언 프롬프트 ── */
+.bot { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; background: #2c2c2c; border-top: 1px solid #1a1a1a; padding: 0 14px; }
+.bot .bx { width: 15px; height: 15px; border: 1.5px dashed #8f8f8f; border-radius: 4px; }
+.bot input { flex: 1; background: none; border: 0; outline: none; color: #ececec; font: 600 12.5px inherit; }
+.bot input::placeholder { color: #777; }
+.bot small { color: #8f8f8f; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="logo">b</span>
+    <span class="doc">한정선 · 판교 현대백화점 루트<small>블립 문서 — 자동 저장됨</small></span>
+    <span class="sp"></span>
+    <span class="demo-tag">시연용 재구성 — 실제 데이터 아님</span>
+    <button class="chip">▶ 미리보기</button>
+    <button class="chip pri">공유</button>
+  </div>
+
+  <div class="rail">
+    <span class="tool on" title="선택">▸</span>
+    <span class="tool" title="빈칸 선언 — 블립의 유일한 도구 원시">▭</span>
+    <span class="tool" title="연결(화살표)">↝</span>
+    <span class="tool" title="텍스트">T</span>
+    <span class="gap"></span>
+    <span class="tool" title="디깅 — 레거시 웹">🌐</span>
+    <span class="tool" title="재료 생성">✦</span>
+  </div>
+
+  <div class="pane">
+    <div class="pane-h"><i class="on">재료</i><i>히스토리</i><i>폴더 3</i></div>
+    <div class="rows">
+      <div class="fold">📁 한정선 · 판교현백 <em>— 10개 · 블립 제안</em></div>
+      <div class="lyr"><i class="mk" style="background:#d6249f">ig</i><b>강민경 인스타그램</b><span class="eye">👁</span></div>
+      <div class="lyr"><i class="mk" style="background:#ff0000">▶</i><b>웨이팅 영상 8:42</b><span class="eye">👁</span></div>
+      <div class="lyr"><i class="mk" style="background:#ff0000">▶</i><b>블루베리 요거트 먹방 12:05</b><span class="eye">👁</span></div>
+      <div class="lyr sel"><i class="mk" style="background:#03c75a">N</i><b>판교점 가는 거리</b><span class="eye">👁</span></div>
+      <div class="lyr"><i class="mk" style="background:#03c75a">N</i><b>네이버 후기 ★4.6</b><span class="eye">👁</span></div>
+      <div class="sub-k">생략됨 — 눈을 켜면 살아나요</div>
+      <div class="lyr off"><i class="mk" style="background:#ff0000">▶</i><b>궤도 우주과학 짤</b><span class="eye">—</span></div>
+      <div class="lyr off"><i class="mk" style="background:#ff0000">▶</i><b>체다베이커리 찹쌀떡</b><span class="eye">—</span></div>
+      <div class="lyr off"><i class="mk" style="background:#d6249f">ig</i><b>한정선 공식 메뉴</b><span class="eye">—</span></div>
+      <div class="lyr off"><i class="mk" style="background:#03c75a">N</i><b>판교점 주차 정보</b><span class="eye">—</span></div>
+      <div class="lyr off"><i class="mk" style="background:#ff0000">▶</i><b>판교 디저트 브이로그</b><span class="eye">—</span></div>
+    </div>
+  </div>
+
+  <div class="canvas">
+    <div class="hintc"><b>캔버스 = 맥락이 화면이 되는 곳</b><br>왼쪽 레이어(재료)를 끌어 놓으면 화면이 되고, 연결하면 순서가 돼요</div>
+    <svg class="wires">
+      <path d="M 348 300 C 400 300 400 240 452 240"></path>
+      <path d="M 560 320 C 610 320 600 400 648 418"></path>
+    </svg>
+    <div class="frame sel" style="left:168px; top:200px">
+      <span class="fn">1 · 판교점 가는 거리</span>
+      <div class="mini"><div class="bar nv">N &nbsp;한정선 길찾기</div><div class="rows2"><span>대중교통 26분<em>1,650원</em></span><span>자동차 18분<em>3.2km</em></span><span>도보 52분<em>4,921걸음</em></span></div></div>
+      <span class="hdl" style="left:-4px; top:-4px"></span><span class="hdl" style="right:-4px; top:-4px"></span>
+      <span class="hdl" style="left:-4px; bottom:-4px"></span><span class="hdl" style="right:-4px; bottom:-4px"></span>
+    </div>
+    <div class="frame" style="left:452px; top:150px">
+      <span class="fn">2 · 웨이팅 영상</span>
+      <div class="mini"><div class="yt" style="background:linear-gradient(160deg,#3a3f4a,#20242c)">🏬</div><div class="cap"><b>판교 현백 한정선 웨이팅 실화…</b> 오픈 30분 전 도착</div></div>
+    </div>
+    <div class="frame" style="left:650px; top:390px">
+      <span class="fn">3 · 꼭 살 메뉴</span>
+      <div class="mini"><div class="bar">● blip — 메뉴 추림</div><div class="rows2"><span>블루베리 요거트 <em>오픈런</em></span><span>쑥 요거트 <em>후기 추천</em></span></div></div>
+    </div>
+    <span class="zoom">47%</span>
+  </div>
+
+  <div class="insp">
+    <div class="ik">짐작한 목적</div>
+    <div class="pur">집에서 판교현백 한정선 최적루트 + 사야 하는 메뉴 정리</div>
+    <div class="ik">블립이 엮은 순서 — 시간순이 아니라 목적순</div>
+    <div class="crow"><em>1</em><span><b>판교점 가는 거리</b><small>가기 전에 한 장 — 출발지부터</small></span></div>
+    <div class="crow"><em>2</em><span><b>웨이팅 영상</b><small>몇 시에 도착할지 정하려고</small></span></div>
+    <div class="crow"><em>3</em><span><b>먹방 + 후기</b><small>꼭 사야 하는 메뉴 추리기</small></span></div>
+    <div class="crow"><em>4</em><span><b>강민경 인스타그램</b><small>왜 끌렸는지 — 글의 도입으로</small></span></div>
+    <div class="ik">블립이 읽은 나 — 고치면 그대로 반영</div>
+    <div class="field ed">체다는 평균 20분 이상이면 안 가요. 한정선은 그 이상이에요.</div>
+    <div class="field ed">집에서 차로 20분, 회사에서 버스로 15분이에요.</div>
+    <div class="blank">빈칸 — 출발 시각은요? ______</div>
+    <button class="mkbtn">&gt; create — 이 맥락으로 만들기 (시연)</button>
+  </div>
+
+  <div class="bot">
+    <span class="bx"></span>
+    <input placeholder="무엇을 만들까요 — 선언 한 줄이면 여기서 시작돼요" aria-label="선언">
+    <small>빈칸 선언 = 유일한 도구 원시 · 모든 수정은 결정 흔적으로 남아요</small>
+  </div>
+</div>
+</body>
+</html>

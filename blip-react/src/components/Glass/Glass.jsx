@@ -214,7 +214,7 @@ export default function Glass({ onExit, exitLabel }) {
           <svg viewBox="0 0 16 16" width="15"><path d="M2.5 7.2 8 2.6l5.5 4.6V13a.8.8 0 0 1-.8.8H9.6V10H6.4v3.8H3.3a.8.8 0 0 1-.8-.8V7.2z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
         </button>
         <input className="g4-url" placeholder="검색하거나 주소 입력" spellCheck="false" value={url} onChange={e => setUrl(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) say('시연용 브라우저예요 — YouTube · Google 아이콘으로 열어 보세요'); }} aria-label="주소" />
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) say('YouTube · Google 아이콘으로 열어 보세요'); }} aria-label="주소" />
         <button className="g4-nav" aria-label="더 보기" onClick={() => say('빈 곳을 끌어 빈칸을 그려 보세요')}>⋯</button>
       </div>
 
@@ -244,19 +244,16 @@ export default function Glass({ onExit, exitLabel }) {
 
       {page === 'yt' && (
         <div className="g4-page yt-page" onContextMenu={onCtx}>
-          <span className="g4-demo">시연용 재구성 — 실제 YouTube 아님</span>
           <Yt view={yt} setView={setYt} Chips={Chips} Slot={Slot} hasComps={comps.length > 0} mySearch={mySearch} />
         </div>
       )}
       {page === 'shop' && (
         <div className="g4-page" onContextMenu={onCtx}>
-          <span className="g4-demo">시연용 가짜 쇼핑몰 — 실제 상품 · 가격 아님</span>
           <Shop set={buySet} applied={buyApplied} feats={shopFeats} Chips={Chips} Slot={Slot} mySearch={mySearch} say={say} />
         </div>
       )}
       {page === 'gg' && (
         <div className="g4-page gg-page" onContextMenu={onCtx}>
-          <span className="g4-demo">시연용 재구성 — 결과는 실제 검색(판교 샌드위치 배달) 출처</span>
           <Gg view={gg} setView={setGg} Chips={Chips} Slot={Slot} hasComps={comps.length > 0} mySearch={mySearch} stockSlot={stockSlot} />
         </div>
       )}
@@ -278,7 +275,7 @@ export default function Glass({ onExit, exitLabel }) {
           <div className={'g4-ctx' + (page === 'gg' ? ' dark' : '')} style={{ left: ctx.x, top: ctx.y }}>
             {!ctx.pick ? (
               <>
-                {trAlgo && <button className="act" onClick={() => { setCtx(null); say('터키어로 번역했어요 — 내 알고리즘이 맨 위에 둔 항목 (시연)'); }}>🇹🇷 터키어 번역<small>내 알고리즘</small></button>}
+                {trAlgo && <button className="act" onClick={() => { setCtx(null); say('터키어로 번역했어요 — 내 알고리즘이 맨 위에 둔 항목'); }}>🇹🇷 터키어 번역<small>내 알고리즘</small></button>}
                 {trAlgo && <hr />}
                 <button onClick={() => { setCtx(null); back(); }}>뒤로</button>
                 <button disabled>앞으로</button>
