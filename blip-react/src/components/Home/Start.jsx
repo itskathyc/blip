@@ -225,6 +225,63 @@ function PlanForm({ people, onGo, onClose }) {
   );
 }
 
+/* 패널 없는 에이전트 (12-17) — 콘텐츠 왼쪽 아래에 떠 있음
+   (1) 상황에 바로 반응: 밖에서 blip:agentsay 가 오면 말풍선이 그 자리에 뜨고 잠시 뒤 사라짐 (올려두면 머무름)
+   (2) 관점으로 대답: '✦ [나]의 관점에서 묻기' → 관점을 고르고 물으면 그 사람의 눈으로 답함 */
+function Whisper({ cur, step, ask, onAdd, onSub }) {
+  const [msgs, setMsgs] = useState([]); // { id, t, saw, pov, draft, busy }
+  const [open, setOpen] = useState(false);
+  const [pov, setPov] = useState('나');
+  const [q, setQ] = useState('');
+  const hold = useRef(false), inp = useRef(null), n = useRef(0);
+  const push = m => { const id = ++n.current; setMsgs(o => [...o.filter(x => !x.busy), { ...m, id }].slice(-3)); return id; };
+  const drop = id => setMsgs(o => o.filter(x => x.id !== id));
+  const later = (id, ms = 9000) => { const tick = () => (hold.current ? setTimeout(tick, 1500) : drop(id)); setTimeout(tick, ms); };
+  useEffect(() => {
+    const on = e => later(push({ t: e.detail.t, saw: e.detail.saw }));
+    addEventListener('blip:agentsay', on); return () => removeEventListener('blip:agentsay', on);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) inp.current?.focus(); }, [open]);
+  const people = peopleOf(cur);
+  const send = () => {
+    const t = q.trim(); if (!t) return; setQ('');
+    const a = ask ? ask(t) : answerOf(cur, step, t, pov), r = typeof a === 'string' ? { t: a } : a;
+    const what = r.look?.what || (step ? `‘${step.a}’ 화면 보는 중` : '기록 보는 중');
+    push({ busy: 1, saw: what, pov });
+    if (r.look) dispatchEvent(new CustomEvent('blip:agentlook', { detail: r.look }));
+    setTimeout(() => {
+      if (r.next) onAdd(r.next);
+      if (r.sub) onSub(step.id, r.sub);
+      later(push({ t: r.t, draft: r.draft, saw: what.replace(/ 보는 중$/, ' 봄').replace(/ 찾는 중$/, ' 찾음').replace(/ 더하는 중$/, ' 더함'), pov, q: t }), 14000);
+    }, r.look ? 1300 : 700);
+  };
+  return (
+    <div className="g10" onPointerEnter={() => { hold.current = true; }} onPointerLeave={() => { hold.current = false; }}>
+      {msgs.map(m => (
+        <div key={m.id} className={'g10-b' + (m.busy ? ' busy' : '')}>
+          <div className="g10-h">
+            <span>✦{m.pov && m.pov !== '나' ? <b>{m.pov}의 관점</b> : m.pov ? <b>나의 관점</b> : null}{m.saw && <small>👀 {m.saw}{m.busy && '…'}</small>}</span>
+            {!m.busy && <button onClick={() => drop(m.id)} aria-label="닫기">✕</button>}
+          </div>
+          {m.q && <em>“{m.q}”</em>}
+          {m.t && <p>{m.t}</p>}
+          {m.draft && <blockquote>{m.draft}</blockquote>}
+        </div>
+      ))}
+      {open ? (
+        <div className="g10-ask" onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}>
+          <div className="g10-pov">{people.map(x => <button key={x} className={pov === x ? 'on' : ''} onClick={() => { setPov(x); inp.current?.focus(); }}>{x}</button>)}
+            <input value={people.includes(pov) ? '' : pov} onChange={e => setPov(e.target.value)} placeholder="직접 입력" spellCheck="false" aria-label="관점 직접 입력" /></div>
+          <div className="g10-in"><span><b>{pov || '나'}</b>의 관점에서</span>
+            <input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder={ask ? '필터를 말로 고치기' : step ? `‘${step.a}’에 대해 묻기` : '묻기'} spellCheck="false" aria-label="에이전트에게 말하기"
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} />
+            <button onClick={() => setOpen(false)} aria-label="닫기">✕</button></div>
+        </div>
+      ) : <button className="g10-pill" onClick={() => setOpen(true)} title="관점을 골라 물어봐요">✦ <b>{pov}</b>의 관점에서 묻기</button>}
+    </div>
+  );
+}
+
 function Agent({ cur, step, onAdd, onSub, ask, onHide, plan }) {
   const [msgs, setMsgs] = useState([]);
   const [q, setQ] = useState('');
@@ -424,9 +481,11 @@ export default function Start() {
   // 오른쪽 패널 (12-16): 히스토리 ↕ Agent 비율 · 하나씩 숨기기 · 통째로 숨기기(풀화면) — 숨긴 자리엔 다시 띄우는 띠/탭
   const [pane, setPane] = useState(() => { try { return { hist: true, agent: true, full: false, ...JSON.parse(localStorage.getItem('blip.g6.pane')) }; } catch { return { hist: true, agent: true, full: false }; } });
   useEffect(() => { try { localStorage.setItem('blip.g6.pane', JSON.stringify(pane)); } catch { /* 저장 못 해도 됨 */ } }, [pane]);
+  // eslint-disable-next-line no-unused-vars -- Agent 패널을 되살리면 다시 씀 (12-17 제거)
   const showPane = p => setPane(o => { const n = { ...o, ...p }; if (!n.hist && !n.agent) return { hist: true, agent: true, full: true }; return n; }); // 둘 다 끄면 = 풀화면
   const [vsp, setVsp] = useState(() => { const v = +localStorage.getItem('blip.g6.vsplit'); return v >= 15 && v <= 85 ? v : 50; });
   useEffect(() => { try { localStorage.setItem('blip.g6.vsplit', String(vsp)); } catch { /* 저장 못 해도 됨 */ } }, [vsp]);
+  // eslint-disable-next-line no-unused-vars -- Agent 패널을 되살리면 다시 씀 (12-17 제거)
   const vDown = e => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -652,7 +711,7 @@ export default function Start() {
         {/* Create Journey (12-16): 대표 이미지 한 장 + 오른쪽 히스토리 상세 — 스크롤 · 다른 기록 미리보기 없음 */}
         <section ref={cardRef} className={'g6-card' + (vy && view ? ' g6-viewing' : '') + (cur && pane.full && !(vy && view) ? ' g6-full' : '')} key={cur?.id || 'new'} style={{ '--g6s': split + '%' }}>
           {cur && pane.full && !(vy && view) && (
-            <button className="g6-reopen" onClick={() => setPane({ hist: true, agent: true, full: false })} title="히스토리 · Agent 다시 보기">‹<span>히스토리 · Agent</span></button>
+            <button className="g6-reopen" onClick={() => setPane({ hist: true, agent: true, full: false })} title="히스토리 다시 보기">‹<span>히스토리</span></button>
           )}
           {cur && !pane.full && !(vy && view) && (
             <div className="g6-split" role="separator" aria-orientation="vertical" aria-label="왼쪽 오른쪽 비율" aria-valuenow={Math.round(split)} aria-valuemin={25} aria-valuemax={75} tabIndex={0}
@@ -660,6 +719,7 @@ export default function Start() {
               onPointerDown={splitDown} onDoubleClick={() => setSplit(s => (s >= 74 ? 50 : 75))}
               onKeyDown={e => { if (e.key === 'ArrowLeft') setSplit(s => Math.max(25, s - 2)); if (e.key === 'ArrowRight') setSplit(s => Math.min(75, s + 2)); }} />
           )}
+          {cur && !(vy && view) && <Whisper key={cur.id} cur={cur} step={shown && { ...shown, a: nameOf(shown) }} ask={askDesign} onAdd={addStep} onSub={addSub} />}
           {cur ? (<>
             {design ? <div className="g6-hero g6-vhero g7-host"><BlockStudio key={design.f?.id || 'new'} fd={design.fd} setFd={setFd} dirty={design.dirty} onSave={saveDesign} onClose={() => setDesign(null)} /></div> : vy ? (
               <div className="g6-hero g6-vhero" {...dropP}>
@@ -678,13 +738,7 @@ export default function Start() {
             ) : <div className="g6-hero g6-vhero" {...dropP}><div className="g6-vscr" key={shown?.id || vidx} onClickCapture={act} onKeyDownCapture={act}>{shownV && <StepView step={shownV} />}</div>{apUi}{giftUi}{sugUi}{dropUi}</div>}
             {!pane.full && <div className="g6-body">
               {/* 오른쪽 위아래 (12-16): 위 = 히스토리 · 아래 = LLM 에이전트 — 가운데 손잡이로 비율, — 로 숨기기, ⇥ 로 오른쪽 통째로 숨기기 */}
-              {!pane.hist && (
-                <div className="g6-pbar">
-                  <button className="g6-preopen" onClick={() => showPane({ hist: true })} title="히스토리 다시 보기">▾ 히스토리 <small>{cur.t}</small></button>
-                  <button className="g6-pmin" onClick={() => setPane(o => ({ ...o, full: true }))} title="오른쪽 숨기기 — 화면 풀로 보기" aria-label="화면 풀로 보기">⇥</button>
-                </div>
-              )}
-              {pane.hist && <div className="g6-top" style={pane.agent ? { flex: `0 0 ${vsp}%` } : { flex: '1 1 0' }}>
+              {<div className="g6-top" style={{ flex: '1 1 0' }}>
               {/* 위: 제목 + 오른쪽 위 > create (Voyage는 > View) */}
               <div className="g6-bh">
                 <div className="g6-bt">
@@ -693,7 +747,6 @@ export default function Start() {
                 </div>
                 {vy && <button className="g6-view" onClick={() => setView(v => !v)}>{view ? '닫기' : '> View'}</button>}
                 <span className="g6-pctl">
-                  <button className="g6-pmin" onClick={() => showPane({ hist: false })} title="히스토리 숨기기" aria-label="히스토리 숨기기">—</button>
                   <button className="g6-pmin" onClick={() => setPane(o => ({ ...o, full: true }))} title="오른쪽 숨기기 — 화면 풀로 보기" aria-label="화면 풀로 보기">⇥</button>
                 </span>
                 {/* > create 버튼 — 화면에서 숨김 (12-16, 주석 처리). 되살리려면 위 줄을 아래로 바꿈:
@@ -702,14 +755,8 @@ export default function Start() {
               <div className="g6-tl"><Timeline steps={steps} extras={[]} flowLen={cur.flow.length} readOnly onPick={f => { const i = vsteps.findIndex(x => x.id === f.id); if (i >= 0) { setSug(null); setVi(i); setSubOn(null); } }} picked={sug ? sug.attach?.sid || null : vcur?.id} tail={tail}
                 nameOf={nameOf} onRename={rename} badges={badges} subs={subs} /></div>
               </div>}
-              {pane.hist && pane.agent && (
-                <div className="g6-vsplit" role="separator" aria-orientation="horizontal" aria-label="히스토리 Agent 비율" aria-valuenow={vsp} aria-valuemin={15} aria-valuemax={85} tabIndex={0}
-                  title="끌어서 비율 조절 · 두 번 누르면 반반" onPointerDown={vDown} onDoubleClick={() => setVsp(50)}
-                  onKeyDown={e => { if (e.key === 'ArrowUp') setVsp(v => Math.max(15, v - 3)); if (e.key === 'ArrowDown') setVsp(v => Math.min(85, v + 3)); }} />
-              )}
-              {pane.agent ? <Agent key={cur.id} cur={cur} step={shown && { ...shown, a: nameOf(shown) }} onAdd={addStep} onSub={addSub} ask={askDesign} onHide={() => showPane({ agent: false })}
-                plan={plan && { people: peopleOf(cur), onGo: planGo, onClose: () => setPlan(false) }} />
-                : <button className="g6-preopen g6-agopen" onClick={() => showPane({ agent: true })} title="Agent 다시 보기">✦ Agent <small>다시 보기</small> ▴</button>}
+              {/* Agent 패널 제거 (12-17) — 오른쪽은 히스토리만. ＋ 꾹 누르기 설계 폼은 히스토리 아래에 잠깐 뜸 */}
+              {plan && <div className="g6-planbox"><PlanForm people={peopleOf(cur)} onGo={planGo} onClose={() => setPlan(false)} /></div>}
             </div>}
           </>) : (
             <div className="g6-new">

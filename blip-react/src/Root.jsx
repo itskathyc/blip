@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import App from './App.jsx';
 import Start, { createFromRoute } from './components/Home/Start';
+import Party from './components/Home/Party';
 import Wow from './components/Wow/Wow';
 import Glass from './components/Glass/Glass';
 import { useMake, closeMake } from './components/Make/store';
@@ -19,7 +20,9 @@ const first = () => {
   return q === 3 || q === 5 ? q : 2;
 };
 
-export default function Root({ handMode, flipbook }) {
+const isParty = () => location.pathname.replace(/\/+$/, '') === '/party'; // 생일파티 첫 화면 — 캔버스 3버전 (12-17)
+export default function Root(props) { return isParty() ? <Party /> : <Main {...props} />; }
+function Main({ handMode, flipbook }) {
   const [v, setV] = useState(first);
   const [surf, setSurf] = useState(false); // 재료 · 웹 서핑 → 브라우저
   const mk = useMake();

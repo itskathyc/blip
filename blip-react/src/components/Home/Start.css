@@ -1742,3 +1742,29 @@ select.g9-f { cursor: pointer; padding-right: 2px; }
 .g9-cm button.del { color: #ff8a8a; }
 .g9-cm p { margin: 0 0 4px; padding: 6px 10px; border-radius: 5px; background: #333336; color: #c8c8cf; font-size: 11.5px; line-height: 1.45; }
 .g5x-digtag.g6-from { color: #d0457a; background: rgba(208, 69, 122, .12); }
+.g6-planbox { flex: 0 0 auto; border-top: 1px solid #333; padding: 8px 10px; }
+
+/* 패널 없는 에이전트 (12-17) — g10- : 콘텐츠 왼쪽 아래 말풍선 + 관점으로 묻기 */
+.g10 { position: absolute; left: 14px; bottom: 14px; z-index: 30; width: min(400px, calc(var(--g6s, 75%) - 40px)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; font-size: 12.5px; }
+.g10 > * { pointer-events: auto; }
+.g10-b { width: 100%; box-sizing: border-box; padding: 9px 11px 10px; border-radius: 10px; background: rgba(30, 30, 32, .96); border: 1px solid #3a3a3e; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); color: #e8e8ed; animation: g10-in .18s ease-out; }
+@keyframes g10-in { from { transform: translateY(6px); opacity: 0; } }
+.g10-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; color: #8e8e93; font-size: 11px; }
+.g10-h span { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.g10-h b { padding: 1px 7px; border-radius: 5px; background: rgba(75, 139, 245, .18); color: #8fb8ff; font-weight: 700; white-space: nowrap; }
+.g10-h small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.g10-h button, .g10-in button { border: 0; background: none; color: #8e8e93; cursor: pointer; font-size: 11px; }
+.g10-b em { display: block; margin-bottom: 2px; font-style: normal; color: #8e8e93; font-size: 11.5px; }
+.g10-b p { margin: 0; line-height: 1.5; white-space: pre-line; }
+.g10-b blockquote { margin: 6px 0 0; padding: 7px 9px; border-left: 2px solid #4b8bf5; border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.g10-pill { height: 30px; padding: 0 12px; border: 1px solid #3a3a3e; border-radius: 15px; background: rgba(30, 30, 32, .92); color: #c8c8cf; font-size: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.g10-pill b { color: #8fb8ff; }
+.g10-pill:hover { color: #fff; border-color: #55555c; }
+.g10-ask { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 10px; background: rgba(30, 30, 32, .97); border: 1px solid #4b8bf5; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); display: grid; gap: 7px; }
+.g10-pov { display: flex; flex-wrap: wrap; gap: 4px; }
+.g10-pov button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: #333336; color: #c8c8cf; font-size: 11.5px; cursor: pointer; }
+.g10-pov button.on { background: #4b8bf5; color: #fff; }
+.g10-pov input { flex: 1; min-width: 70px; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: #2a2a2d; color: #e8e8ed; font: inherit; font-size: 11.5px; outline: none; }
+.g10-in { display: flex; align-items: center; gap: 7px; color: #8e8e93; white-space: nowrap; }
+.g10-in span b { color: #8fb8ff; }
+.g10-in input { flex: 1; min-width: 0; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: #2a2a2d; color: #f2f2f5; font: inherit; outline: none; }
